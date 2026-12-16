@@ -18,18 +18,20 @@ The requirements are in `docs/REQUIREMENTS.md`: read them first. They win over a
 - Use the exact user-facing messages from `docs/REQUIREMENTS.md`, word for word.
 - Every feature ships with tests: happy path, every rule, every "When it goes wrong" line,
   edge cases and wrong input. Use a plain-language `@DisplayName` on each test.
-- Before saying "done", run `.\mvnw verify` and report the real summary line
+- Before saying "done", run `mvnw verify` and report the real summary line
   (tests run, failures, errors). Never claim a test passed without running it.
 - Never delete, skip or weaken a test to make the build pass. Fix the code instead.
 - Explain each change in plain language: what changed, where, and how to check it.
 - Spec Kit specs live in `specs/`; keep code consistent with them and with this file.
 
-## Commands
-- Build and test:   `.\mvnw verify`
-- Run locally (H2): `.\mvnw spring-boot:run` then open http://localhost:8080
-- Run with MySQL:   `$env:FRESHBITE_DB_PASSWORD = "..."` then
-                    `.\mvnw spring-boot:run "-Dspring-boot.run.profiles=mysql"`
-- One test class:   `.\mvnw test "-Dtest=CartServiceTest"`
+## Commands (Windows Command Prompt, cmd)
+- Build and test:   `mvnw verify`
+- Run locally (H2): `mvnw spring-boot:run` then open http://localhost:8080
+- Run with MySQL:   `set FRESHBITE_DB_PASSWORD=...` then
+                    `mvnw spring-boot:run -Dspring-boot.run.profiles=mysql`
+- One test class:   `mvnw test -Dtest=CartServiceTest`
+- When you give me a command to run, write it for cmd (`set NAME=value`, no quotes around it).
+  In your own Bash shell, use `./mvnw` instead of `mvnw`.
 
 ## Environment variables (never hard-code these)
 - `FRESHBITE_ADMIN_PASSWORD`: staff password. Locally, if empty, generate a random one and print it

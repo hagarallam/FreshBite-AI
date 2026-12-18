@@ -78,6 +78,11 @@ public class CartService {
         return CartResult.done(dishId);
     }
 
+    /** Empties the cart once an order has been placed (F3; called after the order is saved). */
+    public void empty(Cart cart) {
+        cart.clear();
+    }
+
     /** The cart with current prices, line statuses and totals. */
     @Transactional(readOnly = true)
     public CartView view(Cart cart) {

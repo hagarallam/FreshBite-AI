@@ -50,6 +50,19 @@ class MenuItemRepositoryTest {
         assertThat(read.getPrice().toPlainString()).isEqualTo("65.00");
     }
 
+    @Test
+    @DisplayName("Locking dishes for an order returns only the asked-for dishes, hidden ones too, in id order")
+    void lockForOrderInIdOrder() {
+        MenuItem first = entityManager.persist(dish("Koshari", Category.MAINS, true));
+        MenuItem second = entityManager.persist(dish("Fatta", Category.MAINS, false));
+        entityManager.persist(dish("Basbousa", Category.DESSERTS, true));
+        entityManager.flush();
+
+        List<MenuItem> locked = repository.findAllByIdInForUpdate(List.of(second.getId(), first.getId()));
+
+        assertThat(locked).extracting(MenuItem::getName).containsExactly("Koshari", "Fatta");
+    }
+
     private static MenuItem dish(String name, Category category, boolean active) {
         return new MenuItem(name, "Fake description", category, new BigDecimal("65.00"), 10, active);
     }

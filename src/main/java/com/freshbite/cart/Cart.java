@@ -41,4 +41,8 @@ public class Cart implements Serializable {
     synchronized void remove(long dishId) {
         lines.remove(dishId);
     }
+
+    synchronized void clear() {
+        lines.clear();
+    }
 }

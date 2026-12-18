@@ -423,4 +423,21 @@ class CartServiceTest {
         dishes.put(id, item);
         return item;
     }
+
+    @Nested
+    @DisplayName("Emptying the cart after an order (F3)")
+    class Emptying {
+
+        @Test
+        @DisplayName("empty() removes every line and the header then shows '0 items · 0.00 AED'")
+        void emptyRemovesEverything() {
+            cartService.addOne(cart, koshari.getId());
+            cartService.addOne(cart, basbousa.getId());
+
+            cartService.empty(cart);
+
+            assertThat(cart.lines()).isEmpty();
+            assertThat(cartService.summary(cart).label()).isEqualTo("Cart: 0 items · 0.00 AED");
+        }
+    }
 }

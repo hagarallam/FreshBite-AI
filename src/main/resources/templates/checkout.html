@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Checkout - FreshBite</title>
+</head>
+<body>
+<main id="main" class="page page--checkout" data-checkout-page>
+    <div class="page-head">
+        <h1>Checkout</h1>
+        <a class="back-link" th:href="@{/cart}">← Back to cart</a>
+    </div>
+
+    <!-- Empty cart (F3): no form, a way back to the menu. -->
+    <div th:if="${cartView.empty}" class="empty-state" data-empty-state>
+        <img class="empty-state__art" th:src="@{/images/placeholders/empty-cart.svg}" alt="" width="160" height="160">
+        <p class="notice empty-state__text">Your cart is empty.</p>
+        <p><a class="btn btn--primary" th:href="@{/}">Browse the menu</a></p>
+    </div>
+
+    <div th:unless="${cartView.empty}" class="checkout-layout">
+        <!-- Your order: current prices from the database (R-1); lines that cannot be ordered are marked. -->
+        <section class="summary-card checkout-summary" aria-labelledby="order-title">
+            <h2 id="order-title" class="summary-card__title">Your order</h2>
+            <ul class="order-lines">
+                <li th:each="line : ${cartView.lines}" class="order-line" data-checkout-line
+                    th:with="message=${errors.line(line.dishId) != null ? errors.line(line.dishId) : line.message}"
+                    th:id="|checkout-line-${line.dishId}|" th:attr="data-dish-id=${line.dishId}"
+                    th:classappend="${message != null} ? 'is-marked'">
+                    <p class="order-line__name">
+                        <span class="order-line__qty" th:text="|${line.quantity} ×|">2 ×</span>
+                        <span th:text="${line.name}">Koshari</span>
+                    </p>
+                    <p class="order-line__unit"><span th:text="${line.unitPriceText}">65.00 AED</span> each</p>
+                    <p class="order-line__total" th:text="${message == null ? line.lineTotalText : ''}">130.00 AED</p>
+                    <p th:if="${message != null}" class="alert line-status" data-line-status
+                       th:text="${message}">Sorry, only 3 left.</p>
+                </li>
+            </ul>
+            <p class="cart-total" data-checkout-total>Total: <strong th:text="${cartView.totalText}">160.00 AED</strong></p>
+        </section>
+
+        <form method="post" th:action="@{/checkout}" th:object="${checkoutForm}" class="checkout-form"
+              data-checkout-form>
+            <div class="form-alert" data-form-alert>
+                <p th:if="${errors.formMessage() != null}" class="alert" role="alert"
+                   th:text="${errors.formMessage()}">Your cart is empty.</p>
+            </div>
+
+            <h2 class="checkout-form__title">Your details</h2>
+
+            <div class="field" th:classappend="${errors.has('name')} ? 'field--invalid'" data-field="name">
+                <label class="field__label" for="name">Name</label>
+                <input id="name" name="name" type="text" autocomplete="name" maxlength="80"
+                       th:value="*{name}"
+                       th:attr="aria-invalid=${errors.has('name') ? 'true' : null},aria-describedby=${errors.has('name') ? 'name-error' : null}"
+                       th:autofocus="${errors.firstField() == 'name'}">
+                <p th:if="${errors.has('name')}" id="name-error" class="field__error" role="alert"
+                   th:text="${errors.field('name')}">Enter your name (2 to 80 characters).</p>
+            </div>
+
+            <div class="field" th:classappend="${errors.has('mobile')} ? 'field--invalid'" data-field="mobile">
+                <label class="field__label" for="mobile">Mobile number</label>
+                <p id="mobile-hint" class="field__hint">e.g. 0501234567</p>
+                <input id="mobile" name="mobile" type="tel" autocomplete="tel" inputmode="tel"
+                       th:value="*{mobile}"
+                       th:attr="aria-invalid=${errors.has('mobile') ? 'true' : null},aria-describedby=${errors.has('mobile') ? 'mobile-hint mobile-error' : 'mobile-hint'}"
+                       th:autofocus="${errors.firstField() == 'mobile'}">
+                <p th:if="${errors.has('mobile')}" id="mobile-error" class="field__error" role="alert"
+                   th:text="${errors.field('mobile')}">Enter a UAE mobile number, e.g. 0501234567 or +971501234567.</p>
+            </div>
+
+            <div class="field" th:classappend="${errors.has('address')} ? 'field--invalid'" data-field="address">
+                <label class="field__label" for="address">Delivery address</label>
+                <textarea id="address" name="address" rows="3" autocomplete="street-address" maxlength="300"
+                          th:text="*{address}"
+                          th:attr="aria-invalid=${errors.has('address') ? 'true' : null},aria-describedby=${errors.has('address') ? 'address-error' : null}"
+                          th:autofocus="${errors.firstField() == 'address'}"></textarea>
+                <p th:if="${errors.has('address')}" id="address-error" class="field__error" role="alert"
+                   th:text="${errors.field('address')}">Enter your delivery address (5 to 300 characters).</p>
+            </div>
+
+            <fieldset class="pay-choices">
+                <legend class="pay-choices__legend">Payment</legend>
+                <label class="pay-choice">
+                    <input type="radio" name="paymentMethod" value="CASH"
+                           th:checked="*{paymentMethod == null or paymentMethod == 'CASH'}">
+                    <span class="pay-choice__title">Cash on delivery</span>
+                </label>
+            </fieldset>
+
+            <input type="hidden" name="checkoutToken" th:value="${checkoutToken}">
+
+            <button type="submit" class="btn btn--primary btn--block btn--place" data-place-order>
+                <span class="btn__label">Place order</span>
+            </button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

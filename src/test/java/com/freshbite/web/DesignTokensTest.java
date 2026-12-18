@@ -104,6 +104,13 @@ class DesignTokensTest {
         assertThat(rules).containsPattern("\\.price \\{[^}]*font-weight: [7-9]00;[^}]*font-variant-numeric: tabular-nums;");
     }
 
+    @Test
+    @DisplayName("The new checkout and status colours are named tokens, each used at least once")
+    void checkoutTokensDefinedAndUsed() {
+        assertThat(tokens).contains("--fb-accent-soft:", "--fb-info-soft:");
+        assertThat(rules).contains("var(--fb-accent-soft)", "var(--fb-info-soft)");
+    }
+
     private static List<String> valuesOf(String property) {
         List<String> values = new ArrayList<>();
         Matcher declaration = DECLARATION.matcher(rules);

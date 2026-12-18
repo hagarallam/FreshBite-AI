@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Order not found - FreshBite</title>
+</head>
+<body>
+<!-- One answer for every unknown or malformed order link: it never says whether an order exists (R-8, SEC-4). -->
+<main id="main" class="error-page">
+    <img class="error-page__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="160" height="160">
+    <h1>Order not found.</h1>
+    <p>Check the link you were given when you placed the order.</p>
+    <p><a class="btn btn--primary" th:href="@{/}">Back to the menu</a></p>
+</main>
+</body>
+</html>

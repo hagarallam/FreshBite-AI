@@ -18,6 +18,8 @@
     --fb-success-soft: #E8F5E9;
     --fb-danger: #B42318;
     --fb-danger-soft: #FEF3F2;
+    --fb-accent-soft: #FDF0D5;   /* "Waiting for payment" pill */
+    --fb-info-soft: #E8F0FB;     /* "On the way" pill, text in --fb-focus */
     --fb-focus: #1A5FB4;
     --fb-border-strong: #8A847E;
     --fb-cream-glass: rgba(255, 248, 240, 0.94);
@@ -182,7 +184,8 @@ a[aria-disabled="true"] {
 /* Visible keyboard focus everywhere (UI-10, USE-3). */
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible {
     outline: 3px solid var(--fb-focus);
     outline-offset: 2px;
 }
@@ -363,8 +366,14 @@ main {
 
 /* ---------- 5. Buttons and controls (UI-3, UI-10) ---------- */
 button,
-input {
+input,
+textarea {
     font: inherit;
+}
+
+/* Anything marked hidden stays hidden, even a .btn that is display: inline-flex. */
+[hidden] {
+    display: none !important;
 }
 
 button {
@@ -465,7 +474,8 @@ button[aria-disabled="true"],
     display: none;                       /* "Added ✓" carries its own tick */
 }
 
-input {
+input,
+textarea {
     max-width: 100%;
     padding: var(--fb-space-2) var(--fb-space-3);
     border: 1px solid var(--fb-border-strong);
@@ -1097,6 +1107,341 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
     color: var(--fb-muted);
 }
 
+/* ---------- 11b. Checkout and order pages (F3, UI-10) ---------- */
+.checkout-layout,
+.order-layout {
+    display: grid;
+    gap: var(--fb-space-5);
+    align-items: start;
+}
+
+.order-lines {
+    display: grid;
+    gap: var(--fb-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.order-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--fb-space-1) var(--fb-space-3);
+    padding-bottom: var(--fb-space-3);
+    border-bottom: 1px solid var(--fb-sand);
+}
+
+.order-line:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.order-line.is-marked {
+    padding-left: var(--fb-space-3);
+    box-shadow: inset 4px 0 0 var(--fb-danger);
+}
+
+.order-line__name {
+    font-weight: 600;
+}
+
+.order-line__qty {
+    color: var(--fb-primary-dark);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.order-line__unit {
+    grid-column: 1;
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+}
+
+.order-line__total {
+    grid-column: 2;
+    grid-row: 1;
+    white-space: nowrap;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.order-line .alert {
+    grid-column: 1 / -1;
+    margin: 0;
+    border-left: 0;                       /* the line already has its red edge */
+    border-radius: var(--fb-radius-sm);
+}
+
+.checkout-form {
+    display: grid;
+    gap: var(--fb-space-5);
+    margin: 0;
+    padding: var(--fb-space-5);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+.checkout-form__title {
+    font-size: var(--fb-text-lg);
+}
+
+/* The form message box takes no room until it holds a message. */
+.form-alert:not(:has(.alert)) {
+    display: none;
+}
+
+.form-alert .alert {
+    margin: 0;
+}
+
+/* A label above each box, a hint and an error under it (UI-10). */
+.field {
+    display: grid;
+    gap: var(--fb-space-1);
+}
+
+.field__label {
+    font-weight: 600;
+}
+
+.field__hint {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+}
+
+.field input,
+.field textarea {
+    width: 100%;
+    min-height: var(--fb-input-h);
+    font-size: var(--fb-text-md);
+    transition: border-color var(--fb-fast) var(--fb-ease), box-shadow var(--fb-fast) var(--fb-ease);
+}
+
+.field textarea {
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.field input:hover,
+.field textarea:hover {
+    border-color: var(--fb-ink);
+}
+
+/* The wrong field gets a red border (UI-10). */
+.field input[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+    border: 2px solid var(--fb-danger);
+    box-shadow: 0 0 0 3px var(--fb-ring-danger);
+}
+
+.field__error {
+    color: var(--fb-danger);
+    font-size: var(--fb-text-sm);
+    font-weight: 600;
+}
+
+/* Payment choices: whole-card radio buttons, at least 48 px tall (UI-10). */
+.pay-choices {
+    display: grid;
+    gap: var(--fb-space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.pay-choices__legend {
+    margin-bottom: var(--fb-space-2);
+    padding: 0;
+    font-weight: 600;
+}
+
+.pay-choice {
+    display: flex;
+    align-items: center;
+    gap: var(--fb-space-3);
+    min-height: var(--fb-input-h);
+    padding: var(--fb-space-3) var(--fb-space-4);
+    border: 1px solid var(--fb-border-strong);
+    border-radius: var(--fb-radius-sm);
+    background: var(--fb-surface);
+    cursor: pointer;
+    transition: border-color var(--fb-fast) var(--fb-ease), background-color var(--fb-fast) var(--fb-ease),
+        transform var(--fb-fast) var(--fb-ease);
+}
+
+.pay-choice input {
+    flex: none;
+    width: var(--fb-icon-md);
+    height: var(--fb-icon-md);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--fb-primary);
+}
+
+.pay-choice:hover {
+    border-color: var(--fb-primary);
+    background: var(--fb-cream);
+}
+
+.pay-choice:active {
+    transform: scale(0.99);
+}
+
+.pay-choice:has(input:checked) {
+    border: 2px solid var(--fb-primary);
+    background: var(--fb-primary-soft);
+}
+
+.pay-choice:has(input:focus-visible) {
+    outline: 3px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+.pay-choice__title {
+    font-weight: 600;
+}
+
+.pay-choice__text {
+    display: block;
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+    font-weight: 400;
+}
+
+/* Place order: waiting state while the server answers (UI-7). */
+.btn--place {
+    min-height: var(--fb-input-h);
+    font-size: var(--fb-text-lead);
+}
+
+.btn--place.is-busy,
+.btn--place[aria-busy="true"] {
+    background: var(--fb-primary-dark);
+    color: var(--fb-surface);
+    cursor: progress;
+}
+
+/* Order page */
+.order-hero {
+    display: grid;
+    gap: var(--fb-space-3);
+    justify-items: start;
+    margin: var(--fb-space-4) 0 var(--fb-space-5);
+}
+
+.order-hero__lead {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-lead);
+}
+
+/* The status pill shows the customer label only (FR-019a). */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fb-space-2);
+    min-height: var(--fb-tap);
+    padding: var(--fb-space-1) var(--fb-space-4);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-sand);
+    color: var(--fb-ink);
+    font-weight: 700;
+}
+
+.status-pill::before {
+    content: "";
+    width: var(--fb-dot);
+    height: var(--fb-dot);
+    border-radius: var(--fb-radius-pill);
+    background: currentColor;
+}
+
+.status-pill--awaiting-payment {
+    background: var(--fb-accent-soft);
+    color: var(--fb-ink);
+}
+
+.status-pill--new {
+    background: var(--fb-primary-soft);
+    color: var(--fb-primary-dark);
+}
+
+.status-pill--preparing {
+    background: var(--fb-sand);
+    color: var(--fb-ink);
+}
+
+.status-pill--out-for-delivery {
+    background: var(--fb-info-soft);
+    color: var(--fb-focus);
+}
+
+.status-pill--delivered {
+    background: var(--fb-success-soft);
+    color: var(--fb-success);
+}
+
+.status-pill--cancelled {
+    background: var(--fb-danger-soft);
+    color: var(--fb-danger);
+}
+
+.order-facts {
+    display: grid;
+    gap: var(--fb-space-3);
+    margin: 0;
+}
+
+.order-facts__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--fb-space-1) var(--fb-space-3);
+}
+
+.order-facts__row--stacked {
+    display: grid;
+}
+
+.order-facts dt {
+    color: var(--fb-muted);
+    font-weight: 600;
+}
+
+.order-facts dd {
+    margin: 0;
+}
+
+.order-facts__row--stacked dd {
+    display: grid;
+    gap: var(--fb-space-1);
+}
+
+.order-facts__name {
+    font-weight: 700;
+}
+
+.order-facts__address {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+/* Keep-private note on the order page (FR-020). */
+.notice--private {
+    margin-top: var(--fb-space-5);
+    border-left: 4px solid var(--fb-accent);
+    border-radius: 0 var(--fb-radius) var(--fb-radius) 0;
+    background: var(--fb-accent-soft);
+    font-size: var(--fb-text-sm);
+}
+
+.order-actions {
+    margin-top: var(--fb-space-6);
+    text-align: center;
+}
+
 /* ---------- 12. Wider screens (UI-5: 2 columns from 640 px, 3 from 1024 px) ---------- */
 @media (min-width: 640px) {
     main {
@@ -1145,8 +1490,28 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
         grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
     }
 
-    /* The summary stays in view while the lines scroll (UI-8). */
-    .summary-card {
+    /* Checkout: the form on the left, the order on the right (it comes first in the page for phones). */
+    .checkout-layout {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    }
+
+    .checkout-form {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .checkout-summary {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .order-layout {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+
+    /* The summary stays in view while the lines or the form scroll (UI-8). */
+    .cart-layout .summary-card,
+    .checkout-summary {
         position: sticky;
         top: calc(var(--fb-header-h) + var(--fb-space-5));
     }

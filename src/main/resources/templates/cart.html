@@ -66,9 +66,10 @@
                     th:text="${cartView.itemCount == 1 ? '1 item' : cartView.itemCount + ' items'}">3 items</span></p>
             <p class="summary-card__row"><span>Delivery</span><span>Within Dubai</span></p>
             <p class="cart-total" data-summary-total>Total: <strong th:text="${cartView.totalText}">160.00 AED</strong></p>
-            <button type="button" class="btn btn--primary btn--block" disabled
-                    aria-label="Go to checkout (opens with the checkout feature)">Go to checkout</button>
-            <p class="summary-card__note">Checkout opens with the next feature. Cash on delivery or card.</p>
+            <!-- Shown when at least one line can be ordered (FR-001); cart.js hides or shows it as lines change. -->
+            <a class="btn btn--primary btn--block" th:href="@{/checkout}" data-checkout-link
+               th:hidden="${cartView.itemCount == 0}">Go to checkout</a>
+            <p class="summary-card__note">Cash on delivery or card.</p>
         </section>
     </div>
 

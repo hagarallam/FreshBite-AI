@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|Order ${order.orderNumber} - FreshBite|">Order FB-0007 - FreshBite</title>
+</head>
+<body>
+<main id="main" class="page page--order" data-order-page>
+    <p th:if="${paymentMessage != null}" class="alert" role="alert" th:text="${paymentMessage}">We could not confirm your payment.</p>
+
+    <section class="order-hero" aria-labelledby="order-heading">
+        <div class="order-hero__text">
+            <h1 id="order-heading" th:text="|Order ${order.orderNumber}|">Order FB-0007</h1>
+            <p th:if="${order.received}" class="order-hero__lead">Thank you! We have your order.</p>
+            <p th:if="${order.awaitingPayment}" class="order-hero__lead">Waiting for your payment.</p>
+            <p th:if="${order.cancelled}" class="order-hero__lead">This order was cancelled.</p>
+        </div>
+        <!-- The plain label only, never the status code (FR-019a). -->
+        <p class="status-pill" th:classappend="|status-pill--${order.statusKey}|" data-order-status
+           th:text="${order.statusLabel}">Received</p>
+    </section>
+
+    <div class="order-layout">
+        <section class="summary-card" aria-labelledby="items-title">
+            <h2 id="items-title" class="summary-card__title">Your order</h2>
+            <ul class="order-lines">
+                <li th:each="line : ${order.lines}" class="order-line">
+                    <p class="order-line__name">
+                        <span class="order-line__qty" th:text="|${line.quantity} ×|">2 ×</span>
+                        <span th:text="${line.name}">Koshari</span>
+                    </p>
+                    <p class="order-line__unit"><span th:text="${line.unitPriceText}">65.00 AED</span> each</p>
+                    <p class="order-line__total" th:text="${line.lineTotalText}">130.00 AED</p>
+                </li>
+            </ul>
+            <p class="cart-total">Total: <strong th:text="${order.totalText}">160.00 AED</strong></p>
+        </section>
+
+        <section class="summary-card" aria-labelledby="details-title">
+            <h2 id="details-title" class="summary-card__title">Details</h2>
+            <dl class="order-facts">
+                <div class="order-facts__row">
+                    <dt>Placed</dt>
+                    <dd th:text="${order.placedText}">18 Dec 2026, 14:05 Dubai time</dd>
+                </div>
+                <div class="order-facts__row">
+                    <dt>Payment</dt>
+                    <dd><span th:text="${order.paymentMethodText}">Cash on delivery</span> ·
+                        <span th:text="${order.paid ? 'Paid' : 'Not paid'}">Not paid</span></dd>
+                </div>
+                <div class="order-facts__row order-facts__row--stacked">
+                    <dt>Deliver to</dt>
+                    <dd>
+                        <span class="order-facts__name" th:text="${order.customerName}">Mona Ahmed</span>
+                        <span th:text="${order.mobile}">+971501234567</span>
+                        <span class="order-facts__address" th:text="${order.address}">12 Al Wasl Rd, Dubai</span>
+                    </dd>
+                </div>
+            </dl>
+        </section>
+    </div>
+
+    <!-- The private link is the only way back to a guest order (R-8, FR-020). -->
+    <p class="notice notice--private">Keep this link private and safe: anyone who has it can see your delivery details, and it is the only way back to your order.</p>
+
+    <p class="order-actions"><a class="btn btn--quiet" th:href="@{/}">Back to the menu</a></p>
+</main>
+</body>
+</html>

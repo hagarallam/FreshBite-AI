@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#C2410C">
+    <!-- Private pages (an order's confirmation page) are never listed by search engines. -->
+    <meta th:if="${noIndex}" name="robots" content="noindex">
     <title th:replace="${title}">FreshBite</title>
     <link rel="icon" th:href="@{/images/logo-mark.svg}" type="image/svg+xml">
     <link rel="preload" th:href="@{/fonts/fraunces-latin.woff2}" as="font" type="font/woff2" crossorigin>
@@ -11,6 +13,7 @@
     <!-- Marks the page as "JavaScript on" before it is drawn, so the no-JavaScript controls never flash. -->
     <script>document.documentElement.classList.add('js');</script>
     <script th:src="@{/js/cart.js}" defer></script>
+    <script th:if="${pageScript != null}" th:src="@{${pageScript}}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>

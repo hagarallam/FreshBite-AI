@@ -133,13 +133,14 @@ public class CartController {
     }
 
     /** The visitor's cart, without creating a session when there is none yet. */
-    static Cart existingCart(HttpServletRequest request) {
+    public static Cart existingCart(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         Object cart = session == null ? null : session.getAttribute(SESSION_CART);
         return cart instanceof Cart existing ? existing : new Cart();
     }
 
-    private static Cart cartOf(HttpSession session) {
+    /** The visitor's cart in this session, created when there is none yet. */
+    public static Cart cartOf(HttpSession session) {
         synchronized (session) {
             if (session.getAttribute(SESSION_CART) instanceof Cart existing) {
                 return existing;

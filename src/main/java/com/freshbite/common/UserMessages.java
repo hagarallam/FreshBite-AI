@@ -3,8 +3,9 @@ package com.freshbite.common;
 import java.util.Locale;
 
 /**
- * User-facing messages, word for word from docs/REQUIREMENTS.md (F1, F2; "Your cart is empty."
- * from F3). See data-model.md "Exact messages used by this feature".
+ * User-facing messages, word for word from docs/REQUIREMENTS.md (F1, F2, F3; "Order not found."
+ * is the F7/SEC-4 wording). See the "Exact messages used by this feature" lists in
+ * specs/001-menu-and-cart/data-model.md and specs/002-checkout-and-payment/data-model.md.
  */
 public final class UserMessages {
 
@@ -15,6 +16,13 @@ public final class UserMessages {
     public static final String NOT_AVAILABLE = "Sorry, %s is not available right now.";
     public static final String CART_EMPTY = "Your cart is empty.";
     public static final String ADDED_TO_CART = "%s added to your cart.";
+
+    // Checkout (F3)
+    public static final String NAME_INVALID = "Enter your name (2 to 80 characters).";
+    public static final String MOBILE_INVALID = "Enter a UAE mobile number, e.g. 0501234567 or +971501234567.";
+    public static final String ADDRESS_INVALID = "Enter your delivery address (5 to 300 characters).";
+    public static final String NO_LONGER_AVAILABLE = "%s is no longer available.";
+    public static final String ORDER_NOT_FOUND = "Order not found.";
 
     private UserMessages() {
     }
@@ -32,5 +40,10 @@ public final class UserMessages {
     /** "Sorry, Hawawshi is not available right now." */
     public static String notAvailable(String dishName) {
         return String.format(Locale.ROOT, NOT_AVAILABLE, dishName);
+    }
+
+    /** "Om Ali is no longer available." (F3: hidden or sold out when the order is placed) */
+    public static String noLongerAvailable(String dishName) {
+        return String.format(Locale.ROOT, NO_LONGER_AVAILABLE, dishName);
     }
 }

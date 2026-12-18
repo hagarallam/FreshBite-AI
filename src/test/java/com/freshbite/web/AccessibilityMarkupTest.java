@@ -153,6 +153,49 @@ class AccessibilityMarkupTest {
         }
     }
 
+    @Test
+    @DisplayName("Checkout and order pages: phone width, a label for every field, the payment radios in a fieldset with a legend, phone-friendly keyboards")
+    void checkoutPages() throws Exception {
+        CheckoutPages pages = CheckoutPages.load(mockMvc, repository.findAll().get(0));
+
+        for (String html : List.of(pages.emptyCheckout(), pages.checkout(), pages.checkoutWithErrors(), pages.order())) {
+            assertThat(html).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+                    .contains("<html lang=\"en\">")
+                    .doesNotContainPattern("tabindex=\"[1-9]")
+                    .doesNotContain("onclick=")
+                    .doesNotContainPattern("<a(?![^>]*href=)[^>]*>");
+        }
+        String checkout = pages.checkout();
+        for (String field : List.of("name", "mobile", "address")) {
+            assertThat(checkout).as(field).containsPattern("<label class=\"field__label\" for=\"" + field + "\">");
+        }
+        for (String input : visibleInputs(checkout)) {
+            Matcher id = ID.matcher(input);
+            if (id.find()) {
+                assertThat(checkout).as("label for %s", id.group(1)).contains("for=\"" + id.group(1) + "\"");
+            } else {
+                assertThat(input).as("a radio without an id sits inside its label").contains("type=\"radio\"");
+                assertThat(checkout).contains("<label class=\"pay-choice\">");
+            }
+        }
+        assertThat(checkout).containsPattern("(?s)<fieldset class=\"pay-choices\">\\s*<legend[^>]*>Payment</legend>"
+                + "(?:(?!</fieldset>).)*type=\"radio\"");
+        assertThat(checkout).containsPattern("<input id=\"name\"[^>]*autocomplete=\"name\"")
+                .containsPattern("<input id=\"mobile\"[^>]*type=\"tel\"[^>]*autocomplete=\"tel\"[^>]*inputmode=\"tel\"")
+                .containsPattern("<textarea id=\"address\"[^>]*autocomplete=\"street-address\"");
+    }
+
+    @Test
+    @DisplayName("Checkout fields are at least 48 px tall and the payment choices are at least 48 px tall cards (UI-10)")
+    void checkoutTapTargets() throws IOException {
+        String css = stylesheet();
+
+        assertThat(minHeightFor(css, ".field textarea")).isGreaterThanOrEqualTo(48);
+        assertThat(minHeightFor(css, ".field input")).isGreaterThanOrEqualTo(48);
+        assertThat(minHeightFor(css, ".pay-choice")).isGreaterThanOrEqualTo(48);
+        assertThat(minHeightFor(css, ".btn--place")).isGreaterThanOrEqualTo(48);
+    }
+
     private static List<String> visibleInputs(String html) {
         List<String> inputs = new ArrayList<>();
         Matcher input = INPUT.matcher(html);

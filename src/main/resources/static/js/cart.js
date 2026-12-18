@@ -174,6 +174,10 @@
         if (total) {
             total.textContent = answer.summary.totalText;
         }
+        var checkout = document.querySelector('[data-checkout-link]');
+        if (checkout) {
+            checkout.hidden = answer.summary.itemCount === 0;   // only when a line can be ordered (FR-001)
+        }
         updateHeader(answer.summary);
     }
 

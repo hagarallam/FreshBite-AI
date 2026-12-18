@@ -66,6 +66,43 @@ class CartPageTest {
     }
 
     @Nested
+    @DisplayName("Going to checkout (F3)")
+    class GoingToCheckout {
+
+        @Test
+        @DisplayName("A cart with a dish that can be ordered shows a Go to checkout link and the note Cash on delivery or card.")
+        void checkoutLink() throws Exception {
+            add(koshari, 1);
+
+            String html = page("/cart");
+
+            assertThat(html).containsPattern("<a class=\"btn btn--primary btn--block\" href=\"/checkout\" data-checkout-link\\s*>"
+                    + "Go to checkout</a>");
+            assertThat(html).contains("Cash on delivery or card.");
+        }
+
+        @Test
+        @DisplayName("A cart whose lines are all marked (nothing can be ordered) hides the checkout link")
+        void noLinkWhenNothingOrderable() throws Exception {
+            add(omAli, 1);
+            omAli.setStock(0);
+            repository.save(omAli);
+
+            String html = page("/cart");
+
+            assertThat(html).containsPattern("href=\"/checkout\" data-checkout-link\\s+hidden(=\"hidden\")?>");
+        }
+
+        @Test
+        @DisplayName("The old disabled button and its text \"opens with the checkout feature\" are gone")
+        void oldTextGone() throws Exception {
+            add(koshari, 1);
+
+            assertThat(page("/cart")).doesNotContain("opens with the checkout feature");
+        }
+    }
+
+    @Nested
     @DisplayName("Happy path")
     class HappyPath {
 

@@ -8,7 +8,8 @@ The requirements are in `docs/REQUIREMENTS.md`: read them first. They win over a
 - Java 21, Spring Boot 4, Maven (use the wrapper `mvnw`), Thymeleaf, Spring Data JPA, Spring Security.
 - MySQL 8.4 in the `mysql` profile; H2 for local runs and tests (default).
 - Stripe Java library with Stripe Checkout, currency `aed`; amounts in fils (AED x 100).
-- No JavaScript framework; small plain JavaScript only where needed.
+- Front end: hand-written CSS with design tokens, plain JavaScript in `static/js/` (no framework,
+  no build step, no CDN). "No framework" never means a plain-looking page.
 - Don't change the stack or add a library without asking and giving a written reason (SEC-8).
 
 ## How we work
@@ -23,6 +24,15 @@ The requirements are in `docs/REQUIREMENTS.md`: read them first. They win over a
 - Never delete, skip or weaken a test to make the build pass. Fix the code instead.
 - Explain each change in plain language: what changed, where, and how to check it.
 - Spec Kit specs live in `specs/`; keep code consistent with them and with this file.
+
+## Look and feel (docs/REQUIREMENTS.md, UI-1 to UI-12)
+- Warm, modern Egyptian street-food look: big dish photos, rounded cards, one bold accent colour.
+- Colours, type, spacing, radii and shadows only from the CSS variables in `static/css/site.css`.
+- Add to cart, quantity changes and remove use `fetch` + CSRF token: no page reload, no scroll
+  jump; show "Added ✓" and a toast. The same forms must still work with JavaScript off.
+- Never redirect to an `#anchor` to "keep the place": the page must not move by itself.
+- Before "done" on a page: check it at 375 px and 1280 px (browser tool if you have one,
+  otherwise tell me exactly what to look at) and save screenshots in `docs/screenshots/`.
 
 ## Commands (Windows Command Prompt, cmd)
 - Build and test:   `mvnw verify`
@@ -70,3 +80,4 @@ The requirements are in `docs/REQUIREMENTS.md`: read them first. They win over a
 16. Reports and CSV exports contain no personal data: no names, mobiles, addresses or emails (F8).
 17. Sample data (`data.sql`) is fake and for local runs only; use Stripe test keys only.
 18. Every page works at 375 px wide with no sideways scrolling; every input has a label (USE-1, USE-3).
+19. Every page follows UI-1 to UI-12; animations respect `prefers-reduced-motion` (UI-9).

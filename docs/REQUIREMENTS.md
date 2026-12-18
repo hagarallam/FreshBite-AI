@@ -7,6 +7,8 @@
 > **How it is written:** every feature uses the same five parts we practise in Session 3:
 > **What the user can do · Rules (with exact numbers) · When it goes wrong (the exact message) · Example · Not included.**
 > If a line can't be checked with a yes or a no, it isn't finished.
+>
+> **Look and feel counts too.** The owner asked for a site that "looks nice". An AI that is told only the business rules builds the plainest page that passes them. Section 6 "Look and feel" (UI-1 to UI-12) turns "looks nice" into checkable rules, exactly as we do for "fast" and "secure".
 
 ---
 
@@ -75,12 +77,13 @@ Version 1 is a website where:
 ## 5. Features
 
 ### F1 Menu
-**What the user can do:** anyone can see the dishes grouped by category (Mains, Sandwiches, Desserts, Drinks), with name, short description and price.
+**What the user can do:** anyone can see the dishes grouped by category (Mains, Sandwiches, Desserts, Drinks), with a photo, name, short description and price, and jump to a category.
 
 **Rules**
 - Only visible (active) items are shown.
 - An item with stock 0 shows "Sold out" and has no Add button.
 - Prices follow R-1.
+- The page looks and behaves as UI-1 to UI-6 and UI-9 to UI-12 describe: welcome banner, category links, dish cards with photos in a responsive grid.
 
 **When it goes wrong**
 - No visible items at all → "Our menu is being updated. Please check back soon."
@@ -100,6 +103,8 @@ Version 1 is a website where:
 - Hidden or sold-out items can't be added.
 - The cart stores only item IDs and quantities. Prices are read fresh from the database every time the cart is shown.
 - The header shows the number of items and the total.
+- Adding, changing a quantity and removing happen **without reloading the page and without moving it** (UI-7, UI-8). The server checks every rule in exactly the same way, and the same forms still work with JavaScript turned off.
+- After a successful Add, the customer sees the confirmation "[item] added to your cart." (UI-7).
 
 **When it goes wrong**
 | Situation | Message the user sees | Result |
@@ -109,7 +114,7 @@ Version 1 is a website where:
 | Item sold out or hidden | "Sorry, [item] is not available right now." | Cart unchanged |
 | Quantity edited in the browser to 999 | "Choose 1 to 20." (server check) | Cart unchanged |
 
-**Example:** add 2 × Koshari (65.00) + 1 × Basbousa (30.00) → total `160.00 AED`.
+**Example:** add 2 × Koshari (65.00) + 1 × Basbousa (30.00) → total `160.00 AED`. Pressing Add on Koshari halfway down the menu: the page stays exactly where it is, the button shows "Added ✓", the header changes to `1 item · 65.00 AED`, and "Koshari added to your cart." appears for 3 seconds.
 
 **Not included:** saving the cart to the account between devices.
 
@@ -289,6 +294,24 @@ Version 1 is a website where:
 - **USE-2** Error messages are in plain words and say what to do next.
 - **USE-3** Every input has a label; pages work with the keyboard.
 
+### Look and feel (brand, layout, interaction)
+**Direction:** a warm, modern Egyptian street-food kitchen. Think of a good food-delivery app, not a form. Big appetising photos, generous white space, rounded cards, one bold accent colour, calm motion. Every page (customer and staff) uses the same design tokens.
+
+- **UI-1 Colours.** All colours are CSS variables defined once at the top of `static/css/site.css`:
+  `--fb-primary #C2410C` (spiced orange: buttons, links, badges) · `--fb-primary-dark #9A3412` (hover) · `--fb-accent #E9A23B` (saffron: highlights only, never text on white) · `--fb-ink #1C1917` (text) · `--fb-muted #57534E` (secondary text) · `--fb-cream #FFF8F0` (page background) · `--fb-surface #FFFFFF` (cards) · `--fb-sand #F1E4D3` (borders, chips) · `--fb-success #2F7D32` · `--fb-danger #B42318`.
+  Text contrast is at least 4.5:1 (normal text) and 3:1 (text 24 px and larger).
+- **UI-2 Type.** Headings use a display font (an open-licence font such as *Fraunces* or *Poppins*, the `.woff2` file served from `static/fonts/`, never from a third-party CDN), body text uses the system font stack. Body 16 px, line height 1.5; page title 32–40 px on desktop and 28 px on phones. Prices use tabular figures and bold weight. If the font file is missing, the fallback stack still looks right.
+- **UI-3 Spacing and shape.** Spacing uses only the scale 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 px (CSS variables). Cards have 16 px rounded corners and a soft shadow; buttons are pill-shaped (fully rounded) and at least 44 px tall. No inline `style=""` attributes.
+- **UI-4 Header and footer.** A sticky header (stays at the top while scrolling) shows the logo "FreshBite", and a cart button with an item-count badge and the total. A simple footer shows "FreshBite · Egyptian kitchen · Delivery within Dubai" and "Cash on delivery or card".
+- **UI-5 Menu layout.** The menu page opens with a welcome banner: the heading "Egyptian home cooking, delivered across Dubai", one short supporting line, and a warm background (photo or gradient). Below it, category chips (Mains, Sandwiches, Desserts, Drinks) that scroll smoothly to their section, with the section heading not hidden behind the sticky header. Dish cards sit in a grid: **1 column below 640 px, 2 columns from 640 px, 3 columns from 1024 px**; content no wider than 1200 px.
+- **UI-6 Dish card.** Photo on top (4:3, cropped to fill, rounded top corners), then name, description (at most 2 lines, then "…"), price, and a full-width Add button. On devices with a mouse, the card lifts by 2–4 px with a stronger shadow on hover (150–250 ms). A sold-out card shows its photo in greyscale with a "Sold out" badge on the photo, and no Add button.
+- **UI-7 Add without reload.** Pressing Add sends the request in the background (plain JavaScript `fetch`, with the CSRF token). The page **does not reload and does not scroll**. While waiting, the button shows "Adding…" and can't be pressed twice. On success the button shows "Added ✓" for 1.5 seconds, the header count and total update with a short pulse (at most 400 ms), and a toast at the bottom of the screen says "[item] added to your cart." with a "View cart" link, for 3 seconds. A refusal shows the exact F2 message in the same place in the danger colour, and the cart is unchanged. With JavaScript turned off, the same form posts normally and the visitor lands back on the menu.
+- **UI-8 Cart page.** From 1024 px: two columns, cart lines on the left and an order-summary card on the right that stays in view while scrolling (total, number of items, and a primary button to checkout once F3 exists). Below 1024 px the summary sits under the lines. Each line has a small photo, name, unit price, a quantity stepper `− [n] +` (each part at least 44 px), the line total and a Remove link. Changing the quantity or removing a line updates the line, total and header without reloading or moving the page; a removed line fades out in 200 ms. The empty cart shows a friendly icon, "Your cart is empty." and a "Browse the menu" button.
+- **UI-9 Motion.** Transitions last 150–300 ms (ease-out). Nothing moves by itself except the toast and the header pulse. **The page never scrolls by itself**, except when the visitor taps a category chip. With the system setting "reduce motion" on (`prefers-reduced-motion: reduce`), all animations are turned off.
+- **UI-10 States and forms.** Every button and link has hover, pressed, keyboard-focus (3 px visible outline) and disabled styles. Form labels sit above inputs; inputs are at least 48 px tall; an error message appears under its field in the danger colour, the field gets a red border, and the first wrong field receives focus. Staff pages use the same tokens with a denser table layout and coloured status pills (NEW, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED, AWAITING_PAYMENT).
+- **UI-11 Photos.** Every sample dish has a photo in `static/images/dishes/` (`.webp` or `.jpg`, at most 150 KB, about 800×600), with the dish name as `alt` text. Photos below the first row load lazily. Sample photos come only from a free-licence source, are saved in the project (never hot-linked), and their source and licence are listed in `static/images/dishes/CREDITS.md`. A dish without a photo shows a branded placeholder (warm gradient with the dish's first letter or a simple food icon), never a broken-image icon.
+- **UI-12 Visual check.** Before a page is called done, it is looked at in a real browser at **375 px and 1280 px** wide and checked against UI-1 to UI-11, and Chrome Lighthouse gives it an Accessibility score of at least 90. Each page has screenshots at both widths saved in `docs/screenshots/` so the product owner can compare versions.
+
 ### Performance
 - **PERF-1** The menu loads in under 2 seconds with 50 shoppers at once.
 - **PERF-2** "Place order" answers in under 3 seconds (excluding the time on Stripe's page).
@@ -311,7 +334,9 @@ Staff is a single account from environment variables in v1 (no staff table).
 
 ## 8. Stack (fixed for the course)
 
-Java 21, Spring Boot 4, Maven, Thymeleaf pages, Spring Data JPA, Spring Security, MySQL 8.4 (H2 for local runs and tests), Stripe Java library with Stripe Checkout. No JavaScript framework; small plain JavaScript only where needed.
+Java 21, Spring Boot 4, Maven, Thymeleaf pages, Spring Data JPA, Spring Security, MySQL 8.4 (H2 for local runs and tests), Stripe Java library with Stripe Checkout.
+
+Front end: hand-written CSS with the design tokens of UI-1 to UI-3, and plain JavaScript (no framework, no build step, no CDN) in `static/js/` for the interactions in UI-7 and UI-8. "No framework" means no React, Vue or Bootstrap; it does **not** mean a plain-looking page. Every form must still work with JavaScript turned off (progressive enhancement), and every rule is enforced on the server either way.
 
 ---
 

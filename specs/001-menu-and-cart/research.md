@@ -83,14 +83,20 @@ items remain.
 - **Alternatives considered**: Thymeleaf `#numbers.formatDecimal` in each template (format
   scattered in many places, harder to test); `double` (rounding errors, forbidden by CLAUDE.md).
 
-## R7. Showing results: redirect after POST, flash messages, staying at the dish (FR-009)
+## R7. Showing results: background requests, with redirect-after-POST as the fallback (FR-009, UI-7, UI-8)
 
-- **Decision**: every cart form is a POST that ends in a redirect (Post/Redirect/Get). Add
-  redirects to `/#dish-{id}` so the browser returns to the same dish. A refused add or change puts
-  the exact message and the dish id in a flash attribute, and the page shows it beside that dish
-  or line in a `role="alert"` element. A successful add shows no message (clarification Q2).
-- **Rationale**: no JavaScript is needed (constitution III), reloading the page never sends the
-  form twice, and keyboard and screen-reader users hear the message.
+- **Decision (revised 2026-12-18, constitution v1.1.0 Principle VI)**: `static/js/cart.js` sends
+  each cart form in the background (`fetch`, `FormData` with the form's own CSRF token, header
+  `X-Requested-With: fetch`). The controller answers JSON (`CartActionResponse`: ok, exact
+  message, confirmation, header summary, the line, empty flag), 200 when accepted and 422 when
+  refused. The page updates in place: no reload, no automatic scrolling, "Added ✓", toast.
+  Without JavaScript the same form posts and redirects to `/` or `/cart` (Post/Redirect/Get, never
+  an `#anchor`); a refusal is shown from a flash attribute in a `role="alert"` element.
+- **Rationale**: the first version redirected to `/#dish-{id}` to "stay at the dish". That reloaded
+  the page and jumped it on every Add, which feels broken (owner feedback). Rules stay in
+  `CartService`, so both paths enforce exactly the same checks.
+- **Alternatives considered**: keeping the anchor redirect (jumps the page); a JavaScript
+  framework or htmx (a new library, not allowed by SEC-8).
 
 ## R8. Header summary (FR-012)
 

@@ -115,7 +115,8 @@ public class CartService {
                     counted ? AedFormat.format(lineTotal) : null,
                     status,
                     messageFor(status, dish),
-                    counted));
+                    counted,
+                    dish.getCategory().displayName()));
         }
         return new CartView(views, itemCount, total, AedFormat.format(total), views.isEmpty());
     }
@@ -125,7 +126,7 @@ public class CartService {
     public CartSummary summary(Cart cart) {
         CartView view = view(cart);
         String itemsText = view.itemCount() == 1 ? "1 item" : view.itemCount() + " items";
-        return new CartSummary(itemsText, view.totalText());
+        return new CartSummary(view.itemCount(), itemsText, view.totalText());
     }
 
     private MenuItem findDish(long dishId) {

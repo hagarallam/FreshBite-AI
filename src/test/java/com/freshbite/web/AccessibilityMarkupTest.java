@@ -138,9 +138,10 @@ class AccessibilityMarkupTest {
     }
 
     @Test
-    @DisplayName("Nothing in the stylesheet is fixed wider than a 375 px phone screen")
+    @DisplayName("Nothing in the stylesheet is fixed wider than a 375 px phone screen (screen-width conditions of media queries aside)")
     void noFixedWidthAbove375px() throws IOException {
-        Matcher width = WIDTH.matcher(stylesheet());
+        // "@media (min-width: 640px)" is a condition for wider screens (UI-5), not a fixed width.
+        Matcher width = WIDTH.matcher(stylesheet().replaceAll("@media[^{]*\\{", "{"));
         while (width.find()) {
             double value = Double.parseDouble(width.group(2));
             double px = width.group(3).equals("px") ? value : value * 16;

@@ -4,25 +4,71 @@
     <title>Menu - FreshBite</title>
 </head>
 <body>
-<main>
-    <h1>Menu</h1>
+<main id="main" class="page page--menu">
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__text">
+            <p class="eyebrow">Egyptian kitchen · Dubai</p>
+            <h1 id="hero-title">Egyptian home cooking, delivered across Dubai</h1>
+            <p class="hero__lead">Koshari, molokhia, taameya and more, from our kitchen to your door.
+                Pay cash on delivery or by card.</p>
+            <ul class="hero__facts">
+                <li>Delivery within Dubai</li>
+                <li>Cash or card</li>
+                <li>Prices in AED</li>
+            </ul>
+        </div>
+        <div class="hero__art" aria-hidden="true">
+            <img th:src="@{/images/hero-bowl.svg}" alt="" width="480" height="420">
+        </div>
+    </section>
 
     <p th:if="${menu.empty}" class="notice">Our menu is being updated. Please check back soon.</p>
 
-    <section th:each="section : ${menu.sections}" class="menu-section">
-        <h2 th:text="${section.name}">Mains</h2>
-        <ul class="dishes">
-            <li th:each="dish : ${section.dishes}" th:id="|dish-${dish.id}|" class="dish">
-                <h3 th:text="${dish.name}">Koshari</h3>
-                <p class="dish-description" th:text="${dish.description}">Description</p>
-                <p class="dish-price" th:text="${dish.priceText}">65.00 AED</p>
-                <p th:if="${dish.soldOut}" class="sold-out">Sold out</p>
-                <p th:if="${cartErrorDishId != null and cartErrorDishId == dish.id}" role="alert" class="alert"
-                   th:text="${cartError}">Message</p>
-                <form th:unless="${dish.soldOut}" method="post" th:action="@{/cart/add}" class="add-form">
-                    <input type="hidden" name="dishId" th:value="${dish.id}">
-                    <button type="submit" th:attr="aria-label=|Add ${dish.name}|">Add</button>
-                </form>
+    <nav th:unless="${menu.empty}" class="category-nav" aria-label="Menu categories">
+        <ul class="category-nav__list">
+            <li th:each="section : ${menu.sections}">
+                <a class="chip" th:href="|#cat-${#strings.toLowerCase(section.name)}|" th:text="${section.name}">Mains</a>
+            </li>
+        </ul>
+    </nav>
+
+    <section th:each="section : ${menu.sections}" class="menu-section"
+             th:id="|cat-${#strings.toLowerCase(section.name)}|">
+        <div class="menu-section__head">
+            <h2 th:text="${section.name}">Mains</h2>
+            <p class="menu-section__count"
+               th:text="${#lists.size(section.dishes) == 1 ? '1 dish' : #lists.size(section.dishes) + ' dishes'}">2 dishes</p>
+        </div>
+        <ul class="dish-grid">
+            <li th:each="dish : ${section.dishes}" th:id="|dish-${dish.id}|"
+                th:class="${dish.soldOut} ? 'dish-card is-sold-out' : 'dish-card'" data-dish>
+                <div class="dish-card__media"
+                     th:with="photo=${@dishPhotos.url(dish.name)},fallback=${@dishPhotos.placeholder(section.name)}">
+                    <img th:src="${photo != '' ? photo : fallback}"
+                         th:alt="${dish.name}" width="800" height="600"
+                         th:attr="loading=${sectionStat.index > 0 ? 'lazy' : 'eager'}">
+                    <span th:if="${dish.soldOut}" class="badge badge--sold-out">Sold out</span>
+                </div>
+                <div class="dish-card__body">
+                    <h3 class="dish-card__name" th:text="${dish.name}">Koshari</h3>
+                    <p class="dish-card__description" th:text="${dish.description}">Description</p>
+                    <p th:if="${cartErrorDishId != null and cartErrorDishId == dish.id}" role="alert" class="alert"
+                       th:text="${cartError}">Message</p>
+                    <div class="dish-card__footer">
+                        <p class="price" th:text="${dish.priceText}">65.00 AED</p>
+                        <form th:unless="${dish.soldOut}" method="post" th:action="@{/cart/add}" class="add-form"
+                              data-cart-form="add">
+                            <input type="hidden" name="dishId" th:value="${dish.id}">
+                            <button type="submit" class="btn btn--primary btn--add"
+                                    th:attr="aria-label=|Add ${dish.name}|">
+                                <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4"
+                                          stroke-linecap="round"/>
+                                </svg><span class="btn__label">Add</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </li>
         </ul>
     </section>

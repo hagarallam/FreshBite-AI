@@ -32,7 +32,9 @@ the requirements win.
   (`65.00 AED`, `1,300.00 AED`, `10,000.00 AED`), matching the F8 example (FR-003).
 - Q: After a visitor presses Add on the menu, where should they end up, and should they see a
   confirmation? → A: They stay on the menu at the same dish; the header item count and total
-  update; no extra message (FR-009).
+  update; no extra message (FR-009). *Superseded 2026-12-18 by UI-7 (docs/REQUIREMENTS.md
+  v1 + Look and feel): the page does not reload or move, the button shows "Added ✓" and the
+  confirmation "[item] added to your cart." appears for 3 seconds.*
 - Q: How long should a visitor's cart last when they stop using the site? → A: 30 minutes
   without activity (same as F6), or when the browser session ends (FR-008).
 
@@ -86,8 +88,8 @@ lines and the total `160.00 AED`; then change and remove lines and check the tot
 
 1. **Given** an empty cart, **When** the visitor adds Koshari (65.00) twice and Basbousa (30.00)
    once, **Then** the cart shows Koshari × 2 = `130.00 AED`, Basbousa × 1 = `30.00 AED`, total
-   `160.00 AED`, and the header shows 3 items and `160.00 AED`. After each Add the visitor is
-   still on the menu at the same dish, with no extra message.
+   `160.00 AED`, and the header shows 3 items and `160.00 AED`. After each Add the page does not
+   reload or move, the button shows "Added ✓" and "[item] added to your cart." appears (UI-7).
 2. **Given** Koshari × 2 in the cart, **When** the visitor changes the quantity to 3, **Then** the
    line shows 3 and the total is recalculated.
 3. **Given** Koshari × 2 and Basbousa × 1 in the cart, **When** the visitor removes Basbousa,
@@ -196,10 +198,12 @@ values edited outside the page) and check the message and that the cart is uncha
   The session, and the cart with it, MUST end after 30 minutes without activity (the same limit
   as F6) or when the browser session ends. No visitor can see or change another visitor's cart.
 - **FR-009**: Visitors MUST be able to add a dish from the menu (the Add button adds 1), change a
-  line's quantity, and remove a line. After a successful add, the visitor MUST stay on the menu at
-  the same dish, the header item count and total MUST update, and no extra message is shown. If
-  the add is refused, the visitor stays on the menu at the same dish and sees the FR-013 message.
-  Changing a quantity or removing a line keeps the visitor on the cart page.
+  line's quantity, and remove a line. With JavaScript on, these actions MUST run in the
+  background: the page MUST NOT reload or scroll by itself, the header item count and total MUST
+  update, and a successful add MUST show "Added ✓" on the button and the confirmation
+  "[item] added to your cart." for 3 seconds (UI-7, UI-8). A refusal shows the FR-013 message in
+  the same place and changes nothing. With JavaScript off, the same forms post and redirect back
+  to the menu or the cart page (never to an `#anchor`) and show the same messages.
 - **FR-010**: The cart MUST store only dish ids and quantities. It MUST NOT store prices, names or
   totals.
 - **FR-011**: Every time the cart or header summary is shown, each line's price MUST be read from

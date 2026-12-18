@@ -14,6 +14,7 @@ public final class UserMessages {
     public static final String ONLY_N_LEFT = "Sorry, only %d left.";
     public static final String NOT_AVAILABLE = "Sorry, %s is not available right now.";
     public static final String CART_EMPTY = "Your cart is empty.";
+    public static final String ADDED_TO_CART = "%s added to your cart.";
 
     private UserMessages() {
     }
@@ -21,6 +22,11 @@ public final class UserMessages {
     /** "Sorry, only 5 left." (digits are always 0-9, whatever the server language). */
     public static String onlyNLeft(int stockLeft) {
         return String.format(Locale.ROOT, ONLY_N_LEFT, stockLeft);
+    }
+
+    /** "Koshari added to your cart." (F2, UI-7) */
+    public static String addedToCart(String dishName) {
+        return String.format(Locale.ROOT, ADDED_TO_CART, dishName);
     }
 
     /** "Sorry, Hawawshi is not available right now." */

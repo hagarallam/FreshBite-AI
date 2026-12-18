@@ -4,41 +4,77 @@
     <title>Your cart - FreshBite</title>
 </head>
 <body>
-<main>
-    <h1>Your cart</h1>
+<main id="main" class="page page--cart" data-cart-page>
+    <div class="page-head">
+        <h1>Your cart</h1>
+        <a class="back-link" th:href="@{/}">← Back to the menu</a>
+    </div>
 
-    <th:block th:if="${cartView.empty}">
-        <p class="notice">Your cart is empty.</p>
-        <p><a class="button" th:href="@{/}">Back to the menu</a></p>
-    </th:block>
+    <div th:if="${cartView.empty}" class="empty-state" data-empty-state>
+        <img class="empty-state__art" th:src="@{/images/placeholders/empty-cart.svg}" alt="" width="160" height="160">
+        <p class="notice empty-state__text">Your cart is empty.</p>
+        <p><a class="btn btn--primary" th:href="@{/}">Browse the menu</a></p>
+    </div>
 
-    <th:block th:unless="${cartView.empty}">
-        <ul class="dishes cart-lines">
-            <li th:each="line : ${cartView.lines}" th:id="|line-${line.dishId}|" class="dish cart-line">
-                <h2 class="line-name" th:text="${line.name}">Koshari</h2>
-                <p>Price: <span th:text="${line.unitPriceText}">65.00 AED</span></p>
-                <p th:if="${line.message != null}" class="alert line-status" th:text="${line.message}">
-                    Sorry, only 5 left.</p>
-                <p th:if="${cartErrorDishId != null and cartErrorDishId == line.dishId}" role="alert" class="alert"
-                   th:text="${cartError}">Choose 1 to 20.</p>
-                <form method="post" th:action="@{/cart/update}" class="quantity-form">
+    <div th:unless="${cartView.empty}" class="cart-layout" data-cart-layout>
+        <ul class="cart-lines">
+            <li th:each="line : ${cartView.lines}" th:id="|line-${line.dishId}|"
+                th:class="${line.counted} ? 'cart-line' : 'cart-line is-marked'" data-cart-line
+                th:attr="data-dish-id=${line.dishId}">
+                <img class="cart-line__thumb"
+                     th:with="photo=${@dishPhotos.url(line.name)},fallback=${@dishPhotos.placeholder(line.category)}"
+                     th:src="${photo != '' ? photo : fallback}" alt="" width="96" height="72">
+                <div class="cart-line__info">
+                    <h2 class="cart-line__name" th:text="${line.name}">Koshari</h2>
+                    <p class="cart-line__unit"><span th:text="${line.unitPriceText}">65.00 AED</span> each</p>
+                    <p th:if="${line.message != null}" class="alert line-status" data-line-status
+                       th:text="${line.message}">Sorry, only 5 left.</p>
+                    <p th:if="${cartErrorDishId != null and cartErrorDishId == line.dishId}" role="alert" class="alert"
+                       th:text="${cartError}">Choose 1 to 20.</p>
+                </div>
+                <form method="post" th:action="@{/cart/update}" class="quantity-form" data-cart-form="update">
                     <input type="hidden" name="dishId" th:value="${line.dishId}">
                     <label th:for="|quantity-${line.dishId}|">Quantity</label>
-                    <input th:id="|quantity-${line.dishId}|" name="quantity" type="number" inputmode="numeric"
-                           min="1" max="20" th:value="${line.quantity}">
-                    <button type="submit" th:attr="aria-label=|Update quantity of ${line.name}|">Update</button>
+                    <div class="stepper">
+                        <button type="button" class="stepper__btn js-only" data-step="-1"
+                                th:attr="aria-label=|Decrease quantity of ${line.name}|">−</button>
+                        <input th:id="|quantity-${line.dishId}|" name="quantity" type="number" inputmode="numeric"
+                               min="1" max="20" th:value="${line.quantity}" class="stepper__input" data-quantity>
+                        <button type="button" class="stepper__btn js-only" data-step="1"
+                                th:attr="aria-label=|Increase quantity of ${line.name}|">+</button>
+                    </div>
+                    <button type="submit" class="btn btn--quiet no-js-only"
+                            th:attr="aria-label=|Update quantity of ${line.name}|">Update</button>
                 </form>
-                <p th:if="${line.counted}">Line total: <span th:text="${line.lineTotalText}">130.00 AED</span></p>
-                <form method="post" th:action="@{/cart/remove}" class="remove-form">
+                <p class="cart-line__total" data-line-total>
+                    <span th:if="${line.counted}" th:text="${line.lineTotalText}">130.00 AED</span>
+                </p>
+                <form method="post" th:action="@{/cart/remove}" class="remove-form" data-cart-form="remove">
                     <input type="hidden" name="dishId" th:value="${line.dishId}">
-                    <button type="submit" class="remove" th:attr="aria-label=|Remove ${line.name}|">Remove</button>
+                    <button type="submit" class="btn btn--link remove" th:attr="aria-label=|Remove ${line.name}|">Remove</button>
                 </form>
             </li>
         </ul>
 
-        <p class="cart-total">Total: <strong th:text="${cartView.totalText}">160.00 AED</strong></p>
-        <p><a th:href="@{/}">Back to the menu</a></p>
-    </th:block>
+        <section class="summary-card" aria-labelledby="summary-title">
+            <h2 id="summary-title" class="summary-card__title">Order summary</h2>
+            <p class="summary-card__row"><span>Items</span><span data-summary-items
+                    th:text="${cartView.itemCount == 1 ? '1 item' : cartView.itemCount + ' items'}">3 items</span></p>
+            <p class="summary-card__row"><span>Delivery</span><span>Within Dubai</span></p>
+            <p class="cart-total" data-summary-total>Total: <strong th:text="${cartView.totalText}">160.00 AED</strong></p>
+            <button type="button" class="btn btn--primary btn--block" disabled
+                    aria-label="Go to checkout (opens with the checkout feature)">Go to checkout</button>
+            <p class="summary-card__note">Checkout opens with the next feature. Cash on delivery or card.</p>
+        </section>
+    </div>
+
+    <template id="empty-cart-template">
+        <div class="empty-state" data-empty-state>
+            <img class="empty-state__art" th:src="@{/images/placeholders/empty-cart.svg}" alt="" width="160" height="160">
+            <p class="notice empty-state__text" >Your cart is empty.</p>
+            <p><a class="btn btn--primary" th:href="@{/}">Browse the menu</a></p>
+        </div>
+    </template>
 </main>
 </body>
 </html>

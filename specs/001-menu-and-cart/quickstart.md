@@ -48,7 +48,7 @@ Open http://localhost:8080. The fake sample dishes are listed in
 | Step | Expected |
 |---|---|
 | Open the menu | Mains, Sandwiches, Desserts, Drinks in that order. Koshari `65.00 AED` with Add. Hawawshi shows `Sold out`, no Add. Fatta (hidden) is not shown. |
-| Add Koshari twice and Basbousa once | You stay on the menu at the same dish each time, no message. Header: `3 items · 160.00 AED`. |
+| Add Koshari twice and Basbousa once | The page doesn't reload or move; the button shows "Added ✓" and "[item] added to your cart." appears. Header: `3 items · 160.00 AED`. |
 | Open the cart | Koshari × 2 `130.00 AED`, Basbousa × 1 `30.00 AED`, total `160.00 AED`. |
 | Set Koshari to 21, then 0, then `abc` | `Choose 1 to 20.` each time; the cart is unchanged. |
 | Add Om Ali 6 times (stock 5) | The 6th add shows `Sorry, only 5 left.`; the cart keeps 5. |

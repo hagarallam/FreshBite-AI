@@ -6,6 +6,7 @@ package com.freshbite.cart;
  * @param lineTotalText price x quantity, e.g. "130.00 AED"; null when the line is not counted
  * @param message       the FR-023 message for a marked line; null when the line is OK
  * @param counted       true when the line counts in the total and the header (status OK)
+ * @param category      the dish's category name, e.g. "Mains" (chooses the placeholder picture, UI-11)
  */
 public record CartLineView(
         long dishId,
@@ -15,5 +16,6 @@ public record CartLineView(
         String lineTotalText,
         LineStatus status,
         String message,
-        boolean counted) {
+        boolean counted,
+        String category) {
 }

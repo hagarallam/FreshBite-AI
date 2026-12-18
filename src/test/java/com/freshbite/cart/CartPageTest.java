@@ -70,12 +70,12 @@ class CartPageTest {
     class HappyPath {
 
         @Test
-        @DisplayName("Add stays on the menu at the same dish, with no message")
-        void addRedirectsToDishWithoutMessage() throws Exception {
+        @DisplayName("Without JavaScript, Add goes back to the menu (never to an #anchor) with no message")
+        void addRedirectsToMenuWithoutMessage() throws Exception {
             mockMvc.perform(post("/cart/add").session(session).with(csrf())
                             .param("dishId", koshari.getId().toString()))
                     .andExpect(status().isFound())
-                    .andExpect(redirectedUrl("/#dish-" + koshari.getId()))
+                    .andExpect(redirectedUrl("/"))
                     .andExpect(flash().attributeCount(0));
 
             assertThat(cartLines()).containsExactly(Map.entry(koshari.getId(), 1));
@@ -129,15 +129,17 @@ class CartPageTest {
         }
 
         @Test
-        @DisplayName("Changing a quantity stays on that cart line and recalculates the total")
+        @DisplayName("Without JavaScript, changing a quantity goes back to the cart page (never to an #anchor)")
         void updateQuantity() throws Exception {
             add(koshari, 2);
 
             mockMvc.perform(post("/cart/update").session(session).with(csrf())
                             .param("dishId", koshari.getId().toString()).param("quantity", "3"))
                     .andExpect(status().isFound())
-                    .andExpect(redirectedUrl("/cart#line-" + koshari.getId()))
+                    .andExpect(redirectedUrl("/cart"))
                     .andExpect(flash().attributeCount(0));
+
+            assertThat(cartLines()).containsEntry(koshari.getId(), 3);
 
             assertThat(cartLines()).containsEntry(koshari.getId(), 3);
             assertThat(page("/cart")).contains("Total: <strong>195.00 AED</strong>");
@@ -228,11 +230,11 @@ class CartPageTest {
     class Refusals {
 
         @Test
-        @DisplayName("A refused add goes back to the dish and shows the message there with role=alert")
+        @DisplayName("Without JavaScript, a refused add goes back to the menu and shows the message at the dish with role=alert")
         void refusedAddShowsMessageAtDish() throws Exception {
             MvcResult result = mockMvc.perform(post("/cart/add").session(session).with(csrf())
                             .param("dishId", hawawshi.getId().toString()))
-                    .andExpect(redirectedUrl("/#dish-" + hawawshi.getId()))
+                    .andExpect(redirectedUrl("/"))
                     .andExpect(flash().attribute("cartError", "Sorry, Hawawshi is not available right now."))
                     .andReturn();
 
@@ -261,7 +263,7 @@ class CartPageTest {
 
             MvcResult result = mockMvc.perform(post("/cart/update").session(session).with(csrf())
                             .param("dishId", omAli.getId().toString()).param("quantity", "6"))
-                    .andExpect(redirectedUrl("/cart#line-" + omAli.getId()))
+                    .andExpect(redirectedUrl("/cart"))
                     .andExpect(flash().attribute("cartError", "Sorry, only 5 left."))
                     .andReturn();
 
@@ -338,6 +340,160 @@ class CartPageTest {
             }
 
             assertThat(cartLines()).containsExactly(Map.entry(koshari.getId(), 1));
+        }
+    }
+
+    @Nested
+    @DisplayName("Background requests from the page (UI-7, UI-8): same rules, no reload")
+    class BackgroundRequests {
+
+        @Test
+        @DisplayName("Add answers 'Koshari added to your cart.' with the new header count and total, and no redirect")
+        void addAnswersConfirmationAndSummary() throws Exception {
+            String json = background("/cart/add", koshari, null)
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(json).contains("\"ok\":true", "\"confirmation\":\"Koshari added to your cart.\"",
+                    "\"itemCount\":1", "\"totalText\":\"65.00 AED\"", "\"label\":\"Cart: 1 item · 65.00 AED\"");
+            assertThat(cartLines()).containsExactly(Map.entry(koshari.getId(), 1));
+        }
+
+        @Test
+        @DisplayName("Adding a sold-out dish in the background is refused (422) with the exact message and the cart is unchanged")
+        void refusedAddInBackground() throws Exception {
+            String json = background("/cart/add", hawawshi, null)
+                    .andExpect(status().isUnprocessableContent())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(json).contains("\"ok\":false", "\"message\":\"Sorry, Hawawshi is not available right now.\"",
+                    "\"confirmation\":null");
+            assertThat(cartLines()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Adding a 21st Koshari in the background is refused with 'Choose 1 to 20.'")
+        void twentyFirstInBackground() throws Exception {
+            for (int i = 0; i < 20; i++) {
+                background("/cart/add", koshari, null).andExpect(status().isOk());
+            }
+
+            String json = background("/cart/add", koshari, null)
+                    .andExpect(status().isUnprocessableContent())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(json).contains("\"message\":\"Choose 1 to 20.\"");
+            assertThat(cartLines()).containsEntry(koshari.getId(), 20);
+        }
+
+        @Test
+        @DisplayName("Changing Koshari to 3 in the background answers the line total 195.00 AED and the new total")
+        void updateInBackground() throws Exception {
+            add(koshari, 2);
+            add(basbousa, 1);
+
+            String json = background("/cart/update", koshari, "3")
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(json).contains("\"quantity\":3", "\"lineTotalText\":\"195.00 AED\"",
+                    "\"totalText\":\"225.00 AED\"", "\"itemsText\":\"4 items\"");
+            assertThat(cartLines()).containsEntry(koshari.getId(), 3);
+        }
+
+        @Test
+        @DisplayName("6 Om Ali with 5 left in the background: 'Sorry, only 5 left.', and the answer shows the unchanged quantity")
+        void notEnoughStockInBackground() throws Exception {
+            add(omAli, 1);
+
+            String json = background("/cart/update", omAli, "6")
+                    .andExpect(status().isUnprocessableContent())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(json).contains("\"message\":\"Sorry, only 5 left.\"", "\"quantity\":1");
+            assertThat(cartLines()).containsEntry(omAli.getId(), 1);
+        }
+
+        @Test
+        @DisplayName("Quantity 999 or 'abc' sent in the background is refused with 'Choose 1 to 20.'")
+        void wrongQuantityInBackground() throws Exception {
+            add(koshari, 2);
+
+            for (String quantity : new String[] {"999", "0", "-1", "abc", ""}) {
+                String json = background("/cart/update", koshari, quantity)
+                        .andExpect(status().isUnprocessableContent())
+                        .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                assertThat(json).as("quantity '%s'", quantity).contains("\"message\":\"Choose 1 to 20.\"");
+            }
+            assertThat(cartLines()).containsEntry(koshari.getId(), 2);
+        }
+
+        @Test
+        @DisplayName("Removing the last line in the background answers an empty cart with 0 items and 0.00 AED")
+        void removeInBackground() throws Exception {
+            add(koshari, 1);
+
+            String json = background("/cart/remove", koshari, null)
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(json).contains("\"empty\":true", "\"line\":null", "\"itemCount\":0",
+                    "\"totalText\":\"0.00 AED\"");
+            assertThat(cartLines()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Prices and totals sent in the background are ignored")
+        void pricesIgnoredInBackground() throws Exception {
+            String json = mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .header("X-Requested-With", "fetch").accept("application/json")
+                            .param("dishId", koshari.getId().toString())
+                            .param("price", "0.01").param("total", "1").param("quantity", "5"))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(json).contains("\"totalText\":\"65.00 AED\"").doesNotContain("0.01");
+            assertThat(cartLines()).containsExactly(Map.entry(koshari.getId(), 1));
+        }
+
+        @Test
+        @DisplayName("A background request without the anti-forgery token is refused with 403 and changes nothing")
+        void backgroundWithoutCsrf() throws Exception {
+            add(koshari, 1);
+
+            mockMvc.perform(post("/cart/add").session(session).header("X-Requested-With", "fetch")
+                            .accept("application/json").param("dishId", koshari.getId().toString()))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(post("/cart/update").session(session).header("X-Requested-With", "fetch")
+                            .accept("application/json").param("dishId", koshari.getId().toString())
+                            .param("quantity", "5"))
+                    .andExpect(status().isForbidden());
+
+            assertThat(cartLines()).containsExactly(Map.entry(koshari.getId(), 1));
+        }
+
+        @Test
+        @DisplayName("A background request with a dish id that is not a number or unknown gives 404 and changes nothing")
+        void backgroundBadDishId() throws Exception {
+            add(koshari, 1);
+
+            for (String id : new String[] {"abc", "999999"}) {
+                mockMvc.perform(post("/cart/add").session(session).with(csrf()).header("X-Requested-With", "fetch")
+                                .accept("application/json").param("dishId", id))
+                        .andExpect(status().isNotFound());
+            }
+            assertThat(cartLines()).containsExactly(Map.entry(koshari.getId(), 1));
+        }
+
+        private org.springframework.test.web.servlet.ResultActions background(String path, MenuItem dish,
+                String quantity) throws Exception {
+            var request = post(path).session(session).with(csrf())
+                    .header("X-Requested-With", "fetch").accept("application/json")
+                    .param("dishId", dish.getId().toString());
+            if (quantity != null) {
+                request = request.param("quantity", quantity);
+            }
+            return mockMvc.perform(request);
         }
     }
 

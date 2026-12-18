@@ -12,10 +12,10 @@ whatever their parameter names; only the parameters listed here are read.
 |---|---|---|---|---|
 | GET | `/` | everyone | none | 200, menu page |
 | GET | `/cart` | everyone | none | 200, cart page |
-| POST | `/cart/add` | everyone + CSRF | `dishId` | 302 → `/#dish-{dishId}` |
-| POST | `/cart/update` | everyone + CSRF | `dishId`, `quantity` | 302 → `/cart#line-{dishId}` |
-| POST | `/cart/remove` | everyone + CSRF | `dishId` | 302 → `/cart` |
-| GET | `/css/**`, `/images/**`, `/favicon.ico` | everyone | | static files |
+| POST | `/cart/add` | everyone + CSRF | `dishId` | 302 → `/`; with `X-Requested-With: fetch`: JSON, 200 or 422 |
+| POST | `/cart/update` | everyone + CSRF | `dishId`, `quantity` | 302 → `/cart`; with `X-Requested-With: fetch`: JSON, 200 or 422 |
+| POST | `/cart/remove` | everyone + CSRF | `dishId` | 302 → `/cart`; with `X-Requested-With: fetch`: JSON, 200 |
+| GET | `/css/**`, `/js/**`, `/images/**`, `/favicon.ico` | everyone | | static files |
 | any | anything else | denied | | 403 (deny by default) |
 
 ## `GET /` menu page
@@ -53,10 +53,10 @@ whatever their parameter names; only the parameters listed here are read.
 
 | Case | Cart | Redirect | Flash message |
 |---|---|---|---|
-| Dish visible, stock > 0, new quantity ≤ 20 and ≤ stock | +1 on that line | `/#dish-{id}` | none |
-| Dish hidden or stock 0 | unchanged | `/#dish-{id}` | `Sorry, {name} is not available right now.` |
-| New quantity would be 21 | unchanged | `/#dish-{id}` | `Choose 1 to 20.` |
-| New quantity would be above stock | unchanged | `/#dish-{id}` | `Sorry, only {stock} left.` |
+| Dish visible, stock > 0, new quantity ≤ 20 and ≤ stock | +1 on that line | `/` | none |
+| Dish hidden or stock 0 | unchanged | `/` | `Sorry, {name} is not available right now.` |
+| New quantity would be 21 | unchanged | `/` | `Choose 1 to 20.` |
+| New quantity would be above stock | unchanged | `/` | `Sorry, only {stock} left.` |
 | `dishId` missing, not a number or unknown | unchanged | none: **404** page | none |
 | CSRF token missing or wrong | unchanged | none: **403** page | none |
 
@@ -69,10 +69,10 @@ Any `quantity`, `price` or `total` parameter sent to `/cart/add` is ignored.
 | Case | Cart | Redirect | Flash message |
 |---|---|---|---|
 | Dish not in the cart | unchanged | `/cart` | none |
-| Dish hidden or stock 0 | unchanged | `/cart#line-{id}` | `Sorry, {name} is not available right now.` |
-| `quantity` not a whole number, or outside 1-20 (`0`, `21`, `-1`, `999`, `2.5`, `1e2`, `abc`, empty) | unchanged | `/cart#line-{id}` | `Choose 1 to 20.` |
-| `quantity` above stock | unchanged | `/cart#line-{id}` | `Sorry, only {stock} left.` |
-| Valid | line set to `quantity` | `/cart#line-{id}` | none |
+| Dish hidden or stock 0 | unchanged | `/cart` | `Sorry, {name} is not available right now.` |
+| `quantity` not a whole number, or outside 1-20 (`0`, `21`, `-1`, `999`, `2.5`, `1e2`, `abc`, empty) | unchanged | `/cart` | `Choose 1 to 20.` |
+| `quantity` above stock | unchanged | `/cart` | `Sorry, only {stock} left.` |
+| Valid | line set to `quantity` | `/cart` | none |
 | `dishId` missing, not a number or unknown | unchanged | none: **404** page | none |
 
 ## `POST /cart/remove`

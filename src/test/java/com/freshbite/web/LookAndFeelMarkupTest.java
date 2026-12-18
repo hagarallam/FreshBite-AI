@@ -56,6 +56,8 @@ class LookAndFeelMarkupTest {
                 new BigDecimal("35.00"), 0, true));
         repository.save(new MenuItem("Karkadeh", "Fake description", Category.DRINKS,
                 new BigDecimal("12.00"), 10, true));
+        repository.save(new MenuItem("House Stew", "Fake dish that has no photo", Category.MAINS,
+                new BigDecimal("40.00"), 10, true));
 
         MockHttpSession session = new MockHttpSession();
         mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", koshari.getId().toString()))
@@ -118,11 +120,26 @@ class LookAndFeelMarkupTest {
     }
 
     @Test
-    @DisplayName("Every dish card has a picture with the dish name as alt text; without a photo it uses its category's placeholder (UI-6, UI-11)")
+    @DisplayName("Every dish card shows its own photo with the dish name as alt text (UI-6, UI-11)")
     void dishPictures() {
-        assertThat(menuHtml).containsPattern("src=\"/images/placeholders/mains.svg\"\\s+alt=\"Koshari\"")
-                .containsPattern("src=\"/images/placeholders/sandwiches.svg\"\\s+alt=\"Hawawshi\"")
-                .containsPattern("src=\"/images/placeholders/drinks.svg\"\\s+alt=\"Karkadeh\"");
+        assertThat(menuHtml).containsPattern("src=\"/images/dishes/koshari.jpg\"\\s+alt=\"Koshari\"")
+                .containsPattern("src=\"/images/dishes/hawawshi.jpg\"\\s+alt=\"Hawawshi\"")
+                .containsPattern("src=\"/images/dishes/karkadeh.jpg\"\\s+alt=\"Karkadeh\"");
+    }
+
+    @Test
+    @DisplayName("The Add button sits on its own row under the price and fills the card's width (UI-6)")
+    void addButtonIsFullWidth() throws IOException {
+        String css = resource("static/css/site.css");
+
+        assertThat(css).containsPattern("\\.add-form \\{[^}]*flex-basis: 100%;")
+                .containsPattern("\\.add-form \\.btn--add \\{[^}]*width: 100%;");
+    }
+
+    @Test
+    @DisplayName("A dish without a photo shows the branded placeholder of its category, with the dish name as alt text (UI-11)")
+    void dishWithoutPhotoUsesPlaceholder() {
+        assertThat(menuHtml).containsPattern("src=\"/images/placeholders/mains.svg\"\\s+alt=\"House Stew\"");
     }
 
     @Test
@@ -159,10 +176,11 @@ class LookAndFeelMarkupTest {
     }
 
     @Test
-    @DisplayName("The cart script and the illustrations are public, like the stylesheet")
+    @DisplayName("Visitors who are not logged in can load the stylesheet, cart script, font, dish photos and illustrations")
     void staticFilesArePublic() throws Exception {
-        for (String path : List.of("/js/cart.js", "/images/placeholders/mains.svg", "/images/logo-mark.svg",
-                "/images/hero-bowl.svg")) {
+        for (String path : List.of("/css/site.css", "/js/cart.js", "/fonts/fraunces-latin.woff2",
+                "/images/dishes/koshari.jpg", "/images/placeholders/mains.svg", "/images/logo-mark.svg",
+                "/images/hero-bowl.svg", "/images/placeholders/cloche.svg")) {
             mockMvc.perform(get(path)).andExpect(status().isOk());
         }
     }

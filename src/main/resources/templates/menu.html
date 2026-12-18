@@ -9,8 +9,7 @@
         <div class="hero__text">
             <p class="eyebrow">Egyptian kitchen · Dubai</p>
             <h1 id="hero-title">Egyptian home cooking, delivered across Dubai</h1>
-            <p class="hero__lead">Koshari, molokhia, taameya and more, from our kitchen to your door.
-                Pay cash on delivery or by card.</p>
+            <p class="hero__lead">Koshari, molokhia, taameya and more, from our kitchen to your door.</p>
             <ul class="hero__facts">
                 <li>Delivery within Dubai</li>
                 <li>Cash or card</li>
@@ -22,7 +21,10 @@
         </div>
     </section>
 
-    <p th:if="${menu.empty}" class="notice">Our menu is being updated. Please check back soon.</p>
+    <div th:if="${menu.empty}" class="empty-state">
+        <img class="empty-state__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="160" height="160">
+        <p class="notice empty-state__text">Our menu is being updated. Please check back soon.</p>
+    </div>
 
     <nav th:unless="${menu.empty}" class="category-nav" aria-label="Menu categories">
         <ul class="category-nav__list">
@@ -52,10 +54,9 @@
                 <div class="dish-card__body">
                     <h3 class="dish-card__name" th:text="${dish.name}">Koshari</h3>
                     <p class="dish-card__description" th:text="${dish.description}">Description</p>
-                    <p th:if="${cartErrorDishId != null and cartErrorDishId == dish.id}" role="alert" class="alert"
-                       th:text="${cartError}">Message</p>
                     <div class="dish-card__footer">
                         <p class="price" th:text="${dish.priceText}">65.00 AED</p>
+                        <p th:if="${dish.soldOut}" class="sold-out-note" aria-hidden="true">Sold out</p>
                         <form th:unless="${dish.soldOut}" method="post" th:action="@{/cart/add}" class="add-form"
                               data-cart-form="add">
                             <input type="hidden" name="dishId" th:value="${dish.id}">
@@ -68,6 +69,8 @@
                             </button>
                         </form>
                     </div>
+                    <p th:if="${cartErrorDishId != null and cartErrorDishId == dish.id}" role="alert" class="alert"
+                       th:text="${cartError}">Message</p>
                 </div>
             </li>
         </ul>

@@ -11,7 +11,9 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -45,6 +47,8 @@ class AccessibilityMarkupTest {
     private static final Pattern BUTTON = Pattern.compile("<button\\b[^>]*>");
     private static final Pattern ID = Pattern.compile("\\bid=\"([^\"]+)\"");
     private static final Pattern CSS_RULE = Pattern.compile("([^{}]+)\\{([^}]*)}");
+    private static final Pattern TOKEN = Pattern.compile("(--fb-[a-z0-9-]+)\\s*:\\s*([^;]+);");
+    private static final Pattern TOKEN_USE = Pattern.compile("var\\((--fb-[a-z0-9-]+)\\)");
     private static final Pattern MIN_HEIGHT = Pattern.compile("min-height\\s*:\\s*(\\d+(?:\\.\\d+)?)px");
     private static final Pattern WIDTH =
             Pattern.compile("(?<![a-z-])(min-width|width)\\s*:\\s*(\\d+(?:\\.\\d+)?)(px|rem|em)");
@@ -128,12 +132,12 @@ class AccessibilityMarkupTest {
     }
 
     @Test
-    @DisplayName("Buttons and inputs are at least 44 px tall in the stylesheet")
+    @DisplayName("Buttons and header links are at least 44 px tall, and inputs at least 48 px (USE-1, UI-10)")
     void tapTargetsAtLeast44px() throws IOException {
         String css = stylesheet();
 
         assertThat(minHeightFor(css, "button")).isGreaterThanOrEqualTo(44);
-        assertThat(minHeightFor(css, "input")).isGreaterThanOrEqualTo(44);
+        assertThat(minHeightFor(css, "input")).isGreaterThanOrEqualTo(48);
         assertThat(minHeightFor(css, ".site-header a")).isGreaterThanOrEqualTo(44);
     }
 
@@ -179,10 +183,29 @@ class AccessibilityMarkupTest {
         return best;
     }
 
+    /**
+     * site.css with every {@code var(--fb-...)} replaced by the value the token has in the first
+     * {@code :root} block, so sizes written as design tokens are checked just like plain values.
+     */
     private static String stylesheet() throws IOException {
+        String css;
         try (InputStream in = new ClassPathResource("static/css/site.css").getInputStream()) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
+        int rootStart = css.indexOf(":root");
+        String root = css.substring(rootStart, css.indexOf('}', rootStart));
+        Map<String, String> tokens = new HashMap<>();
+        Matcher token = TOKEN.matcher(root);
+        while (token.find()) {
+            tokens.put(token.group(1), token.group(2).strip());
+        }
+        Matcher use = TOKEN_USE.matcher(css);
+        StringBuilder resolved = new StringBuilder();
+        while (use.find()) {
+            use.appendReplacement(resolved, Matcher.quoteReplacement(tokens.getOrDefault(use.group(1), use.group())));
+        }
+        use.appendTail(resolved);
+        return resolved.toString();
     }
 
     private String page(String path, MockHttpSession session) throws Exception {

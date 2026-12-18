@@ -29,20 +29,24 @@
                     <p class="cart-line__unit"><span th:text="${line.unitPriceText}">65.00 AED</span> each</p>
                     <p th:if="${line.message != null}" class="alert line-status" data-line-status
                        th:text="${line.message}">Sorry, only 5 left.</p>
-                    <p th:if="${cartErrorDishId != null and cartErrorDishId == line.dishId}" role="alert" class="alert"
-                       th:text="${cartError}">Choose 1 to 20.</p>
                 </div>
-                <form method="post" th:action="@{/cart/update}" class="quantity-form" data-cart-form="update">
+                <form method="post" th:action="@{/cart/update}" class="quantity-form" data-cart-form="update"
+                      th:with="wrong=${cartErrorDishId != null and cartErrorDishId == line.dishId}">
                     <input type="hidden" name="dishId" th:value="${line.dishId}">
                     <label th:for="|quantity-${line.dishId}|">Quantity</label>
                     <div class="stepper">
                         <button type="button" class="stepper__btn js-only" data-step="-1"
                                 th:attr="aria-label=|Decrease quantity of ${line.name}|">−</button>
+                        <!-- A refused quantity (UI-10): red border, message under the box, focus on the box. -->
                         <input th:id="|quantity-${line.dishId}|" name="quantity" type="number" inputmode="numeric"
-                               min="1" max="20" th:value="${line.quantity}" class="stepper__input" data-quantity>
+                               min="1" max="20" th:value="${line.quantity}" class="stepper__input" data-quantity
+                               th:attr="aria-invalid=${wrong ? 'true' : null},aria-describedby=${wrong ? 'quantity-error-' + line.dishId : null}"
+                               th:autofocus="${wrong}">
                         <button type="button" class="stepper__btn js-only" data-step="1"
                                 th:attr="aria-label=|Increase quantity of ${line.name}|">+</button>
                     </div>
+                    <p th:if="${wrong}" th:id="|quantity-error-${line.dishId}|" role="alert" class="alert"
+                       th:text="${cartError}">Choose 1 to 20.</p>
                     <button type="submit" class="btn btn--quiet no-js-only"
                             th:attr="aria-label=|Update quantity of ${line.name}|">Update</button>
                 </form>

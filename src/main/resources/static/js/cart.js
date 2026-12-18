@@ -73,15 +73,17 @@
         }, TOAST_MS);
     }
 
-    // An inline message in the danger colour, next to the dish or line (role="alert").
-    function showInlineAlert(container, before, text) {
+    // An inline message in the danger colour (role="alert"), placed just *after* the control the
+    // visitor used, so that control never moves under their finger (UI-9).
+    function showInlineAlert(container, after, text) {
         clearInlineAlert(container);
         var alert = document.createElement('p');
         alert.className = 'alert';
         alert.setAttribute('role', 'alert');
         alert.setAttribute('data-js-alert', '');
         alert.textContent = text;
-        before.parentNode.insertBefore(alert, before);
+        after.parentNode.insertBefore(alert, after.nextSibling);
+        return alert;
     }
 
     function clearInlineAlert(container) {
@@ -89,9 +91,35 @@
         for (var i = 0; i < old.length; i++) {
             old[i].remove();
         }
+        var wrong = container.querySelectorAll('[aria-invalid="true"]');
+        for (var j = 0; j < wrong.length; j++) {
+            wrong[j].removeAttribute('aria-invalid');
+            wrong[j].removeAttribute('aria-describedby');
+        }
+    }
+
+    // A refused quantity (UI-10): message under the box, red border, focus on the box.
+    function showFieldError(lineElement, input, text) {
+        var alert = showInlineAlert(lineElement, input.closest('.stepper'), text);
+        alert.id = 'quantity-error-' + lineElement.getAttribute('data-dish-id');
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', alert.id);
+        input.focus({ preventScroll: true });   // the page never scrolls by itself (UI-9)
+    }
+
+    // A cart line shows that it is being saved, and ignores taps until the server answers.
+    function setBusy(lineElement, busy) {
+        if (busy) {
+            lineElement.setAttribute('aria-busy', 'true');
+        } else {
+            lineElement.removeAttribute('aria-busy');
+        }
     }
 
     // ---------- menu: Add ----------
+
+    // Timers that turn "Added ✓" back into "Add", one per button.
+    var addedTimers = new WeakMap();
 
     function handleAdd(form) {
         var button = form.querySelector('button');
@@ -100,7 +128,11 @@
         if (button.getAttribute('aria-disabled') === 'true') {
             return;                               // already waiting: never add twice
         }
+        // aria-disabled (not the disabled property) keeps keyboard focus on the button while
+        // waiting; the check above is what stops a second press.
+        clearTimeout(addedTimers.get(button));
         button.setAttribute('aria-disabled', 'true');
+        button.classList.remove('is-added');
         button.classList.add('is-busy');
         label.textContent = 'Adding…';
 
@@ -110,17 +142,17 @@
                 clearInlineAlert(card);
                 label.textContent = 'Added ✓';
                 button.classList.add('is-added');
+                button.removeAttribute('aria-disabled');   // a quick second tap adds one more
                 updateHeader(answer.summary);
                 toast(answer.confirmation, false, true);
-                setTimeout(function () {
+                addedTimers.set(button, setTimeout(function () {
                     label.textContent = 'Add';
                     button.classList.remove('is-added');
-                    button.removeAttribute('aria-disabled');
-                }, ADDED_MS);
+                }, ADDED_MS));
             } else {
                 label.textContent = 'Add';
                 button.removeAttribute('aria-disabled');
-                showInlineAlert(card, form.closest('.dish-card__footer'), answer.message);
+                showInlineAlert(card, form.closest('.dish-card__footer'), answer.message);  // under the button
                 toast(answer.message, true, false);
             }
         }).catch(function () {
@@ -172,7 +204,9 @@
         if (input.value === input.defaultValue) {
             return;                               // nothing changed
         }
+        setBusy(lineElement, true);
         send(form).then(function (answer) {
+            setBusy(lineElement, false);
             if (answer.line) {
                 renderLine(lineElement, answer.line);
             }
@@ -181,10 +215,11 @@
                 updateCartSummary(answer);
             } else {
                 input.value = input.defaultValue; // the cart is unchanged: show what it really holds
-                showInlineAlert(lineElement, form, answer.message);
+                showFieldError(lineElement, input, answer.message);
                 toast(answer.message, true, false);
             }
         }).catch(function () {
+            setBusy(lineElement, false);
             input.value = input.defaultValue;
             toast(FALLBACK_ERROR, true, false);
         });
@@ -192,6 +227,10 @@
 
     function handleRemove(form) {
         var lineElement = form.closest('[data-cart-line]');
+        if (lineElement.getAttribute('aria-busy') === 'true') {
+            return;                               // already being saved
+        }
+        setBusy(lineElement, true);
         send(form).then(function (answer) {
             updateCartSummary(answer);
             lineElement.classList.add('is-removing');
@@ -202,6 +241,7 @@
                 }
             }, 200);
         }).catch(function () {
+            setBusy(lineElement, false);
             toast(FALLBACK_ERROR, true, false);
         });
     }

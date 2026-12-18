@@ -4,10 +4,11 @@
     <title>Page not found - FreshBite</title>
 </head>
 <body>
-<main class="error-page">
+<main id="main" class="error-page">
+    <img class="error-page__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="160" height="160">
     <h1>Page not found</h1>
     <p>We couldn't find that page.</p>
-    <p><a class="button" th:href="@{/}">Back to the menu</a></p>
+    <p><a class="btn btn--primary" th:href="@{/}">Back to the menu</a></p>
 </main>
 </body>
 </html>

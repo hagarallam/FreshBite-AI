@@ -15,7 +15,7 @@ whatever their parameter names; only the parameters listed here are read.
 | POST | `/cart/add` | everyone + CSRF | `dishId` | 302 → `/`; with `X-Requested-With: fetch`: JSON, 200 or 422 |
 | POST | `/cart/update` | everyone + CSRF | `dishId`, `quantity` | 302 → `/cart`; with `X-Requested-With: fetch`: JSON, 200 or 422 |
 | POST | `/cart/remove` | everyone + CSRF | `dishId` | 302 → `/cart`; with `X-Requested-With: fetch`: JSON, 200 |
-| GET | `/css/**`, `/js/**`, `/images/**`, `/favicon.ico` | everyone | | static files |
+| GET | `/css/**`, `/js/**`, `/fonts/**`, `/images/**`, `/favicon.ico` | everyone | | static files (all saved in the project; nothing from a CDN) |
 | any | anything else | denied | | 403 (deny by default) |
 
 ## `GET /` menu page

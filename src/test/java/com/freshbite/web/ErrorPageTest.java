@@ -95,6 +95,22 @@ class ErrorPageTest {
         assertFriendly(response.body());
     }
 
+    @Test
+    @DisplayName("Every error page has a friendly picture, a pill 'Back to the menu' button and a target for the skip link")
+    void errorPagesAreStyled() throws Exception {
+        for (String path : new String[] {"/test-errors/404", "/test-errors/500", "/admin/secret"}) {
+            // A first visit without a session cookie gets ";jsessionid=..." on its links; that is not
+            // what this test is about.
+            String body = get(path).body().replaceAll(";jsessionid=[0-9A-Fa-f]+", "");
+
+            assertThat(body).as(path)
+                    .contains("<main id=\"main\" class=\"error-page\">")
+                    .contains("src=\"/images/placeholders/cloche.svg\" alt=\"\"")
+                    .contains("<a class=\"btn btn--primary\" href=\"/\">Back to the menu</a>")
+                    .doesNotContain("class=\"button\"");
+        }
+    }
+
     private void assertFriendly(String body) {
         assertThat(body).doesNotContain(TECHNICAL_TEXT);
         assertThat(body).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");

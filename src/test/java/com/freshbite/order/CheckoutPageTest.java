@@ -93,14 +93,17 @@ class CheckoutPageTest {
         }
 
         @Test
-        @DisplayName("In this change (F3) the only payment choice is Cash on delivery: no card choice")
-        void cashOnly() throws Exception {
+        @DisplayName("Two payment choices (F4): Cash on delivery, checked, and Card, not checked, with its small text")
+        void cashAndCard() throws Exception {
             add(koshari, 1);
 
             String html = page("/checkout");
 
-            assertThat(html).doesNotContain("value=\"CARD\"");
-            assertThat(Pattern.compile("name=\"paymentMethod\"").matcher(html).results().count()).isEqualTo(1);
+            assertThat(Pattern.compile("name=\"paymentMethod\"").matcher(html).results().count()).isEqualTo(2);
+            assertThat(html).containsPattern("(?s)value=\"CASH\" checked=\"checked\">.*Cash on delivery.*"
+                    + "<input type=\"radio\" name=\"paymentMethod\" value=\"CARD\" aria-describedby=\"pay-card-hint\">"
+                    + ".*>Card<.*id=\"pay-card-hint\"");
+            assertThat(html).contains("Practice payment page (no real card).");
         }
 
         @Test
@@ -307,20 +310,40 @@ class CheckoutPageTest {
         void unknownPaymentMethod() throws Exception {
             add(koshari, 1);
 
-            placeOrder(validForm(token()).param("paymentMethod", "BITCOIN")).andExpect(status().isBadRequest());
+            placeOrder(form(token(), "Mona Ahmed", "0501234567", "Villa 12, Al Wasl Road, Dubai", "BITCOIN")).andExpect(status().isBadRequest());
 
             assertThat(orders.count()).isZero();
             assertThat(cartLines()).containsOnlyKeys(koshari.getId());
         }
 
         @Test
-        @DisplayName("Card is not offered until F4: a CARD post is a bad request (400) and creates nothing")
-        void cardNotYetOffered() throws Exception {
+        @DisplayName("Card (F4): 303 to the payment page; the order waits for payment and the cart is emptied")
+        void cardGoesToPaymentPage() throws Exception {
             add(koshari, 1);
 
-            placeOrder(validForm(token()).param("paymentMethod", "CARD")).andExpect(status().isBadRequest());
+            String location = placeOrder(cardForm(token()))
+                    .andExpect(status().isSeeOther())
+                    .andReturn().getResponse().getHeader("Location");
 
-            assertThat(orders.count()).isZero();
+            assertThat(location).matches("/payment/simulated/sim_[0-9a-f-]{36}");
+            assertThat(orders.count()).isEqualTo(1);
+            assertThat(orders.findAll().getFirst().getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
+            assertThat(cartLines()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Card, the same form sent twice while waiting for payment: the same payment page, one order")
+        void cardTwiceSameToken() throws Exception {
+            add(koshari, 1);
+            String token = token();
+
+            String first = placeOrder(cardForm(token))
+                    .andExpect(status().isSeeOther()).andReturn().getResponse().getHeader("Location");
+            String second = placeOrder(cardForm(token))
+                    .andExpect(status().isSeeOther()).andReturn().getResponse().getHeader("Location");
+
+            assertThat(second).isEqualTo(first);
+            assertThat(orders.count()).isEqualTo(1);
         }
 
         @Test
@@ -351,12 +374,22 @@ class CheckoutPageTest {
     }
 
     private MockHttpServletRequestBuilder form(String token, String name, String mobile, String address) {
+        return form(token, name, mobile, address, "CASH");
+    }
+
+    /** The valid details with Card chosen (F4). */
+    private MockHttpServletRequestBuilder cardForm(String token) {
+        return form(token, "Mona Ahmed", "0501234567", "Villa 12, Al Wasl Road, Dubai", "CARD");
+    }
+
+    private MockHttpServletRequestBuilder form(String token, String name, String mobile, String address,
+            String paymentMethod) {
         return post("/checkout").session(session).with(csrf())
                 .param("checkoutToken", token)
                 .param("name", name)
                 .param("mobile", mobile)
                 .param("address", address)
-                .param("paymentMethod", "CASH");
+                .param("paymentMethod", paymentMethod);
     }
 
     private String token() throws Exception {

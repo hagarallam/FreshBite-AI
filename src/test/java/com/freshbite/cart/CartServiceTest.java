@@ -440,4 +440,62 @@ class CartServiceTest {
             assertThat(cartService.summary(cart).label()).isEqualTo("Cart: 0 items · 0.00 AED");
         }
     }
+
+    @Nested
+    @DisplayName("Giving the cart back after a failed card payment (F4, FR-030)")
+    class Refill {
+
+        @Test
+        @DisplayName("The cancelled order's lines come back into an empty cart")
+        void linesComeBack() {
+            cartService.refill(cart, Map.of(koshari.getId(), 2, basbousa.getId(), 1));
+
+            assertThat(cart.lines()).isEqualTo(Map.of(koshari.getId(), 2, basbousa.getId(), 1));
+            assertThat(cartService.view(cart).totalText()).isEqualTo("160.00 AED");
+        }
+
+        @Test
+        @DisplayName("A smaller quantity already in the cart is replaced, never added to")
+        void replacedNotDoubled() {
+            cartService.addOne(cart, koshari.getId());
+
+            cartService.refill(cart, Map.of(koshari.getId(), 2));
+            cartService.refill(cart, Map.of(koshari.getId(), 2));
+
+            assertThat(cart.lines()).isEqualTo(Map.of(koshari.getId(), 2));
+        }
+
+        @Test
+        @DisplayName("A larger quantity already in the cart is kept")
+        void largerKept() {
+            cartService.addOne(cart, koshari.getId());
+            assertThat(cartService.setQuantity(cart, koshari.getId(), "5").ok()).isTrue();
+
+            cartService.refill(cart, Map.of(koshari.getId(), 2));
+
+            assertThat(cart.lines()).isEqualTo(Map.of(koshari.getId(), 5));
+        }
+
+        @Test
+        @DisplayName("Never more than 20 of a dish")
+        void cappedAt20() {
+            cartService.refill(cart, Map.of(koshari.getId(), 25));
+
+            assertThat(cart.lines()).isEqualTo(Map.of(koshari.getId(), 20));
+        }
+
+        @Test
+        @DisplayName("A dish sold out meanwhile comes back marked \"Sorry, Hawawshi is not available right now.\" and is left out of the total")
+        void soldOutComesBackMarked() {
+            cartService.refill(cart, Map.of(koshari.getId(), 1, hawawshi.getId(), 2));
+
+            CartView view = cartService.view(cart);
+
+            assertThat(cart.lines()).containsEntry(hawawshi.getId(), 2);
+            CartLineView line = view.lines().stream().filter(l -> l.dishId() == hawawshi.getId()).findFirst()
+                    .orElseThrow();
+            assertThat(line.message()).isEqualTo("Sorry, Hawawshi is not available right now.");
+            assertThat(view.totalText()).isEqualTo("65.00 AED");
+        }
+    }
 }

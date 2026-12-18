@@ -84,6 +84,37 @@ class CheckoutFetchTest {
     }
 
     @Test
+    @DisplayName("Card (F4): 200 {ok: true, redirect} to the payment page; the order waits for payment")
+    void cardPlaced() throws Exception {
+        add(koshari, 2);
+
+        send(cardForm(token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.redirect").value(org.hamcrest.Matchers.matchesPattern(
+                        "/payment/simulated/sim_[0-9a-f-]{36}")));
+
+        assertThat(orders.count()).isEqualTo(1);
+        assertThat(orders.findAll().getFirst().getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
+        assertThat(cartLines()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Card, the same token twice while waiting for payment: the same payment page, one order")
+    void cardTwiceSameToken() throws Exception {
+        add(koshari, 1);
+        String token = token();
+
+        String first = send(cardForm(token)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String second = send(cardForm(token)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(second).isEqualTo(first).contains("/payment/simulated/sim_");
+        assertThat(orders.count()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Wrong fields answer 422 with the exact message for each field, and no order")
     void fieldErrors() throws Exception {
         add(koshari, 1);
@@ -230,12 +261,22 @@ class CheckoutFetchTest {
     }
 
     private MockHttpServletRequestBuilder form(String token, String name, String mobile, String address) {
+        return form(token, name, mobile, address, "CASH");
+    }
+
+    /** The valid details with Card chosen (F4). */
+    private MockHttpServletRequestBuilder cardForm(String token) {
+        return form(token, "Mona Ahmed", "0501234567", "Villa 12, Al Wasl Road, Dubai", "CARD");
+    }
+
+    private MockHttpServletRequestBuilder form(String token, String name, String mobile, String address,
+            String paymentMethod) {
         return post("/checkout").session(session).with(csrf())
                 .param("checkoutToken", token)
                 .param("name", name)
                 .param("mobile", mobile)
                 .param("address", address)
-                .param("paymentMethod", "CASH");
+                .param("paymentMethod", paymentMethod);
     }
 
     private String token() throws Exception {

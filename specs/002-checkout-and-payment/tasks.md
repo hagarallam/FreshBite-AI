@@ -333,12 +333,12 @@ order numbers and changed links never open an order.
 
 **Purpose**: the approved Stripe library, the configuration and the shared payment types.
 
-- [ ] T053 Add `com.stripe:stripe-java` `35.0.0` to pom.xml (approved 2026-12-18, plan.md "Approvals needed"). Run `./mvnw -B -q dependency:tree -Dincludes=com.stripe` and check that no other new direct dependency was added.
-- [ ] T054 [P] Add `freshbite.stripe.secret-key=${FRESHBITE_STRIPE_SECRET_KEY:}` and `freshbite.stripe.webhook-secret=${FRESHBITE_STRIPE_WEBHOOK_SECRET:}` to src/main/resources/application.properties. Set **no** values (SEC-1, research.md R2).
-- [ ] T055 [P] Add `freshbite.stripe.webhook-secret=test-webhook-secret-not-real` to src/test/resources/application-test.properties. It is a test-only value without the `whsec_` prefix, so T009 still passes (research.md R14).
-- [ ] T056 [P] Add the F4 messages to src/main/java/com/freshbite/common/UserMessages.java, word for word from data-model.md "Exact messages used by this feature": `PAYMENT_FAILED`, `PAYMENT_NOT_CONFIRMED` and `CARD_UNAVAILABLE`.
-- [ ] T057 [P] Create src/main/java/com/freshbite/payment/PaymentGateway.java (`createCheckout`, `status`, `expire`), CheckoutSession.java (`sessionId`, `redirectUrl`), ProviderStatus.java (`PAID`, `OPEN`, `CLOSED`) and PaymentUnavailableException.java (research.md R2).
-- [ ] T058 [P] Create the test helper src/test/java/com/freshbite/payment/FakePaymentGateway.java. It can be scripted to return PAID, OPEN or CLOSED, to throw `PaymentUnavailableException`, and to record `createCheckout` and `expire` calls (research.md R14).
+- [X] T053 Add `com.stripe:stripe-java` `35.0.0` to pom.xml (approved 2026-12-18, plan.md "Approvals needed"). Run `./mvnw -B -q dependency:tree -Dincludes=com.stripe` and check that no other new direct dependency was added.
+- [X] T054 [P] Add `freshbite.stripe.secret-key=${FRESHBITE_STRIPE_SECRET_KEY:}` and `freshbite.stripe.webhook-secret=${FRESHBITE_STRIPE_WEBHOOK_SECRET:}` to src/main/resources/application.properties. Set **no** values (SEC-1, research.md R2).
+- [X] T055 [P] Add `freshbite.stripe.webhook-secret=test-webhook-secret-not-real` to src/test/resources/application-test.properties. It is a test-only value without the `whsec_` prefix, so T009 still passes (research.md R14).
+- [X] T056 [P] Add the F4 messages to src/main/java/com/freshbite/common/UserMessages.java, word for word from data-model.md "Exact messages used by this feature": `PAYMENT_FAILED`, `PAYMENT_NOT_CONFIRMED` and `CARD_UNAVAILABLE`.
+- [X] T057 [P] Create src/main/java/com/freshbite/payment/PaymentGateway.java (`createCheckout`, `status`, `expire`), CheckoutSession.java (`sessionId`, `redirectUrl`), ProviderStatus.java (`PAID`, `OPEN`, `CLOSED`) and PaymentUnavailableException.java (research.md R2).
+- [X] T058 [P] Create the test helper src/test/java/com/freshbite/payment/FakePaymentGateway.java. It can be scripted to return PAID, OPEN or CLOSED, to throw `PaymentUnavailableException`, and to record `createCheckout` and `expire` calls (research.md R14).
 
 **Checkpoint**: `./mvnw verify` green; the dependency is present but not used yet.
 
@@ -355,42 +355,42 @@ only"; `PaymentServiceTest`, `StripePaymentGatewayTest`, `StripeWebhookTest` and
 
 ### Tests for User Story 2 (write first, see them fail)
 
-- [ ] T059 [P] [US2] Write PaymentGatewayConfigTest in src/test/java/com/freshbite/payment/PaymentGatewayConfigTest.java (`ApplicationContextRunner`), with every **Startup guards** case in plan.md "Test plan":
+- [X] T059 [P] [US2] Write PaymentGatewayConfigTest in src/test/java/com/freshbite/payment/PaymentGatewayConfigTest.java (`ApplicationContextRunner`), with every **Startup guards** case in plan.md "Test plan":
   - `prod` + an empty key fails;
   - `prod` + a key + an empty webhook secret fails;
   - not `prod` + `sk_live_x` fails;
   - an empty key gives the simulated gateway;
   - `sk_test_x` gives the Stripe gateway;
   - the key never appears in the log output.
-- [ ] T060 [P] [US2] Write StripePaymentGatewayTest in src/test/java/com/freshbite/payment/StripePaymentGatewayTest.java with every **Stripe adapter** case in plan.md "Test plan", against a JDK `com.sun.net.httpserver.HttpServer` stub:
-  - `currency=aed`, fils amounts and the 16000 total (FR-022), `mode=payment`, `expires_at` = placed + 1800 s;
+- [X] T060 [P] [US2] Write StripePaymentGatewayTest in src/test/java/com/freshbite/payment/StripePaymentGatewayTest.java with every **Stripe adapter** case in plan.md "Test plan", against a JDK `com.sun.net.httpserver.HttpServer` stub:
+  - `currency=aed`, fils amounts and the 16000 total (FR-022), `mode=payment`, `expires_at` = placed + 1860 s (settled at implementation, research.md R5);
   - the success URL with `{CHECKOUT_SESSION_ID}`, the cancel URL with the public id, `client_reference_id`;
   - **no** name, mobile or address in the request;
   - the status mapping;
   - a closed port or a 500 → `PaymentUnavailableException`;
   - the stub waits 3 s before answering → `PaymentUnavailableException` in under 2.5 s (the read timeout, research.md R5).
-- [ ] T061 [P] [US2] Write PaymentServiceTest in src/test/java/com/freshbite/payment/PaymentServiceTest.java (`@SpringBootTest` with `FakePaymentGateway` as a `@Primary` test bean) covering the **Payment rules** cases **Card placement**, **Provider down**, **Return** and **Not paid by return URL** in plan.md "Test plan". Check data-model.md `CustomerOrder.status` AWAITING_PAYMENT → NEW, `CustomerOrder.paid`, and that `CustomerOrder.stripeSessionId` is stored (FR-021, FR-024, FR-025, FR-027, FR-029, SC-006).
-- [ ] T062 [P] [US2] Write StripeWebhookTest in src/test/java/com/freshbite/payment/StripeWebhookTest.java (MockMvc; the test builds HMAC-SHA256 `Stripe-Signature` headers with the T055 secret) with every **Webhook** case in plan.md "Test plan":
+- [X] T061 [P] [US2] Write PaymentServiceTest in src/test/java/com/freshbite/payment/PaymentServiceTest.java (`@SpringBootTest` with `FakePaymentGateway` as a `@Primary` test bean) covering the **Payment rules** cases **Card placement**, **Provider down**, **Return** and **Not paid by return URL** in plan.md "Test plan". Check data-model.md `CustomerOrder.status` AWAITING_PAYMENT → NEW, `CustomerOrder.paid`, and that `CustomerOrder.stripeSessionId` is stored (FR-021, FR-024, FR-025, FR-027, FR-029, SC-006).
+- [X] T062 [P] [US2] Write StripeWebhookTest in src/test/java/com/freshbite/payment/StripeWebhookTest.java (MockMvc; the test builds HMAC-SHA256 `Stripe-Signature` headers with the T055 secret) with every **Webhook** case in plan.md "Test plan":
   - signed and paid → 200 and the order paid;
   - ✱ a bad or missing signature, or a stale timestamp → 400 and no change;
   - the same event twice → paid once;
   - other event types → 200 and ignored;
   - no CSRF needed for the webhook, while `POST /checkout` without CSRF is still 403;
   - no webhook secret → 404.
-- [ ] T063 [P] [US2] Write SimulatedPaymentPageTest in src/test/java/com/freshbite/payment/SimulatedPaymentPageTest.java covering the **Practice page** pay cases in plan.md "Test plan":
+- [X] T063 [P] [US2] Write SimulatedPaymentPageTest in src/test/java/com/freshbite/payment/SimulatedPaymentPageTest.java covering the **Practice page** pay cases in plan.md "Test plan":
   - the banner, `160.00 AED` and the two buttons;
   - no `<input>` apart from `_csrf`;
   - Pay → `/payment/return` → paid;
   - pay without CSRF → 403;
   - with a Stripe key set, `/payment/simulated/x` is not served.
-- [ ] T064 [P] [US2] Write the return cases of PaymentPageTest in src/test/java/com/freshbite/payment/PaymentPageTest.java:
+- [X] T064 [P] [US2] Write the return cases of PaymentPageTest in src/test/java/com/freshbite/payment/PaymentPageTest.java:
   - `GET /payment/return` with PAID → 303 to `/orders/{uuid}`, showing `Received` and `Paid`;
   - with OPEN, in the session that placed the order → 303 with the ✱ flash `We could not confirm your payment.`;
   - with OPEN, from another session → 200 not-confirmed page with ✱ `We could not confirm your payment.`, no `Location` header, and no order data in the body;
   - with PAID, from another session → 303 to the order (a timed-out session still reaches it);
   - ✱ an unknown `session_id=cs_test_fake` → the not-confirmed page, nothing changed;
   - an AWAITING_PAYMENT order page shows `Waiting for payment`.
-- [ ] T065 [P] [US2] Add card cases to src/test/java/com/freshbite/order/CheckoutPageTest.java and src/test/java/com/freshbite/order/CheckoutFetchTest.java:
+- [X] T065 [P] [US2] Add card cases to src/test/java/com/freshbite/order/CheckoutPageTest.java and src/test/java/com/freshbite/order/CheckoutFetchTest.java:
   - **P**: card → 303 to the gateway URL;
   - **F**: card → 200 `{ok, redirect}` with the gateway URL;
   - **P+F**: ✱ provider unreachable → `Card payment is unavailable right now. Please choose cash on delivery.` (P: 200 page with the alert; F: 503), 0 orders, stock unchanged, cart kept;
@@ -399,11 +399,11 @@ only"; `PaymentServiceTest`, `StripePaymentGatewayTest`, `StripeWebhookTest` and
 
 ### Implementation for User Story 2
 
-- [ ] T066 [P] [US2] Create src/main/java/com/freshbite/payment/StripePaymentGateway.java on `StripeClient` (research.md R1, R5):
+- [X] T066 [P] [US2] Create src/main/java/com/freshbite/payment/StripePaymentGateway.java on `StripeClient` (research.md R1, R5):
   - connect timeout 1 s, read timeout 2 s, 0 retries;
-  - a Checkout Session with `mode=payment`, `payment_method_types=[card]`, one line item per data-model.md `OrderLine` (`currency=aed`, `unit_amount` = `OrderLine.unitPrice` in fils via `movePointRight(2).intValueExact()`, `quantity` = `OrderLine.quantity`, the name from `OrderLine.itemName`);
+  - a Checkout Session with `mode=payment`, `allowed_payment_method_types=[card]` (research.md R1), one line item per data-model.md `OrderLine` (`currency=aed`, `unit_amount` = `OrderLine.unitPrice` in fils via `movePointRight(2).intValueExact()`, `quantity` = `OrderLine.quantity`, the name from `OrderLine.itemName`);
   - `client_reference_id` = `CustomerOrder.publicId`, and `metadata.order_number`;
-  - `expires_at` = `CustomerOrder.createdAt` + 30 min;
+  - `expires_at` = `CustomerOrder.createdAt` + 30 min + 60 s (research.md R5);
   - the success and cancel URLs from the current request;
   - `status` maps `payment_status`/`status` to PAID/OPEN/CLOSED;
   - `expire` ignores "already expired";
@@ -411,26 +411,26 @@ only"; `PaymentServiceTest`, `StripePaymentGatewayTest`, `StripeWebhookTest` and
   - never log the key or Stripe objects.
 
   First check the exact builder methods of 35.0.0 for the API base, timeouts and retries (research.md R1 "To check at implementation") and the 30-minute `expires_at` minimum.
-- [ ] T067 [P] [US2] Create src/main/java/com/freshbite/payment/SimulatedPaymentGateway.java: an in-memory `ConcurrentHashMap` of `sim_` + UUID sessions holding OPEN/PAID/EXPIRED, the amount in fils and the expiry time from the `Clock`. `redirectUrl` is `/payment/simulated/{sessionId}`; `markPaidByVisitor` and `cancel` are used by its controller; an unknown session → CLOSED (research.md R11).
-- [ ] T068 [US2] Create src/main/java/com/freshbite/payment/PaymentGatewayConfig.java. It chooses the gateway from `freshbite.stripe.secret-key`, applies every startup guard of research.md R2, and logs which gateway is in use without the key.
-- [ ] T069 [US2] Extend src/main/java/com/freshbite/order/OrderService.java and PlaceOrderResult.java for `CARD`:
+- [X] T067 [P] [US2] Create src/main/java/com/freshbite/payment/SimulatedPaymentGateway.java: an in-memory `ConcurrentHashMap` of `sim_` + UUID sessions holding OPEN/PAID/EXPIRED, the amount in fils and the expiry time from the `Clock`. `redirectUrl` is `/payment/simulated/{sessionId}`; `markPaidByVisitor` and `cancel` are used by its controller; an unknown session → CLOSED (research.md R11).
+- [X] T068 [US2] Create src/main/java/com/freshbite/payment/PaymentGatewayConfig.java. It chooses the gateway from `freshbite.stripe.secret-key`, applies every startup guard of research.md R2, and logs which gateway is in use without the key.
+- [X] T069 [US2] Extend src/main/java/com/freshbite/order/OrderService.java and PlaceOrderResult.java for `CARD`:
   - the same transaction as cash, but data-model.md `CustomerOrder.status` = AWAITING_PAYMENT;
   - after the order number is set, call `PaymentGateway.createCheckout` **inside** the transaction and store data-model.md `CustomerOrder.stripeSessionId`;
   - `PaymentUnavailableException` → roll back everything and return `cardUnavailable` (✱ `CARD_UNAVAILABLE`, research.md R5, FR-029).
-- [ ] T070 [US2] Create src/main/java/com/freshbite/payment/PaymentService.java with:
+- [X] T070 [US2] Create src/main/java/com/freshbite/payment/PaymentService.java with:
   - `confirmReturn(sessionId)`: unknown → not confirmed; gateway PAID → `markPaid`; otherwise not confirmed;
   - `markPaid(sessionId)`: `findByIdForUpdate`, then AWAITING_PAYMENT → NEW with data-model.md `CustomerOrder.paid` = true; an order already NEW and paid → no change (FR-027);
   - one INFO log line with the order number only (research.md R9).
-- [ ] T071 [US2] Create src/main/java/com/freshbite/payment/PaymentController.java with `GET /payment/return` per contracts/ui-routes.md "GET /payment/return", and src/main/resources/templates/payment/not-confirmed.html (heading `Payment not confirmed`, ✱ `We could not confirm your payment.`, the `Back to the menu` button).
-- [ ] T072 [US2] Create src/main/java/com/freshbite/payment/StripeWebhookController.java: `POST /payment/webhook` reads the raw body and checks it with `Webhook.constructEvent` per contracts/ui-routes.md "POST /payment/webhook". It answers 404 when no webhook secret is set and never logs the body.
-- [ ] T073 [US2] Create src/main/java/com/freshbite/payment/SimulatedPaymentController.java (a bean only when the simulated gateway is active) and src/main/resources/templates/payment/simulated.html per contracts/ui-routes.md "Practice payment page": the banner, `Pay for order FB-0007`, the amount, the Pay and Cancel forms with CSRF, and **no** inputs. Add the `.practice-banner` style to src/main/resources/static/css/site.css using tokens.
-- [ ] T074 [US2] Update src/main/java/com/freshbite/config/SecurityConfig.java: permit `GET /payment/return`, `/payment/cancel` and `/payment/simulated/*`, and `POST /payment/simulated/*/pay`, `/payment/simulated/*/cancel` and `/payment/webhook`. Use `csrf.ignoringRequestMatchers("/payment/webhook")` **only** (contracts/ui-routes.md "Security configuration").
-- [ ] T075 [US2] Update src/main/java/com/freshbite/order/CheckoutController.java:
+- [X] T071 [US2] Create src/main/java/com/freshbite/payment/PaymentController.java with `GET /payment/return` per contracts/ui-routes.md "GET /payment/return", and src/main/resources/templates/payment/not-confirmed.html (heading `Payment not confirmed`, ✱ `We could not confirm your payment.`, the `Back to the menu` button).
+- [X] T072 [US2] Create src/main/java/com/freshbite/payment/StripeWebhookController.java: `POST /payment/webhook` reads the raw body and checks it with `Webhook.constructEvent` per contracts/ui-routes.md "POST /payment/webhook". It answers 404 when no webhook secret is set and never logs the body.
+- [X] T073 [US2] Create src/main/java/com/freshbite/payment/SimulatedPaymentController.java (a bean only when the simulated gateway is active) and src/main/resources/templates/payment/simulated.html per contracts/ui-routes.md "Practice payment page": the banner, `Pay for order FB-0007`, the amount, the Pay and Cancel forms with CSRF, and **no** inputs. Add the `.practice-banner` style to src/main/resources/static/css/site.css using tokens.
+- [X] T074 [US2] Update src/main/java/com/freshbite/config/SecurityConfig.java: permit `GET /payment/return`, `/payment/cancel` and `/payment/simulated/*`, and `POST /payment/simulated/*/pay`, `/payment/simulated/*/cancel` and `/payment/webhook`. Use `csrf.ignoringRequestMatchers("/payment/webhook")` **only** (contracts/ui-routes.md "Security configuration").
+- [X] T075 [US2] Update src/main/java/com/freshbite/order/CheckoutController.java:
   - card success → plain 303 to the gateway URL / fetch 200 `{redirect}`;
   - `cardUnavailable` → plain page with the alert / fetch 503;
   - store session `pendingCardOrder` = data-model.md `CustomerOrder.publicId` (data-model.md "Session data").
-- [ ] T076 [US2] Add the `Card` radio to src/main/resources/templates/checkout.html, with its small text (`Pay securely on Stripe's page.`, or with the simulated gateway `Practice payment page (no real card).`), per contracts/ui-routes.md "Screen text not in requirements". Cash stays checked by default.
-- [ ] T077 [US2] Run `./mvnw -B verify` and make T059-T065 pass by fixing the code. Report the real summary line.
+- [X] T076 [US2] Add the `Card` radio to src/main/resources/templates/checkout.html, with its small text (`Pay securely on Stripe's page.`, or with the simulated gateway `Practice payment page (no real card).`), per contracts/ui-routes.md "Screen text not in requirements". Cash stays checked by default.
+- [X] T077 [US2] Run `./mvnw -B verify` and make T059-T065 pass by fixing the code. Report the real summary line.
 
 **Checkpoint**: a card order can be paid with the practice page and with the Stripe adapter
 (stub); nothing is marked paid without the provider.
@@ -449,18 +449,18 @@ green.
 
 ### Tests for User Story 3 (write first, see them fail)
 
-- [ ] T078 [P] [US3] Add the **Cart refill** cases in plan.md "Test plan" to src/test/java/com/freshbite/cart/CartServiceTest.java:
+- [X] T078 [P] [US3] Add the **Cart refill** cases in plan.md "Test plan" to src/test/java/com/freshbite/cart/CartServiceTest.java:
   - lines come back;
   - a smaller quantity is replaced and never doubled;
   - capped at 20;
   - a sold-out dish comes back marked ✱ `Sorry, Hawawshi is not available right now.` and is left out of the total (FR-030).
-- [ ] T079 [P] [US3] Add the **Cancel**, **Paid after cancel** and **Back** cases in plan.md "Test plan" to src/test/java/com/freshbite/payment/PaymentServiceTest.java:
+- [X] T079 [P] [US3] Add the **Cancel**, **Paid after cancel** and **Back** cases in plan.md "Test plan" to src/test/java/com/freshbite/payment/PaymentServiceTest.java:
   - ✱ `Payment failed. Try another card or choose cash on delivery.`;
   - data-model.md `CustomerOrder.status` CANCELLED, `CustomerOrder.paid` false, stock +2, `expire` called, cart refilled;
   - the provider already PAID → paid, not cancelled;
   - paid after cancel → CANCELLED + paid = true, `CustomerOrder.stripeSessionId` kept, stock unchanged (FR-028, FR-030, FR-031);
   - stock returned for a dish hidden in the meantime, capped at 10,000.
-- [ ] T080 [P] [US3] Write UnpaidOrderJobTest in src/test/java/com/freshbite/payment/UnpaidOrderJobTest.java with every **30-minute job** case in plan.md "Test plan", using a fixed `Clock`:
+- [X] T080 [P] [US3] Write UnpaidOrderJobTest in src/test/java/com/freshbite/payment/UnpaidOrderJobTest.java with every **30-minute job** case in plan.md "Test plan", using a fixed `Clock`:
   - 29:59 → untouched;
   - 30:00 → CANCELLED, stock returned, `expire` called, the cart **not** refilled;
   - provider PAID → marked paid instead;
@@ -468,7 +468,7 @@ green.
   - an error on order A does not stop order B;
   - `expire` answers "session already complete" → the order is marked paid, never cancelled;
   - cash orders never touched (FR-040, SC-009).
-- [ ] T081 [P] [US3] Add the cancel and Back cases to src/test/java/com/freshbite/payment/PaymentPageTest.java:
+- [X] T081 [P] [US3] Add the cancel and Back cases to src/test/java/com/freshbite/payment/PaymentPageTest.java:
   - `GET /payment/cancel?order=` → 303 to `/checkout`; the page shows ✱ `Payment failed…`, the name, mobile and address filled in, and the cart refilled;
   - a cancel from another session → the order cancelled, but that session's cart untouched and no details shown;
   - ✱ an unknown `order` → 404 `Order not found.`;
@@ -477,16 +477,16 @@ green.
   - `GET /`, `GET /cart` with a pending order → no change;
   - the session cookie in a response has `SameSite=Lax` (research.md R12);
   - **P+F**: placing a new order after the failure works with cash.
-- [ ] T082 [P] [US3] Add the cancel and expiry cases to src/test/java/com/freshbite/payment/SimulatedPaymentPageTest.java:
+- [X] T082 [P] [US3] Add the cancel and expiry cases to src/test/java/com/freshbite/payment/SimulatedPaymentPageTest.java:
   - Cancel → ✱ `Payment failed…`;
   - after expiry, Pay → ✱ `We could not confirm your payment.` and still not paid (FR-028, FR-040).
-- [ ] T083 [P] [US3] Add the payment cases to src/test/java/com/freshbite/order/OrderLoggingTest.java: placing, paying, cancelling and expiring card orders logs no name, mobile, address, `4242` or `sk_test` value (FR-036).
+- [X] T083 [P] [US3] Add the payment cases to src/test/java/com/freshbite/order/OrderLoggingTest.java: placing, paying, cancelling and expiring card orders logs no name, mobile, address, `4242` or `sk_test` value (FR-036).
 
 ### Implementation for User Story 3
 
-- [ ] T084 [P] [US3] Add `public void refill(Cart cart, Map<Long, Integer> lines)` to src/main/java/com/freshbite/cart/CartService.java: replace a smaller quantity, never add, cap at 20 (data-model.md "Session data", FR-030).
-- [ ] T085 [US3] Add `cancel(CustomerOrder)` to src/main/java/com/freshbite/order/OrderService.java: lock the order's dish rows in id order, add each data-model.md `OrderLine.quantity` back to stock (capped at 10,000), and set data-model.md `CustomerOrder.status` = CANCELLED (data-model.md "Changes to `menu_item.stock`"). Refused unless the status is AWAITING_PAYMENT in this feature.
-- [ ] T086 [US3] Extend src/main/java/com/freshbite/payment/PaymentService.java (research.md R9, R10):
+- [X] T084 [P] [US3] Add `public void refill(Cart cart, Map<Long, Integer> lines)` to src/main/java/com/freshbite/cart/CartService.java: replace a smaller quantity, never add, cap at 20 (data-model.md "Session data", FR-030).
+- [X] T085 [US3] Add `cancel(CustomerOrder)` to src/main/java/com/freshbite/order/OrderService.java: lock the order's dish rows in id order, add each data-model.md `OrderLine.quantity` back to stock (capped at 10,000), and set data-model.md `CustomerOrder.status` = CANCELLED (data-model.md "Changes to `menu_item.stock`"). Refused unless the status is AWAITING_PAYMENT in this feature.
+- [X] T086 [US3] Extend src/main/java/com/freshbite/payment/PaymentService.java (research.md R9, R10):
   - A shared private step `settle(order)`, in the order of research.md R10:
     1. ask the gateway for the status, outside any transaction and without locks;
     2. if not PAID, call `expire`; if it answers "already complete", ask for the status again;
@@ -494,13 +494,13 @@ green.
   - `cancelByCustomer(publicId)`: `settle`, then return the lines for the refill when the order was cancelled.
   - `markPaid` on a CANCELLED order: data-model.md `CustomerOrder.paid` = true, status kept, no stock change (FR-031).
   - `cancelExpiredUnpaid(Instant now)`: read `findAwaitingPaymentCreatedBefore(now − 30 min)` without locks, then `settle` each order. When the gateway is unreachable, or any other error happens, log it by order number, skip that order and continue with the rest. No cart refill.
-- [ ] T087 [US3] Create src/main/java/com/freshbite/payment/UnpaidOrderJob.java (`@Scheduled(fixedDelay = 60000)` → `cancelExpiredUnpaid(clock.instant())`) and add `@EnableScheduling` to src/main/java/com/freshbite/FreshBiteApplication.java. Disable the schedule in src/test/resources/application-test.properties (for example `freshbite.jobs.unpaid-orders.enabled=false` checked by the job), so tests call the service directly.
-- [ ] T088 [US3] Add `GET /payment/cancel` to src/main/java/com/freshbite/payment/PaymentController.java per contracts/ui-routes.md "GET /payment/cancel":
+- [X] T087 [US3] Create src/main/java/com/freshbite/payment/UnpaidOrderJob.java (`@Scheduled(fixedDelay = 60000)` → `cancelExpiredUnpaid(clock.instant())`) and add `@EnableScheduling` to src/main/java/com/freshbite/FreshBiteApplication.java. Disable the schedule in src/test/resources/application-test.properties (for example `freshbite.jobs.unpaid-orders.enabled=false` checked by the job), so tests call the service directly.
+- [X] T088 [US3] Add `GET /payment/cancel` to src/main/java/com/freshbite/payment/PaymentController.java per contracts/ui-routes.md "GET /payment/cancel":
   - when this session's `pendingCardOrder` matches: refill this session's cart, keep the cancelled order's name, mobile and address for the checkout prefill (flash), then clear `pendingCardOrder`;
   - 303 to `/checkout` with the flash `paymentMessage` = ✱ `PAYMENT_FAILED`.
-- [ ] T089 [US3] Update `GET /checkout` in src/main/java/com/freshbite/order/CheckoutController.java: if the session's `pendingCardOrder` is still AWAITING_PAYMENT, run the same cancel, refill and message as T088 (browser Back, research.md R9). Show the flash `paymentMessage` in a `role="alert"` box above the form, with the prefilled values, in src/main/resources/templates/checkout.html.
-- [ ] T090 [US3] Make the simulated sessions expire in src/main/java/com/freshbite/payment/SimulatedPaymentGateway.java and src/main/java/com/freshbite/payment/SimulatedPaymentController.java: `expire` sets EXPIRED, and an expired or past-time session cannot be paid and shows the not-confirmed page. Cancel → 303 to `/payment/cancel?order=…` (research.md R11).
-- [ ] T091 [US3] Run `./mvnw -B verify` and make T078-T083 pass by fixing the code. Report the real summary line.
+- [X] T089 [US3] Update `GET /checkout` in src/main/java/com/freshbite/order/CheckoutController.java: if the session's `pendingCardOrder` is still AWAITING_PAYMENT, run the same cancel, refill and message as T088 (browser Back, research.md R9). Show the flash `paymentMessage` in a `role="alert"` box above the form, with the prefilled values, in src/main/resources/templates/checkout.html.
+- [X] T090 [US3] Make the simulated sessions expire in src/main/java/com/freshbite/payment/SimulatedPaymentGateway.java and src/main/java/com/freshbite/payment/SimulatedPaymentController.java: `expire` sets EXPIRED, and an expired or past-time session cannot be paid and shows the not-confirmed page. Cancel → 303 to `/payment/cancel?order=…` (research.md R11).
+- [X] T091 [US3] Run `./mvnw -B verify` and make T078-T083 pass by fixing the code. Report the real summary line.
 
 **Checkpoint**: every case of the REQUIREMENTS section 9 payment test plan passes against the
 fake and simulated gateways.
@@ -524,7 +524,7 @@ fake and simulated gateways.
   (quickstart.md §5.) Fix every failure without changing a business rule or a message.
 - [ ] T093 Walk through quickstart.md §3 (rows 3.1-3.6) with the practice page, and record the results under "Notes".
 - [ ] T094 Ask the user to run quickstart.md §4 (Stripe test mode, REQUIREMENTS section 9) with their own `sk_test_…` key, set only in their cmd window, and the optional `stripe listen`. Record the outcome of each case that they report. Never ask them to paste the key into the chat, and never write it to a file.
-- [ ] T095 Security pass over the changed files:
+- [X] T095 Security pass over the changed files:
   - no `cc-`/card inputs;
   - no `th:utext` with customer data;
   - no secrets in tracked files (`git grep -n "sk_test_\|sk_live_\|whsec_"` returns only documentation placeholders);
@@ -532,8 +532,8 @@ fake and simulated gateways.
   - every log statement holds the order number only.
 
   Fix whatever it finds.
-- [ ] T096 Check that spec.md, plan.md, data-model.md and contracts/ui-routes.md still match the code (routes, messages, statuses). Update the documents only where the implementation settled a "check at implementation" item (research.md R1, R5).
-- [ ] T097 Run `./mvnw -B verify` and report the real summary line (tests run, failures, errors). Give the user the commit suggestion for Change 2 on a feature branch, not `master`. Do not commit unless asked.
+- [X] T096 Check that spec.md, plan.md, data-model.md and contracts/ui-routes.md still match the code (routes, messages, statuses). Update the documents only where the implementation settled a "check at implementation" item (research.md R1, R5).
+- [X] T097 Run `./mvnw -B verify` and report the real summary line (tests run, failures, errors). Give the user the commit suggestion for Change 2 on a feature branch, not `master`. Do not commit unless asked.
 
 **Checkpoint**: Change 2 (F4) done.
 
@@ -692,3 +692,33 @@ only when the user asks.
   - 2.9 (JavaScript off): the 2.6 errors and the 2.2 order work through normal page loads, with
     no `#anchor`.
   - 2.5 also checked that `/orders/1`, `/orders/FB-0001` and a changed link answer 404.
+
+### Change 2 (F4) implementation notes (2026-12-18)
+
+- **Final verify**: `./mvnw -B verify` → `Tests run: 396, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS.
+- **F3 tests changed because the requirement changed** (not weakened): `OrderServiceTest.cardNotYetOffered`,
+  `CheckoutPageTest.cashOnly` and `CheckoutPageTest.cardNotYetOffered` expected card to be refused or
+  absent "in this change (F3)". With F4, card is offered: they became `cashAndCard`, `cardGoesToPaymentPage`
+  and `cardTwiceSameToken`, and card placement is covered in `PaymentServiceTest`. The F3 BITCOIN test
+  sent `CASH,BITCOIN` by mistake (a second `param`); it now sends exactly `BITCOIN`.
+- **T065 placement**: the provider-unreachable P+F cases are in `PaymentPageTest` (which has
+  `FakePaymentGateway`); `CheckoutPageTest` and `CheckoutFetchTest` use the practice gateway for their card cases.
+- **T073**: `SimulatedPaymentController` is a `@Controller` with `@Conditional(NoStripeKey)` on the class (a
+  `@Bean` method would not stop component scanning from registering it). With a key set, its paths answer 404.
+- **T074**: the CSRF exemption is a POST-only matcher for `/payment/webhook` (Spring Security 7 has no
+  `(HttpMethod, String)` overload on `ignoringRequestMatchers`).
+- **T092 (open)**: the headless-Chrome checker passed all 63 checks at 375 and 1280 px, and saved
+  `checkout-*`, `payment-practice-*`, `order-not-confirmed-*`, `order-awaiting-*`, `order-paid-*`,
+  `checkout-payment-failed-*`, `payment-not-confirmed-*` and `order-cancelled-*`. The practice heading broke
+  "FB-0007" at the hyphen at 375 px; fixed with `white-space: nowrap`. **Lighthouse was not run** (not
+  installed), so T092 stays open, as T050 does.
+- **T093 (open)**: rows 3.1, 3.2, 3.3, 3.4 (real browser Back) and 3.5 passed in headless Chrome. Row 3.6
+  (wait more than 30 minutes) was **not** walked live; it is covered only by automated tests
+  (`SimulatedPaymentGatewayTest.expiresAfter30Minutes`, `SimulatedPaymentPageTest.expired`, `UnpaidOrderJobTest`).
+- **T094 (open)**: Stripe test mode needs the user's own `sk_test_` key in their cmd window.
+- **T095**: no `th:utext`; no card inputs; CSRF off only for `POST /payment/webhook`; every log line holds at
+  most the order number (app log of the visual run scanned: 0 names, mobiles or addresses). Tracked files
+  hold only made-up test keys (`sk_test_madeUpForTestsOnly`, `sk_live_madeUpForTestsOnly`) in three test classes.
+- **Risk noted, not changed**: the Stripe return and cancel links are built from the request's host
+  (research.md R5). Behind a proxy in production, forwarded headers must be configured so the links use
+  the public address.

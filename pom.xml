@@ -40,6 +40,13 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- Stripe Checkout for card payments (F4). Approved by the product owner on 2026-12-18
+             (SEC-8; written reason in specs/002-checkout-and-payment/plan.md "Approvals needed"). -->
+        <dependency>
+            <groupId>com.stripe</groupId>
+            <artifactId>stripe-java</artifactId>
+            <version>35.0.0</version>
+        </dependency>
 
         <dependency>
             <groupId>com.h2database</groupId>

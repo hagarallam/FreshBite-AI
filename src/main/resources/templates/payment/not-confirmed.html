@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Payment not confirmed - FreshBite</title>
+</head>
+<body>
+<!-- The return address was opened without a payment we could confirm: no order data here (F4, FR-025, R-6). -->
+<main id="main" class="error-page" data-payment-not-confirmed>
+    <img class="error-page__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="160" height="160">
+    <h1>Payment not confirmed</h1>
+    <p>We could not confirm your payment.</p>
+    <p><a class="btn btn--primary" th:href="@{/}">Back to the menu</a></p>
+</main>
+</body>
+</html>

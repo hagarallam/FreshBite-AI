@@ -30,7 +30,9 @@ No route redirects to an `#anchor` (UI-9, CLAUDE.md). Every successful POST ends
 - **Pending card order first**: if this session has a `pendingCardOrder` that is still
   AWAITING_PAYMENT, it is treated as abandoned (the browser Back from the provider page), as
   `/payment/cancel` does it. The page then shows "Payment failed. Try another card or choose
-  cash on delivery." (research R9).
+  cash on delivery." (research R9). If the provider says it is paid: `303` to
+  `/orders/{publicId}`. If the provider cannot be reached: the page as usual; the order keeps
+  waiting and the 30-minute job settles it.
 - **Empty cart**: the page shows `Your cart is empty.` with a "Browse the menu" button to `/`.
   No form is shown.
 - **Otherwise**:
@@ -170,6 +172,8 @@ marks are shown on the summary card.
 - The order is not AWAITING_PAYMENT (already paid or cancelled): `303` to `/orders/{publicId}`
   with no change.
 - The gateway says `PAID`: the order is marked paid, then `303` to `/orders/{publicId}`.
+- The provider cannot be reached: `303` to `/orders/{publicId}` with no change; the 30-minute
+  job settles it later.
 - Otherwise:
   1. expire the provider session;
   2. CANCELLED and not paid, with the stock returned;
@@ -189,8 +193,8 @@ marks are shown on the summary card.
   **200**. An unknown session id also gets 200 (nothing to do) and a log line.
 - Any other event type: **200**, ignored.
 - No webhook secret configured: **404**.
-- This is the **only** route with CSRF switched off (`csrf.ignoringRequestMatchers`). It needs
-  no login.
+- This is the **only** route with CSRF switched off (`csrf.ignoringRequestMatchers`, for
+  `POST /payment/webhook` only). It needs no login.
 
 ## Practice payment page (simulated gateway only)
 
@@ -202,8 +206,8 @@ marks are shown on the summary card.
   - **no input fields** apart from the hidden `_csrf`.
 - An unknown, expired or already used session shows the "payment not confirmed" page
   (`We could not confirm your payment.`) and cannot be paid (FR-028, FR-040).
-- When `FRESHBITE_STRIPE_SECRET_KEY` is set, these routes do not exist (403 by
-  deny-by-default).
+- When `FRESHBITE_STRIPE_SECRET_KEY` is set, these routes do not exist: **404** (the paths are
+  still permitted in the security configuration, but no page answers them).
 
 ## Cart page change (001)
 
@@ -226,7 +230,7 @@ used for orders. A 400 (tampered payment method) uses `error.html`.
                  "/payment/cancel", "/payment/simulated/*").permitAll()
 .requestMatchers(HttpMethod.POST, "/checkout", "/payment/simulated/*/pay",
                  "/payment/simulated/*/cancel", "/payment/webhook").permitAll()
-// csrf: ignoringRequestMatchers("/payment/webhook") only
+// csrf: ignoringRequestMatchers(POST "/payment/webhook") only
 // headers: referrerPolicy(SAME_ORIGIN)
 // everything else: denyAll (unchanged)
 ```

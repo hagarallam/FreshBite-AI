@@ -13,11 +13,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.servlet.view.RedirectView;
 
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartController;
 import com.freshbite.cart.CartService;
+import com.freshbite.common.OrderNotFoundException;
+import com.freshbite.common.UserMessages;
+import com.freshbite.payment.PaymentGateway;
+import com.freshbite.payment.PaymentService;
+import com.freshbite.payment.PendingCardOrder;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -30,6 +36,10 @@ import jakarta.servlet.http.HttpSession;
  * {@code X-Requested-With: fetch} and gets {@link CheckoutResponse} JSON; without JavaScript the
  * form posts normally. A placed order always ends with 303 See Other (Post/Redirect/Get), never
  * an {@code #anchor}; a refused form is shown again with what the visitor typed.
+ *
+ * <p>Card (F4): a placed card order goes to the provider's page and is remembered in the session
+ * ({@link PendingCardOrder}). Coming back to this page with the browser's Back button while it is
+ * still unpaid counts as giving up the payment, the same as "Cancel" on the provider's page.
  */
 @Controller
 @RequestMapping("/checkout")
@@ -38,12 +48,20 @@ public class CheckoutController {
     static final String FETCH_HEADER = "X-Requested-With=fetch";
     static final String PAGE_SCRIPT = "/js/checkout.js";
 
+    static final String CARD_HINT_STRIPE = "Pay securely on Stripe's page.";
+    static final String CARD_HINT_PRACTICE = "Practice payment page (no real card).";
+
     private final OrderService orderService;
     private final CartService cartService;
+    private final PaymentService paymentService;
+    private final PaymentGateway gateway;
 
-    public CheckoutController(OrderService orderService, CartService cartService) {
+    public CheckoutController(OrderService orderService, CartService cartService, PaymentService paymentService,
+            PaymentGateway gateway) {
         this.orderService = orderService;
         this.cartService = cartService;
+        this.paymentService = paymentService;
+        this.gateway = gateway;
     }
 
     /** Only these fields are read from the form (FR-013). */
@@ -53,11 +71,37 @@ public class CheckoutController {
     }
 
     @GetMapping
-    public String checkout(HttpServletRequest request, Model model) {
+    public Object checkout(HttpServletRequest request, Model model) {
+        HttpSession session = request.getSession();
+        PaymentService.Prefill prefill = model.getAttribute("prefill") instanceof PaymentService.Prefill p ? p : null;
+        String pending = PendingCardOrder.of(session);
+        if (pending != null) {
+            // Back from the provider's page without paying (research.md R9).
+            PaymentService.CancelResult result = cancelPending(pending, session);
+            if (result != null && result.outcome() == PaymentService.CancelOutcome.PAID) {
+                return seeOther("/orders/" + result.publicId());
+            }
+            if (result != null && result.outcome() == PaymentService.CancelOutcome.CANCELLED) {
+                cartService.refill(CartController.cartOf(session), result.lines());
+                prefill = result.prefill();
+                model.addAttribute("paymentMessage", UserMessages.PAYMENT_FAILED);
+            }
+        }
         // "Cash on delivery" is chosen until the visitor picks another method.
-        CheckoutForm form = new CheckoutForm(null, null, null, PaymentMethod.CASH.name());
-        return page(CartController.existingCart(request), form, CheckoutErrors.none(),
-                request.getSession(), model);
+        CheckoutForm form = prefill == null
+                ? new CheckoutForm(null, null, null, PaymentMethod.CASH.name())
+                : new CheckoutForm(prefill.name(), prefill.mobile(), prefill.address(), PaymentMethod.CASH.name());
+        return page(CartController.existingCart(request), form, CheckoutErrors.none(), session, model);
+    }
+
+    /** Settles this session's unpaid card order; null when there is nothing to settle any more. */
+    private PaymentService.CancelResult cancelPending(String publicId, HttpSession session) {
+        PendingCardOrder.clear(session);
+        try {
+            return paymentService.cancelByCustomer(publicId);
+        } catch (OrderNotFoundException e) {
+            return null;   // removed meanwhile: nothing to give back
+        }
     }
 
     @PostMapping
@@ -76,13 +120,14 @@ public class CheckoutController {
         }
         PlaceOrderResult result;
         try {
-            result = orderService.placeOrder(cart, form);
+            result = orderService.placeOrder(cart, form, baseUrl());
         } catch (RuntimeException e) {
             tokens.release(token);
             throw e;
         }
         return switch (result) {
             case PlaceOrderResult.Placed placed -> {
+                remember(placed, session);
                 tokens.used(token, placed.redirect());
                 yield seeOther(placed.redirect());
             }
@@ -90,6 +135,13 @@ public class CheckoutController {
                 tokens.release(token);
                 model.addAttribute("checkoutToken", token);
                 yield pageWithToken(cart, form, refused.errors(), model);
+            }
+            case PlaceOrderResult.CardUnavailable unavailable -> {
+                tokens.release(token);
+                model.addAttribute("checkoutToken", token);
+                CheckoutErrors errors = new CheckoutErrors();
+                errors.form(unavailable.message());
+                yield pageWithToken(cart, form, errors, model);
             }
         };
     }
@@ -110,13 +162,14 @@ public class CheckoutController {
         Cart cart = CartController.cartOf(session);
         PlaceOrderResult result;
         try {
-            result = orderService.placeOrder(cart, form);
+            result = orderService.placeOrder(cart, form, baseUrl());
         } catch (RuntimeException e) {
             tokens.release(token);
             throw e;
         }
         return switch (result) {
             case PlaceOrderResult.Placed placed -> {
+                remember(placed, session);
                 tokens.used(token, placed.redirect());
                 yield ResponseEntity.ok(CheckoutResponse.placed(placed.redirect()));
             }
@@ -125,7 +178,24 @@ public class CheckoutController {
                 yield ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
                         .body(CheckoutResponse.refused(refused.errors(), cartService.summary(cart)));
             }
+            case PlaceOrderResult.CardUnavailable unavailable -> {
+                tokens.release(token);
+                yield ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body(CheckoutResponse.unavailable(unavailable.message()));
+            }
         };
+    }
+
+    /** A card order waits for payment: this browser may get its cart back if the payment fails (FR-030). */
+    private static void remember(PlaceOrderResult.Placed placed, HttpSession session) {
+        if (placed.awaitingPayment()) {
+            PendingCardOrder.set(session, placed.publicId());
+        }
+    }
+
+    /** This site's address, for the provider's return and cancel links. */
+    private static String baseUrl() {
+        return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
     }
 
     private String page(Cart cart, CheckoutForm form, CheckoutErrors errors, HttpSession session, Model model) {
@@ -138,6 +208,7 @@ public class CheckoutController {
         model.addAttribute("checkoutForm", form);
         model.addAttribute("errors", errors);
         model.addAttribute("pageScript", PAGE_SCRIPT);
+        model.addAttribute("cardHint", gateway.practice() ? CARD_HINT_PRACTICE : CARD_HINT_STRIPE);
         return "checkout";
     }
 

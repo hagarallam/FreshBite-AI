@@ -2,6 +2,7 @@ package com.freshbite.order;
 
 import java.time.Clock;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -11,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -22,6 +24,9 @@ import com.freshbite.common.OrderNotFoundException;
 import com.freshbite.common.UserMessages;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
+import com.freshbite.payment.CheckoutSession;
+import com.freshbite.payment.PaymentGateway;
+import com.freshbite.payment.PaymentUnavailableException;
 
 /**
  * Placing an order and showing it (F3; FR-010 to FR-019a). Placing is one transaction: the dish
@@ -43,30 +48,45 @@ public class OrderService {
     private final MenuItemRepository dishes;
     private final CustomerOrderRepository orders;
     private final Clock clock;
+    private final PaymentGateway gateway;
+
+    /** The most portions a dish can have (R-4): returned stock never goes above it. */
+    static final int MAX_STOCK = 10_000;
 
     public OrderService(CheckoutService checkoutService, CartService cartService, MenuItemRepository dishes,
-            CustomerOrderRepository orders, Clock clock) {
+            CustomerOrderRepository orders, Clock clock, PaymentGateway gateway) {
         this.checkoutService = checkoutService;
         this.cartService = cartService;
         this.dishes = dishes;
         this.orders = orders;
         this.clock = clock;
+        this.gateway = gateway;
+    }
+
+    /**
+     * Places an order without this site's address (cash; a card order needs the three-argument
+     * form for Stripe's links). {@code @Transactional} here too: a call inside the same class does
+     * not pass through Spring's transaction proxy.
+     */
+    @Transactional
+    public PlaceOrderResult placeOrder(Cart cart, CheckoutForm form) {
+        return placeOrder(cart, form, null);
     }
 
     /**
      * Places the order from the cart as it is now, with current database prices. Refusals change
      * nothing. The cart is emptied after the commit.
      *
+     * <p>Card (F4): the same transaction, but the order starts AWAITING_PAYMENT and the payment
+     * session is opened <em>inside</em> it. If the provider cannot be reached, everything rolls
+     * back: no order, no stock change, the cart kept (FR-029, research.md R5).
+     *
+     * @param baseUrl this site's address for the payment return and cancel links (card only)
      * @throws InvalidPaymentMethodException for a payment method other than CASH or CARD
      */
     @Transactional
-    public PlaceOrderResult placeOrder(Cart cart, CheckoutForm form) {
+    public PlaceOrderResult placeOrder(Cart cart, CheckoutForm form, String baseUrl) {
         CheckoutService.Result checked = checkoutService.validate(form);
-        if (checked.paymentMethod() == PaymentMethod.CARD) {
-            // Change 1 (F3) takes cash only: the page offers no card choice and no card route
-            // exists yet. Card payment arrives with F4 (Change 2).
-            throw new InvalidPaymentMethodException();
-        }
         Map<Long, Integer> lines = cart.lines();
         // Lock the dish rows (id order) and check every line on the locked values (FR-011, FR-012, FR-012a).
         Map<Long, MenuItem> locked = new HashMap<>();
@@ -114,10 +134,52 @@ public class OrderService {
         orders.saveAndFlush(order);
         order.assignOrderNumber();
 
+        String next = "/orders/" + order.getPublicId();
+        if (order.getPaymentMethod() == PaymentMethod.CARD) {
+            CheckoutSession payment;
+            try {
+                payment = gateway.createCheckout(order, baseUrl);
+            } catch (PaymentUnavailableException e) {
+                // Undo the order, its lines and the stock change; the cart is not touched.
+                TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+                log.info("Card order refused: payment provider unavailable");
+                return new PlaceOrderResult.CardUnavailable(UserMessages.CARD_UNAVAILABLE);
+            }
+            order.setStripeSessionId(payment.sessionId());
+            next = payment.redirectUrl();
+        }
+
         emptyCartAfterCommit(cart);
         log.info("Order {} placed ({})", order.getOrderNumber(), order.getPaymentMethod());
-        return new PlaceOrderResult.Placed(order.getPublicId(), order.getOrderNumber(),
-                "/orders/" + order.getPublicId());
+        return new PlaceOrderResult.Placed(order.getPublicId(), order.getOrderNumber(), next,
+                order.getPaymentMethod() == PaymentMethod.CARD);
+    }
+
+    /**
+     * Cancels an unpaid card order and returns its portions to stock (R-4; data-model.md "Changes
+     * to menu_item.stock"). The dish rows are locked in id order, the same order as placing, so
+     * the two never wait for each other in a circle. Stock is returned even for a dish hidden in
+     * the meantime, never above 10,000. Must run inside the caller's transaction, with the order
+     * row already locked.
+     *
+     * @return the order's lines (dish id → quantity), for putting them back into the cart (FR-030)
+     * @throws IllegalStateException unless the order is AWAITING_PAYMENT
+     */
+    @Transactional
+    public Map<Long, Integer> cancel(CustomerOrder order) {
+        if (order.getStatus() != OrderStatus.AWAITING_PAYMENT) {
+            throw new IllegalStateException("Only an order waiting for payment can be cancelled here");
+        }
+        Map<Long, Integer> returned = new LinkedHashMap<>();
+        for (OrderLine line : order.getLines()) {
+            returned.merge(line.getMenuItemId(), line.getQuantity(), Integer::sum);
+        }
+        for (MenuItem dish : dishes.findAllByIdInForUpdate(returned.keySet())) {
+            dish.setStock(Math.min(MAX_STOCK, dish.getStock() + returned.get(dish.getId())));
+        }
+        order.moveTo(OrderStatus.CANCELLED);
+        log.info("Order {} cancelled, stock returned", order.getOrderNumber());
+        return returned;
     }
 
     /**
@@ -126,7 +188,7 @@ public class OrderService {
      */
     @Transactional(readOnly = true)
     public OrderView view(String publicId) {
-        if (publicId == null || !PUBLIC_ID.matcher(publicId).matches()) {
+        if (!isPublicId(publicId)) {
             throw new OrderNotFoundException();
         }
         CustomerOrder order = orders.findByPublicId(publicId).orElseThrow(OrderNotFoundException::new);
@@ -153,8 +215,13 @@ public class OrderService {
                 order.getAddress());
     }
 
+    /** True for a canonical, lower-case UUID: the only shape of a private order link (research.md R6). */
+    public static boolean isPublicId(String value) {
+        return value != null && PUBLIC_ID.matcher(value).matches();
+    }
+
     /** A random version 4 UUID (122 random bits from SecureRandom): the private link (R-8). */
-    static String newPublicId() {
+    public static String newPublicId() {
         return UUID.randomUUID().toString();
     }
 

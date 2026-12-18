@@ -29,15 +29,19 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
+import com.freshbite.payment.FakeGatewayConfig;
+import com.freshbite.payment.FakePaymentGateway;
 
 /** Against a running server, like a browser: cookies, the CSRF token and the one-time token from the pages. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(FakeGatewayConfig.class)
 @ActiveProfiles("test")
 @DisplayName("Placing an order answers in under 3 seconds (PERF-2, SC-002)")
 class CheckoutLoadTest {
@@ -78,6 +82,35 @@ class CheckoutLoadTest {
         assertThat(orderPage.statusCode()).isEqualTo(200);
         assertThat(orderPage.body()).contains("65.00 AED");
         assertThat(took).isLessThan(LIMIT);
+    }
+
+    @Test
+    @DisplayName("One card order (F4, with the test payment provider) answers in under 3 s with 303 to the payment page")
+    void oneCardOrder() throws Exception {
+        MenuItem koshari = save("Koshari");
+        Customer customer = new Customer();
+        customer.add(koshari);
+        customer.openCheckout();
+
+        long start = System.nanoTime();
+        HttpResponse<String> placed = customer.placeOrder("CARD");
+        Duration took = Duration.ofNanos(System.nanoTime() - start);
+
+        assertThat(placed.statusCode()).isEqualTo(303);
+        assertThat(placed.headers().firstValue("Location").orElseThrow()).startsWith(FakePaymentGateway.REDIRECT_PREFIX);
+        assertThat(took).isLessThan(LIMIT);
+    }
+
+    @Test
+    @DisplayName("The session cookie is HttpOnly and SameSite=Lax, so the provider's return link still finds it (research.md R12)")
+    void sessionCookie() throws Exception {
+        Customer customer = new Customer();
+
+        HttpResponse<String> page = customer.get("/checkout");
+
+        String cookie = page.headers().allValues("Set-Cookie").stream()
+                .filter(value -> value.startsWith("JSESSIONID=")).findFirst().orElseThrow();
+        assertThat(cookie).contains("SameSite=Lax").containsIgnoringCase("HttpOnly");
     }
 
     @Test
@@ -143,12 +176,16 @@ class CheckoutLoadTest {
         }
 
         HttpResponse<String> placeOrder() throws Exception {
+            return placeOrder("CASH");
+        }
+
+        HttpResponse<String> placeOrder(String paymentMethod) throws Exception {
             Map<String, String> form = new LinkedHashMap<>();
             form.put("checkoutToken", checkoutToken);
             form.put("name", "Mona Ahmed");
             form.put("mobile", "0501234567");
             form.put("address", "Villa 12, Al Wasl Road, Dubai");
-            form.put("paymentMethod", "CASH");
+            form.put("paymentMethod", paymentMethod);
             return post("/checkout", form);
         }
 

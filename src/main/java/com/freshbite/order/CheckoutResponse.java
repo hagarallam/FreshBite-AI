@@ -42,6 +42,11 @@ public record CheckoutResponse(
         return new CheckoutResponse(true, redirect, null, Map.of(), List.of(), false, null);
     }
 
+    /** 503: card chosen but the provider cannot be reached; nothing was created (FR-029). */
+    static CheckoutResponse unavailable(String message) {
+        return new CheckoutResponse(false, null, message, Map.of(), List.of(), false, null);
+    }
+
     static CheckoutResponse reload() {
         return new CheckoutResponse(false, "/checkout", null, Map.of(), List.of(), false, null);
     }

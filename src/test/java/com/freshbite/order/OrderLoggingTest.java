@@ -3,6 +3,7 @@ package com.freshbite.order;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +20,8 @@ import com.freshbite.cart.CartService;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
+import com.freshbite.payment.PaymentService;
+import com.freshbite.payment.SimulatedPaymentGateway;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -41,6 +44,12 @@ class OrderLoggingTest {
 
     @Autowired
     private CustomerOrderRepository orders;
+
+    @Autowired
+    private PaymentService paymentService;
+
+    @Autowired
+    private SimulatedPaymentGateway practiceGateway;
 
     private MenuItem koshari;
 
@@ -74,5 +83,32 @@ class OrderLoggingTest {
         orderService.placeOrder(cart, new CheckoutForm(NAME, "0531234567", ADDRESS, "CASH"));
 
         assertThat(output.getAll()).doesNotContain(NAME, "Fakename", "0531234567", ADDRESS, "Fake Street");
+    }
+
+    @Test
+    @DisplayName("Card orders (F4): placing, paying, cancelling and expiring log no name, mobile, address, card number or key")
+    void cardOrderLog(CapturedOutput output) {
+        PlaceOrderResult.Placed paid = placeCard();
+        CustomerOrder paidOrder = orders.findByPublicId(paid.publicId()).orElseThrow();
+        practiceGateway.markPaidByVisitor(paidOrder.getStripeSessionId());
+        paymentService.confirmReturn(paidOrder.getStripeSessionId());
+
+        PlaceOrderResult.Placed cancelled = placeCard();
+        paymentService.cancelByCustomer(cancelled.publicId());
+
+        PlaceOrderResult.Placed expired = placeCard();
+        CustomerOrder expiredOrder = orders.findByPublicId(expired.publicId()).orElseThrow();
+        paymentService.cancelExpiredUnpaid(expiredOrder.getCreatedAt().plus(Duration.ofMinutes(31)));
+
+        assertThat(output.getAll()).contains(paid.orderNumber(), cancelled.orderNumber(), expired.orderNumber())
+                .doesNotContain(NAME, "Fakename", MOBILE, "509876543", ADDRESS, "Fake Street", "4242", "sk_test",
+                        paid.publicId(), cancelled.publicId(), expired.publicId());
+    }
+
+    private PlaceOrderResult.Placed placeCard() {
+        Cart cart = new Cart();
+        cartService.addOne(cart, koshari.getId());
+        return (PlaceOrderResult.Placed) orderService.placeOrder(cart, new CheckoutForm(NAME, MOBILE, ADDRESS, "CARD"),
+                "http://localhost");
     }
 }

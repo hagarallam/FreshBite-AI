@@ -10,6 +10,11 @@
         <a class="back-link" th:href="@{/cart}">← Back to cart</a>
     </div>
 
+    <!-- After a failed or abandoned card payment (F4, FR-028). -->
+    <div th:if="${paymentMessage != null}" class="page-alert" data-payment-message>
+        <p class="alert" role="alert" th:text="${paymentMessage}">Payment failed. Try another card or choose cash on delivery.</p>
+    </div>
+
     <!-- Empty cart (F3): no form, a way back to the menu. -->
     <div th:if="${cartView.empty}" class="empty-state" data-empty-state>
         <img class="empty-state__art" th:src="@{/images/placeholders/empty-cart.svg}" alt="" width="160" height="160">
@@ -85,6 +90,15 @@
                     <input type="radio" name="paymentMethod" value="CASH"
                            th:checked="*{paymentMethod == null or paymentMethod == 'CASH'}">
                     <span class="pay-choice__title">Cash on delivery</span>
+                </label>
+                <!-- Card details are typed only on the provider's page, never here (FR-003, SEC-5). -->
+                <label class="pay-choice">
+                    <input type="radio" name="paymentMethod" value="CARD" aria-describedby="pay-card-hint"
+                           th:checked="*{paymentMethod == 'CARD'}">
+                    <span>
+                        <span class="pay-choice__title">Card</span>
+                        <span id="pay-card-hint" class="pay-choice__text" th:text="${cardHint}">Pay securely on Stripe's page.</span>
+                    </span>
                 </label>
             </fieldset>
 

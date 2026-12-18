@@ -83,6 +83,20 @@ public class CartService {
         cart.clear();
     }
 
+    /**
+     * Puts the lines of a cancelled card order back into the cart (F4, FR-030). A returned quantity
+     * replaces a smaller one already in the cart and is never added to it; it is capped at 20.
+     * Dishes that are now sold out or hidden come back and are shown with the usual marks.
+     */
+    public void refill(Cart cart, Map<Long, Integer> lines) {
+        for (Map.Entry<Long, Integer> line : lines.entrySet()) {
+            int quantity = Math.min(MAX_QUANTITY, line.getValue());
+            if (quantity > 0 && cart.quantityOf(line.getKey()) < quantity) {
+                cart.put(line.getKey(), quantity);
+            }
+        }
+    }
+
     /** The cart with current prices, line statuses and totals. */
     @Transactional(readOnly = true)
     public CartView view(Cart cart) {

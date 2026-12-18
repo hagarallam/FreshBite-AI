@@ -25,6 +25,11 @@ schema applied by hand), plain JavaScript with `fetch` + CSRF and a plain-form f
 - **To check at implementation**: the exact builder methods on `StripeClient` for the API base
   URL, the timeouts and the network retries. If 35.0.0 has no API base override, the stub-server
   tests in R14 use the library's `HttpClient` hook instead.
+- **Settled at implementation (2026-12-18)**: 35.0.0 has `StripeClient.builder()` with
+  `setApiBase`, `setConnectTimeout`, `setReadTimeout` and `setMaxNetworkRetries`; the stub-server
+  tests use `setApiBase`. Card only is `SessionCreateParams.Builder.addAllowedPaymentMethodType(CARD)`
+  (sent as `allowed_payment_method_types[0]=card`); 35.0.0 has no `addPaymentMethodType` on that
+  builder.
 
 ## R2. One payment port, two implementations
 
@@ -112,12 +117,14 @@ schema applied by hand), plain JavaScript with `fetch` + CSRF and a plain-form f
     order" therefore takes about 3 s in the worst case, and the visitor sees the card-unavailable
     message (PERF-2). Stripe normally answers in well under a second.
 - **Stripe Checkout session parameters**:
-  - `mode=payment` and `payment_method_types=[card]`;
+  - `mode=payment` and `allowed_payment_method_types=[card]` (the 35.0.0 name, settled in R1);
   - one line item per order line, `currency=aed`, `unit_amount` = unit price in **fils**
     (`price.movePointRight(2).intValueExact()`), with the quantity;
   - `client_reference_id` = the order's public id, and `metadata.order_number`;
-  - `expires_at` = placed time + 30 minutes (FR-040). Stripe's shortest allowed expiry is
-    30 minutes (check again at implementation);
+  - `expires_at` = placed time + 30 minutes **+ 60 s** (settled at implementation). Stripe's
+    shortest allowed expiry is 30 minutes, counted from Stripe's own creation time, which is a
+    moment after ours, so exactly + 30 minutes could be refused. The 60 s margin does not change
+    FR-040: the 30-minute job (R10) cancels the order and closes the Stripe page at 30:00;
   - `success_url=…/payment/return?session_id={CHECKOUT_SESSION_ID}` and
     `cancel_url=…/payment/cancel?order={publicId}`. The base URL comes from the current request
     (`ServletUriComponentsBuilder`), not from configuration.

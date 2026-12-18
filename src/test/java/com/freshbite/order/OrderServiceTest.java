@@ -250,17 +250,6 @@ class OrderServiceTest {
                     Map.entry(omAli.getId(), "Sorry, only 3 left."),
                     Map.entry(fatta.getId(), "Fatta is no longer available."));
         }
-
-        @Test
-        @DisplayName("Card is not offered in this change (F3, cash only): a card order is refused as a bad request")
-        void cardNotYetOffered() {
-            add(koshari, 1);
-
-            assertThatThrownBy(() -> orderService.placeOrder(cart,
-                    new CheckoutForm("Mona", "0501234567", "Villa 12, Dubai", "CARD")))
-                    .isInstanceOf(InvalidPaymentMethodException.class);
-            assertNothingChanged(Map.of(koshari.getId(), 1));
-        }
     }
 
     @Nested

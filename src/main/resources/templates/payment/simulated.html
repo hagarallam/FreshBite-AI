@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Practice payment - FreshBite</title>
+</head>
+<body>
+<!-- Practice payment page: only when no Stripe key is set (research.md R11). No input fields at all:
+     card details are never typed on this site (SEC-5). -->
+<main id="main" class="page page--practice" data-practice-page>
+    <section class="summary-card practice-card" aria-labelledby="practice-title">
+        <p class="practice-banner">Practice payment: no real money is taken.</p>
+        <h1 id="practice-title" class="practice-card__title">Pay for order <span class="practice-card__number" th:text="${orderNumber}">FB-0007</span></h1>
+        <p class="practice-card__amount" th:text="${amountText}">160.00 AED</p>
+        <form method="post" th:action="@{/payment/simulated/{id}/pay(id=${sessionId})}">
+            <button type="submit" class="btn btn--primary btn--block"
+                    th:text="|Pay ${amountText} (practice)|">Pay 160.00 AED (practice)</button>
+        </form>
+        <form method="post" th:action="@{/payment/simulated/{id}/cancel(id=${sessionId})}">
+            <button type="submit" class="btn btn--quiet btn--block">Cancel payment</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

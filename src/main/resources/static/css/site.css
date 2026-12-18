@@ -1195,6 +1195,15 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
     margin: 0;
 }
 
+/* A payment message above the checkout layout (F4). */
+.page-alert {
+    margin-bottom: var(--fb-space-4);
+}
+
+.page-alert .alert {
+    margin: 0;
+}
+
 /* A label above each box, a hint and an error under it (UI-10). */
 .field {
     display: grid;
@@ -1440,6 +1449,45 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
 .order-actions {
     margin-top: var(--fb-space-6);
     text-align: center;
+}
+
+/* ---------- 11c. Practice payment page (F4, research.md R11) ---------- */
+.practice-card {
+    max-width: 28rem;
+    margin: var(--fb-space-5) auto 0;
+    text-align: center;
+}
+
+.practice-card form {
+    margin: 0;
+}
+
+/* Says plainly that no money moves: warm accent, not the danger colour (UI-7). */
+.practice-banner {
+    margin: 0;
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border-left: 4px solid var(--fb-accent);
+    border-radius: 0 var(--fb-radius-sm) var(--fb-radius-sm) 0;
+    background: var(--fb-accent-soft);
+    color: var(--fb-ink);
+    font-size: var(--fb-text-sm);
+    font-weight: 600;
+    text-align: left;
+}
+
+.practice-card__title {
+    font-size: var(--fb-text-xl);
+}
+
+/* "FB-0007" never breaks at its hyphen. */
+.practice-card__number {
+    white-space: nowrap;
+}
+
+.practice-card__amount {
+    margin: 0;
+    font-size: var(--fb-text-xl);
+    font-weight: 700;
 }
 
 /* ---------- 12. Wider screens (UI-5: 2 columns from 640 px, 3 from 1024 px) ---------- */

@@ -24,6 +24,11 @@ public final class UserMessages {
     public static final String NO_LONGER_AVAILABLE = "%s is no longer available.";
     public static final String ORDER_NOT_FOUND = "Order not found.";
 
+    // Card payment (F4)
+    public static final String PAYMENT_FAILED = "Payment failed. Try another card or choose cash on delivery.";
+    public static final String PAYMENT_NOT_CONFIRMED = "We could not confirm your payment.";
+    public static final String CARD_UNAVAILABLE = "Card payment is unavailable right now. Please choose cash on delivery.";
+
     private UserMessages() {
     }
 

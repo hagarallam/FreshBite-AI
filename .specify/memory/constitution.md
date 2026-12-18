@@ -1,19 +1,15 @@
 <!--
-Sync Impact Report (scratch notes for review; remove before committing)
-- Version change: none (template) -> 1.0.0 (first adoption)
-- Principles (template placeholders -> new titles):
-  - [PRINCIPLE_1_NAME] -> I. Security and Privacy First (NON-NEGOTIABLE)
-  - [PRINCIPLE_2_NAME] -> II. Tested Quality (NON-NEGOTIABLE)
-  - [PRINCIPLE_3_NAME] -> III. Simplicity and a Fixed Stack
-  - [PRINCIPLE_4_NAME] -> IV. Dubai, UAE Locale
-  - [PRINCIPLE_5_NAME] -> V. Order and Payment Integrity
-- Added sections: Configuration and Data Constraints; Development Workflow and Quality Gates;
-  Governance
-- Removed sections: none
-- Sources: user input (Security, Quality, Simplicity, Locale), CLAUDE.md, docs/REQUIREMENTS.md
-- Templates: not modified (they read this file at runtime). The plan template's
-  "Constitution Check" gate applies Principles I-V.
-- Follow-up TODOs: none
+Sync Impact Report (scratch notes for review)
+- Version change: 1.0.0 -> 1.1.0 (MINOR: new principle, expanded guidance)
+- Modified principles:
+  - III. Simplicity and a Fixed Stack: "no JavaScript framework" now reads "no JavaScript or CSS
+    framework, no build step, no CDN"; plain JavaScript for interactions is allowed; simplicity
+    is about the code, not a plain-looking page
+- Added principles: VI. Experience and Look and Feel (UI-1 to UI-12 in docs/REQUIREMENTS.md)
+- Added sections: none. Governance: Constitution Check now covers Principles I-VI.
+- Sources: docs/REQUIREMENTS.md section 6 "Look and feel" and section 8; CLAUDE.md "Look and feel"
+- Follow-up: specs/001-menu-and-cart (spec FR-009, research R7, plan, tasks) must be updated to
+  drop the "#dish-{id}" redirect and use background requests (UI-7, UI-8).
 -->
 
 # FreshBite Constitution
@@ -71,7 +67,10 @@ each check, and a green build is only meaningful if the tests are complete and h
 - The stack is fixed: Java 21, Spring Boot 4, Maven (through the wrapper), Thymeleaf, Spring Data
   JPA, Spring Security, MySQL 8.4 in the `mysql` profile, H2 for local runs and tests (default),
   and the Stripe Java library with Stripe Checkout.
-- No JavaScript framework. Small plain JavaScript is allowed only where a page needs it.
+- No JavaScript or CSS framework (no React, Vue, Bootstrap), no front-end build step and no CDN.
+  Hand-written CSS with design tokens and plain JavaScript in `static/js/` are used for the
+  interactions Principle VI requires. Simplicity is about the code, never a reason for a
+  plain-looking page.
 - No new library or stack change without a written reason and the product owner's OK (SEC-8).
 - Build only what `docs/REQUIREMENTS.md` asks for. Items in its "Not in version 1" list and each
   feature's "Not included" list MUST NOT be built.
@@ -111,6 +110,26 @@ local mobile numbers or times off by four hours are visible bugs to every user.
 **Rationale:** lost or double-sold orders and unpaid orders marked as paid are the exact
 problems FreshBite exists to fix. These rules keep stock, money and order history correct.
 
+### VI. Experience and Look and Feel
+
+- Every page MUST follow the "Look and feel" rules UI-1 to UI-12 in `docs/REQUIREMENTS.md`:
+  a warm, modern Egyptian street-food look with dish photos, rounded cards, a sticky header and
+  one bold accent colour.
+- Colours, fonts, spacing, radii and shadows MUST come only from the CSS variables (design
+  tokens) at the top of `static/css/site.css`. No inline styles.
+- Cart actions (add, change quantity, remove) MUST run as background requests (plain JavaScript
+  `fetch` with the CSRF token): no page reload, and the page MUST NOT scroll by itself. The
+  visitor sees immediate feedback ("Added ✓", a toast with the exact message). The same forms
+  MUST still work with JavaScript turned off, and every rule is enforced on the server either way.
+- Redirecting to an `#anchor` to keep the visitor's place is not allowed.
+- Animations last 150-300 ms and are turned off when `prefers-reduced-motion: reduce` is set.
+- A page is done only after it has been checked at 375 px and 1280 px wide against UI-1 to
+  UI-12, with screenshots saved in `docs/screenshots/`.
+
+**Rationale:** the owner asked for a site that "looks nice", and customers compare FreshBite
+with polished delivery apps. A correct but plain page loses their trust; a page that jumps after
+every click feels broken.
+
 ## Configuration and Data Constraints
 
 - `FRESHBITE_ADMIN_PASSWORD`: locally, if empty, a random password is generated and printed once
@@ -132,7 +151,7 @@ problems FreshBite exists to fix. These rules keep stock, money and order histor
 - One feature (F1-F8) per change.
 - Spec Kit specs live in `specs/`. Specs, plans, tasks and code MUST stay consistent with this
   constitution, `CLAUDE.md` and `docs/REQUIREMENTS.md`.
-- Every `/speckit-plan` MUST pass the Constitution Check against Principles I-V. Any deviation
+- Every `/speckit-plan` MUST pass the Constitution Check against Principles I-VI. Any deviation
   MUST be recorded with a written reason in the plan's Complexity Tracking table and approved by
   the product owner.
 - Gate to call a feature done: all tests from Principle II exist, `mvnw verify` passes, and the
@@ -152,7 +171,7 @@ problems FreshBite exists to fix. These rules keep stock, money and order histor
   a new principle or section or materially expanded guidance, PATCH for clarifications and
   wording.
 - Compliance: every plan runs the Constitution Check, and every review checks the change against
-  Principles I-V and the "Never break" list in `CLAUDE.md`. Any added complexity or new library
+  Principles I-VI and the "Never break" list in `CLAUDE.md`. Any added complexity or new library
   needs a written reason (SEC-8).
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16
+**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-18

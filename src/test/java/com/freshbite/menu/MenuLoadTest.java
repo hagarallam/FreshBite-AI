@@ -1,0 +1,79 @@
+package com.freshbite.menu;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+/**
+ * PERF-1 / SC-001. Uses the default profile, so the menu holds the sample dishes from data.sql.
+ * Plain JDK HttpClient: no extra library.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@DisplayName("Menu speed (PERF-1)")
+class MenuLoadTest {
+
+    private static final int SHOPPERS = 50;
+    private static final Duration LIMIT = Duration.ofSeconds(2);
+
+    @LocalServerPort
+    private int port;
+
+    @Test
+    @DisplayName("With 50 shoppers at once, every menu request answers in under 2 seconds")
+    void fiftyShoppersAtOnce() throws Exception {
+        try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
+            check(client);
+        }
+    }
+
+    private void check(HttpClient client) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/"))
+                .header("Accept", "text/html")
+                .timeout(Duration.ofSeconds(30))
+                .GET()
+                .build();
+
+        // Warm-up: the first request also starts the template engine.
+        assertThat(client.send(request, HttpResponse.BodyHandlers.ofString()).body()).contains("Koshari");
+
+        CountDownLatch startTogether = new CountDownLatch(1);
+        List<Future<Result>> results = new ArrayList<>();
+        try (ExecutorService shoppers = Executors.newFixedThreadPool(SHOPPERS)) {
+            for (int i = 0; i < SHOPPERS; i++) {
+                results.add(shoppers.submit(() -> {
+                    startTogether.await();
+                    long start = System.nanoTime();
+                    HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                    Duration took = Duration.ofNanos(System.nanoTime() - start);
+                    return new Result(response.statusCode(), response.body().contains("Koshari"), took);
+                }));
+            }
+            startTogether.countDown();
+
+            for (Future<Result> future : results) {
+                Result result = future.get();
+                assertThat(result.status()).isEqualTo(200);
+                assertThat(result.showsMenu()).isTrue();
+                assertThat(result.took()).isLessThan(LIMIT);
+            }
+        }
+    }
+
+    private record Result(int status, boolean showsMenu, Duration took) {
+    }
+}

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${title}">FreshBite</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" th:href="@{/}">FreshBite</a>
+    <a class="cart-summary" th:if="${cartSummary != null}" th:href="@{/cart}"
+       th:text="|Cart: ${cartSummary.itemsText} · ${cartSummary.totalText}|">Cart: 0 items · 0.00 AED</a>
+</header>
+<main th:replace="${content}">
+    Page content
+</main>
+</body>
+</html>

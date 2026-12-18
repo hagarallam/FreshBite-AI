@@ -1,0 +1,192 @@
+package com.freshbite.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.freshbite.menu.Category;
+import com.freshbite.menu.MenuItem;
+import com.freshbite.menu.MenuItemRepository;
+
+/**
+ * USE-1 and USE-3 checks that can be read from the HTML and CSS. How the pages really look in a
+ * browser at 375 px is checked by hand (quickstart step 3; plan.md Complexity Tracking). The error
+ * pages' viewport check is in ErrorPageTest.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@DisplayName("Phone and keyboard use (USE-1, USE-3)")
+class AccessibilityMarkupTest {
+
+    private static final Pattern INPUT = Pattern.compile("<input\\b[^>]*>");
+    private static final Pattern BUTTON = Pattern.compile("<button\\b[^>]*>");
+    private static final Pattern ID = Pattern.compile("\\bid=\"([^\"]+)\"");
+    private static final Pattern CSS_RULE = Pattern.compile("([^{}]+)\\{([^}]*)}");
+    private static final Pattern MIN_HEIGHT = Pattern.compile("min-height\\s*:\\s*(\\d+(?:\\.\\d+)?)px");
+    private static final Pattern WIDTH =
+            Pattern.compile("(?<![a-z-])(min-width|width)\\s*:\\s*(\\d+(?:\\.\\d+)?)(px|rem|em)");
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private MenuItemRepository repository;
+
+    private String menuHtml;
+    private String cartHtml;
+
+    @BeforeEach
+    void loadPages() throws Exception {
+        repository.deleteAll();
+        MenuItem koshari = repository.save(new MenuItem("Koshari", "Fake description", Category.MAINS,
+                new BigDecimal("65.00"), 30, true));
+        MenuItem basbousa = repository.save(new MenuItem("Basbousa", "Fake description", Category.DESSERTS,
+                new BigDecimal("30.00"), 20, true));
+        repository.save(new MenuItem("Hawawshi", "Fake description", Category.SANDWICHES,
+                new BigDecimal("35.00"), 0, true));
+
+        MockHttpSession session = new MockHttpSession();
+        for (MenuItem dish : List.of(koshari, basbousa)) {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
+                    .andExpect(status().isFound());
+        }
+        menuHtml = page("/", session);
+        cartHtml = page("/cart", session);
+    }
+
+    @Test
+    @DisplayName("The menu and the cart fit the phone screen width and are in English")
+    void viewportAndLanguage() {
+        for (String html : List.of(menuHtml, cartHtml)) {
+            assertThat(html).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+                    .contains("<html lang=\"en\">");
+        }
+    }
+
+    @Test
+    @DisplayName("Every quantity box on the cart page has a visible label")
+    void everyInputHasALabel() {
+        List<String> visibleInputs = visibleInputs(cartHtml);
+        assertThat(visibleInputs).as("the cart page has quantity boxes").hasSize(2);
+
+        for (String input : visibleInputs) {
+            Matcher id = ID.matcher(input);
+            assertThat(id.find()).as("input has an id: %s", input).isTrue();
+            assertThat(cartHtml).as("label for %s", id.group(1)).contains("<label for=\"" + id.group(1) + "\">");
+        }
+        assertThat(visibleInputs(menuHtml)).as("the menu has no visible inputs").isEmpty();
+    }
+
+    @Test
+    @DisplayName("Every button says what it does for screen readers, e.g. 'Add Koshari'")
+    void everyButtonHasAnAccessibleName() {
+        assertThat(menuHtml).contains("aria-label=\"Add Koshari\"", "aria-label=\"Add Basbousa\"");
+        assertThat(cartHtml).contains("aria-label=\"Remove Koshari\"", "aria-label=\"Update quantity of Koshari\"");
+        for (String html : List.of(menuHtml, cartHtml)) {
+            Matcher button = BUTTON.matcher(html);
+            int count = 0;
+            while (button.find()) {
+                count++;
+                assertThat(button.group()).contains("aria-label=\"");
+            }
+            assertThat(count).isPositive();
+        }
+    }
+
+    @Test
+    @DisplayName("Every control can be reached with the keyboard: native controls only, no tab order changes")
+    void keyboardReachable() {
+        for (String html : List.of(menuHtml, cartHtml)) {
+            assertThat(html).doesNotContainPattern("tabindex=\"[1-9]")
+                    .doesNotContain("onclick=")
+                    .doesNotContain("role=\"button\"")
+                    .doesNotContainPattern("<a(?![^>]*href=)[^>]*>");
+        }
+    }
+
+    @Test
+    @DisplayName("Buttons and inputs are at least 44 px tall in the stylesheet")
+    void tapTargetsAtLeast44px() throws IOException {
+        String css = stylesheet();
+
+        assertThat(minHeightFor(css, "button")).isGreaterThanOrEqualTo(44);
+        assertThat(minHeightFor(css, "input")).isGreaterThanOrEqualTo(44);
+        assertThat(minHeightFor(css, ".site-header a")).isGreaterThanOrEqualTo(44);
+    }
+
+    @Test
+    @DisplayName("Nothing in the stylesheet is fixed wider than a 375 px phone screen")
+    void noFixedWidthAbove375px() throws IOException {
+        Matcher width = WIDTH.matcher(stylesheet());
+        while (width.find()) {
+            double value = Double.parseDouble(width.group(2));
+            double px = width.group(3).equals("px") ? value : value * 16;
+            assertThat(px).as("%s in site.css", width.group()).isLessThanOrEqualTo(375);
+        }
+    }
+
+    private static List<String> visibleInputs(String html) {
+        List<String> inputs = new ArrayList<>();
+        Matcher input = INPUT.matcher(html);
+        while (input.find()) {
+            if (!input.group().contains("type=\"hidden\"")) {
+                inputs.add(input.group());
+            }
+        }
+        return inputs;
+    }
+
+    /** The largest min-height (px) in any rule whose selector list includes this selector. */
+    private static double minHeightFor(String css, String selector) {
+        double best = 0;
+        Matcher rule = CSS_RULE.matcher(css.replaceAll("/\\*.*?\\*/", ""));
+        while (rule.find()) {
+            boolean applies = false;
+            for (String part : rule.group(1).split(",")) {
+                if (part.strip().equals(selector)) {
+                    applies = true;
+                }
+            }
+            Matcher minHeight = MIN_HEIGHT.matcher(rule.group(2));
+            if (applies && minHeight.find()) {
+                best = Math.max(best, Double.parseDouble(minHeight.group(1)));
+            }
+        }
+        return best;
+    }
+
+    private static String stylesheet() throws IOException {
+        try (InputStream in = new ClassPathResource("static/css/site.css").getInputStream()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private String page(String path, MockHttpSession session) throws Exception {
+        return mockMvc.perform(get(path).session(session))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+}

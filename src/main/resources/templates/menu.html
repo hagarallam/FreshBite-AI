@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Menu - FreshBite</title>
+</head>
+<body>
+<main>
+    <h1>Menu</h1>
+
+    <p th:if="${menu.empty}" class="notice">Our menu is being updated. Please check back soon.</p>
+
+    <section th:each="section : ${menu.sections}" class="menu-section">
+        <h2 th:text="${section.name}">Mains</h2>
+        <ul class="dishes">
+            <li th:each="dish : ${section.dishes}" th:id="|dish-${dish.id}|" class="dish">
+                <h3 th:text="${dish.name}">Koshari</h3>
+                <p class="dish-description" th:text="${dish.description}">Description</p>
+                <p class="dish-price" th:text="${dish.priceText}">65.00 AED</p>
+                <p th:if="${dish.soldOut}" class="sold-out">Sold out</p>
+                <p th:if="${cartErrorDishId != null and cartErrorDishId == dish.id}" role="alert" class="alert"
+                   th:text="${cartError}">Message</p>
+                <form th:unless="${dish.soldOut}" method="post" th:action="@{/cart/add}" class="add-form">
+                    <input type="hidden" name="dishId" th:value="${dish.id}">
+                    <button type="submit" th:attr="aria-label=|Add ${dish.name}|">Add</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

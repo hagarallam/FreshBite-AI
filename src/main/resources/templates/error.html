@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Something went wrong - FreshBite</title>
+</head>
+<body>
+<main class="error-page">
+    <h1>Something went wrong</h1>
+    <p>Please try again in a moment.</p>
+    <p><a class="button" th:href="@{/}">Back to the menu</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Build output
+target/
+*.class
+*.jar
+
+# IDE folders
+.idea/
+*.iml
+.vscode/
+
+# Logs and local files
+*.log
+*.tmp
+.env*
+.DS_Store
+Thumbs.db

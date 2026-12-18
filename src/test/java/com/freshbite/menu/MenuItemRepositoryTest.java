@@ -1,0 +1,56 @@
+package com.freshbite.menu;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.test.context.ActiveProfiles;
+
+@DataJpaTest
+@ActiveProfiles("test")
+@DisplayName("Reading dishes from the database")
+class MenuItemRepositoryTest {
+
+    @Autowired
+    private MenuItemRepository repository;
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Test
+    @DisplayName("Only visible dishes are returned, ordered by name A to Z")
+    void onlyVisibleDishesByName() {
+        entityManager.persist(dish("Sugarcane Juice", Category.DRINKS, true));
+        entityManager.persist(dish("Fatta", Category.MAINS, false));
+        entityManager.persist(dish("Basbousa", Category.DESSERTS, true));
+        entityManager.persist(dish("Koshari", Category.MAINS, true));
+        entityManager.flush();
+
+        List<String> names = repository.findByActiveTrueOrderByNameAsc().stream()
+                .map(MenuItem::getName)
+                .toList();
+
+        assertThat(names).containsExactly("Basbousa", "Koshari", "Sugarcane Juice");
+    }
+
+    @Test
+    @DisplayName("A price of 65.00 is read back as 65.00, with 2 decimals")
+    void priceKeepsTwoDecimals() {
+        MenuItem saved = entityManager.persistFlushFind(dish("Koshari", Category.MAINS, true));
+        entityManager.clear();
+
+        MenuItem read = repository.findById(saved.getId()).orElseThrow();
+
+        assertThat(read.getPrice().toPlainString()).isEqualTo("65.00");
+    }
+
+    private static MenuItem dish(String name, Category category, boolean active) {
+        return new MenuItem(name, "Fake description", category, new BigDecimal("65.00"), 10, active);
+    }
+}

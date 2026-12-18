@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Your cart - FreshBite</title>
+</head>
+<body>
+<main>
+    <h1>Your cart</h1>
+
+    <th:block th:if="${cartView.empty}">
+        <p class="notice">Your cart is empty.</p>
+        <p><a class="button" th:href="@{/}">Back to the menu</a></p>
+    </th:block>
+
+    <th:block th:unless="${cartView.empty}">
+        <ul class="dishes cart-lines">
+            <li th:each="line : ${cartView.lines}" th:id="|line-${line.dishId}|" class="dish cart-line">
+                <h2 class="line-name" th:text="${line.name}">Koshari</h2>
+                <p>Price: <span th:text="${line.unitPriceText}">65.00 AED</span></p>
+                <p th:if="${line.message != null}" class="alert line-status" th:text="${line.message}">
+                    Sorry, only 5 left.</p>
+                <p th:if="${cartErrorDishId != null and cartErrorDishId == line.dishId}" role="alert" class="alert"
+                   th:text="${cartError}">Choose 1 to 20.</p>
+                <form method="post" th:action="@{/cart/update}" class="quantity-form">
+                    <input type="hidden" name="dishId" th:value="${line.dishId}">
+                    <label th:for="|quantity-${line.dishId}|">Quantity</label>
+                    <input th:id="|quantity-${line.dishId}|" name="quantity" type="number" inputmode="numeric"
+                           min="1" max="20" th:value="${line.quantity}">
+                    <button type="submit" th:attr="aria-label=|Update quantity of ${line.name}|">Update</button>
+                </form>
+                <p th:if="${line.counted}">Line total: <span th:text="${line.lineTotalText}">130.00 AED</span></p>
+                <form method="post" th:action="@{/cart/remove}" class="remove-form">
+                    <input type="hidden" name="dishId" th:value="${line.dishId}">
+                    <button type="submit" class="remove" th:attr="aria-label=|Remove ${line.name}|">Remove</button>
+                </form>
+            </li>
+        </ul>
+
+        <p class="cart-total">Total: <strong th:text="${cartView.totalText}">160.00 AED</strong></p>
+        <p><a th:href="@{/}">Back to the menu</a></p>
+    </th:block>
+</main>
+</body>
+</html>

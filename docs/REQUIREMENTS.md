@@ -179,18 +179,23 @@ Version 1 is a website where:
 - Status changes follow R-3. Cancel follows R-4.
 - Price 0.01–10,000.00 with up to 2 decimals. Stock 0–10,000 whole numbers. Both checked on the server.
 - The order list shows 20 orders per page.
+- The staff username is `admin`. After **5 wrong logins in a row** (wrong username or wrong password), the staff login is locked for **15 minutes**, even for the right password.
+- Cancelling an order first asks "Cancel order FB-0007?" (with that order's number) with "Yes" and "No". Only "Yes" cancels.
+- While the order list is open, the page checks **every 30 seconds** for new orders (new cash orders, or card orders that have just been paid). If there are any, it shows "New orders: reload to see them" without moving the page. This check does not count as activity: the staff session still ends after **30 minutes** without activity.
 
 **When it goes wrong**
 | Situation | Message |
 |---|---|
 | Wrong username or password | "Wrong username or password." (same message for both) |
+| 5 wrong logins in a row (locked) | "Too many attempts. Try again in 15 minutes." No login for 15 minutes. |
 | NEW → DELIVERED | "This status change is not allowed." Status stays NEW. |
 | Price `-5`, `0` or `5.555` | "Enter a price from 0.01 to 10,000.00 with up to 2 decimals." Price unchanged. |
 | Stock `-1` or `20000` | "Stock must be 0 to 10,000." Stock unchanged. |
+| No orders yet | "No orders yet." |
 
 **Example:** order FB-0007 NEW → PREPARING → OUT_FOR_DELIVERY → DELIVERED, then "Cancel" is no longer offered.
 
-**Not included:** several staff roles (kitchen vs manager), adding new dishes with photos (staff edit the existing list; adding is a later item).
+**Not included:** several staff roles (kitchen vs manager), adding new dishes with photos (staff edit the existing list; adding is a later item), sound or push alerts for new orders.
 
 ---
 

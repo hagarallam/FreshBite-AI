@@ -126,7 +126,7 @@ class AccountOrderPageTest {
     }
 
     @Test
-    @DisplayName("A path that climbs out of the order address (../) is refused with 400 before any order is looked up")
+    @DisplayName("A path that climbs out of the order address (../) is answered 404 before any order is looked up")
     void dotDotNeverShowsAnOrder() throws Exception {
         MockHttpServletResponse answer = mockMvc.perform(get("/account/orders/../" + saras.getOrderNumber())
                         .with(customer(sara)))
@@ -134,8 +134,9 @@ class AccountOrderPageTest {
         int code = answer.getStatus();
         String body = answer.getContentAsString(StandardCharsets.UTF_8);
 
-        // Spring Security's firewall refuses paths that are not normalized; browsers normalize ../ themselves.
-        assertThat(code).isEqualTo(400);
+        // Spring Security's firewall refuses paths that are not normalized; for an order address the answer
+        // is 404, and the server then shows the same "Order not found." page (RejectedOrderAddressTest).
+        assertThat(code).isEqualTo(404);
         assertThat(body).doesNotContain("Koshari", "160.00", "Villa 12");
     }
 

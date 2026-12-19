@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Reset customer password - FreshBite staff</title>
+</head>
+<body>
+<!-- The reset question for staff without JavaScript (F6 US7, research.md R13). No changes nothing. -->
+<main id="main" class="page page--staff">
+    <section class="summary-card staff-question" aria-labelledby="reset-question-title">
+        <h1 id="reset-question-title" class="staff-dialog__title" th:text="${question}">Reset the password for sara@example.com?</h1>
+        <div class="staff-question__buttons">
+            <form th:action="@{/admin/customers/reset}" method="post">
+                <input type="hidden" name="email" th:value="${email}">
+                <button class="btn" type="submit">Yes</button>
+            </form>
+            <a class="btn btn--quiet" th:href="@{/admin/customers/reset}">No</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,8 +26,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
+import com.freshbite.account.CustomerPasswordHasher;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -43,7 +48,7 @@ import com.freshbite.order.PaymentMethod;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@DisplayName("Staff pages follow the same look, phone and keyboard rules as the customer pages (F5)")
+@DisplayName("Staff pages follow the same look, phone and keyboard rules as the customer pages (F5, F6 staff reset)")
 class StaffPagesMarkupTest {
 
     private static final Pattern CONTROL = Pattern.compile("<(input|select|textarea)\\b[^>]*>");
@@ -57,6 +62,12 @@ class StaffPagesMarkupTest {
 
     @Autowired
     private CustomerOrderRepository orders;
+
+    @Autowired
+    private CustomerAccountRepository accounts;
+
+    @Autowired
+    private CustomerPasswordHasher hasher;
 
     private final Map<String, String> pages = new LinkedHashMap<>();
 
@@ -81,6 +92,17 @@ class StaffPagesMarkupTest {
         pages.put("dishes", html(get("/admin/dishes"), true));
         pages.put("dishes with errors", html(post("/admin/dishes/" + koshari.getId()).with(csrf())
                 .param("price", "0").param("stock", "x").param("visible", "VISIBLE"), true));
+
+        accounts.deleteAll();
+        new AccountFixtures(accounts, hasher).account("sara@example.com");
+        pages.put("customer reset", html(get("/admin/customers/reset"), true));
+        pages.put("customer reset, not found", html(post("/admin/customers/reset/lookup").with(csrf())
+                .param("email", "nobody@example.com"), true));
+        pages.put("customer reset question", html(post("/admin/customers/reset/lookup").with(csrf())
+                .param("email", "sara@example.com"), true));
+        MvcResult reset = mockMvc.perform(post("/admin/customers/reset").with(csrf()).with(user("admin").roles("ADMIN"))
+                .param("email", "sara@example.com")).andReturn();
+        pages.put("customer reset done", html(get("/admin/customers/reset/done").flashAttrs(reset.getFlashMap()), true));
     }
 
     private String html(MockHttpServletRequestBuilder request, boolean staff) throws Exception {
@@ -134,6 +156,32 @@ class StaffPagesMarkupTest {
         pages.forEach((name, html) -> assertThat(html).as(name)
                 .contains("<script src=\"/js/admin.js\" defer></script>")
                 .doesNotContain("/js/cart.js"));
+    }
+
+    @Test
+    @DisplayName("The staff header links to Customer passwords, marked as the current page on the reset pages")
+    void customerPasswordsLink() {
+        pages.forEach((name, html) -> {
+            if (!name.equals("login")) {
+                assertThat(html).as(name).contains("href=\"/admin/customers/reset\"", ">Customer passwords</a>");
+            }
+        });
+        assertThat(pages.get("customer reset"))
+                .containsPattern("href=\"/admin/customers/reset\"[^>]*aria-current=\"page\"");
+        assertThat(pages.get("orders")).doesNotContainPattern("href=\"/admin/customers/reset\"[^>]*aria-current");
+    }
+
+    @Test
+    @DisplayName("The reset pages are never cached, and the reset question dialog is named by its title")
+    void resetPagesNoStoreAndDialog() throws Exception {
+        for (String path : List.of("/admin/customers/reset", "/admin/customers/reset/done")) {
+            assertThat(mockMvc.perform(get(path).with(user("admin").roles("ADMIN"))).andReturn().getResponse()
+                    .getHeader("Cache-Control")).as(path).contains("no-store");
+        }
+        assertThat(pages.get("customer reset"))
+                .containsPattern("<dialog[^>]*aria-labelledby=\"reset-dialog-title\"[^>]*data-reset-dialog")
+                .contains("id=\"reset-dialog-title\"", "role=\"status\"", "data-reset-result");
+        assertThat(pages.get("customer reset done")).contains("Temporary password for sara@example.com: ");
     }
 
     @Test

@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import com.freshbite.common.UserMessages;
+import com.freshbite.support.MutableClock;
 import com.freshbite.support.MutableClockConfig;
 
 /** Sign-up rules (F6; spec US1; data-model.md "Field rules"; research.md R8). */
@@ -34,9 +35,13 @@ class SignUpServiceTest {
     @Autowired
     private CustomerPasswordHasher hasher;
 
+    @Autowired
+    private MutableClock clock;
+
     @BeforeEach
     void clear() {
         accounts.deleteAll();
+        clock.set(MutableClockConfig.START); // the clock is shared: never rely on another test leaving it here
     }
 
     /** The F6 example: Sara, a Dubai mobile, a strong password and a default address. */

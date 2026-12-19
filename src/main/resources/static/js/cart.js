@@ -27,7 +27,14 @@
             if (type.indexOf('application/json') === -1) {
                 throw new Error('Unexpected answer ' + response.status);
             }
-            return response.json();
+            return response.json().then(function (answer) {
+                if (answer && answer.redirect) {
+                    // The server says where to go first, e.g. "Choose a new password" (409, R5).
+                    window.location.assign(answer.redirect);
+                    return new Promise(function () {});   // nothing is redrawn: the page is leaving
+                }
+                return answer;
+            });
         });
     }
 

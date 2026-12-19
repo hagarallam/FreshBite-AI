@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Reset customer password - FreshBite staff</title>
+</head>
+<body>
+<!-- Shown once after a reset (F6 US7, FR-044). This page is never cached; opening it again shows the
+     form, never the password. -->
+<main id="main" class="page page--staff">
+    <section class="summary-card auth-card" aria-labelledby="reset-done-title">
+        <h1 id="reset-done-title" class="auth-card__title">Reset customer password</h1>
+        <p class="staff-reset__result" role="status" th:text="${temporaryText}">Temporary password for sara@example.com: …</p>
+        <p class="auth-card__switch"><a th:href="@{/admin/customers/reset}">Reset another password</a></p>
+    </section>
+</main>
+</body>
+</html>

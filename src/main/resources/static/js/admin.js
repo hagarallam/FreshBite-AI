@@ -312,6 +312,87 @@
         });
     });
 
+    // ---------- customer password reset (F6 US7, research.md R13) ----------
+
+    function showEmailError(form, text) {
+        var input = form.querySelector('[name="email"]');
+        var box = form.querySelector('[data-field-error="email"]');
+        box.textContent = text || '';
+        box.hidden = !text;
+        if (text) {
+            input.setAttribute('aria-invalid', 'true');
+            input.setAttribute('aria-describedby', box.id);
+            input.focus({ preventScroll: true });
+        } else {
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+        }
+    }
+
+    function setUpCustomerReset() {
+        var lookup = document.querySelector('[data-reset-lookup-form]');
+        var dialog = document.querySelector('[data-reset-dialog]');
+        if (!lookup || !dialog || typeof dialog.showModal !== 'function' || !window.fetch) {
+            return;                               // without <dialog>, the plain question page is used
+        }
+        var question = dialog.querySelector('[data-reset-question]');
+        var form = dialog.querySelector('[data-reset-form]');
+        var email = dialog.querySelector('[data-reset-email]');
+        var no = dialog.querySelector('[data-reset-no]');
+        var result = document.querySelector('[data-reset-result]');
+        var findButton = lookup.querySelector('button[type="submit"]');
+
+        lookup.addEventListener('submit', function (event) {
+            event.preventDefault();
+            setBusy(findButton);
+            result.textContent = '';
+            postForm(lookup).then(function (answer) {
+                clearBusy(findButton);
+                if (!answer.json.found) {
+                    showEmailError(lookup, answer.json.message);
+                    return;
+                }
+                showEmailError(lookup, '');
+                question.textContent = answer.json.question;
+                email.value = answer.json.email;
+                dialog.showModal();
+                no.focus();                       // "No" first: the safe answer
+            }).catch(function () {
+                clearBusy(findButton);
+                lookup.submit();                  // not our JSON: the plain form path takes over
+            });
+        });
+
+        no.addEventListener('click', function () {
+            dialog.close();
+        });
+
+        dialog.addEventListener('close', function () {
+            findButton.focus({ preventScroll: true });
+        });
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var yes = form.querySelector('button[type="submit"]');
+            setBusy(yes, 'Resetting…');
+            postForm(form).then(function (answer) {
+                clearBusy(yes);
+                dialog.close();
+                if (answer.json.reset) {
+                    lookup.reset();
+                    result.textContent = answer.json.message;    // shown once, read out by role="status"
+                } else {
+                    showEmailError(lookup, answer.json.message);
+                }
+            }).catch(function () {
+                clearBusy(yes);
+                dialog.close();
+                result.textContent = FALLBACK_ERROR;
+            });
+        });
+    }
+
     startNewOrdersCheck();
     setUpCancelDialog();
+    setUpCustomerReset();
 }());

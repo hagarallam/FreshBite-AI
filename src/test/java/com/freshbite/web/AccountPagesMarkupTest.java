@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,12 +33,14 @@ import com.freshbite.account.AccountFixtures;
 import com.freshbite.account.AccountOrderFixtures;
 import com.freshbite.account.CustomerAccount;
 import com.freshbite.account.CustomerAccountRepository;
+import com.freshbite.account.CustomerPrincipal;
 import com.freshbite.account.CustomerPasswordHasher;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
 import com.freshbite.order.CustomerOrder;
 import com.freshbite.order.CustomerOrderRepository;
+import com.freshbite.support.MutableClock;
 import com.freshbite.support.MutableClockConfig;
 
 /**
@@ -69,6 +72,9 @@ class AccountPagesMarkupTest {
 
     @Autowired
     private CustomerOrderRepository orders;
+
+    @Autowired
+    private MutableClock clock;
 
     private final Map<String, String> pages = new LinkedHashMap<>();
 
@@ -109,6 +115,13 @@ class AccountPagesMarkupTest {
         pages.put("my orders, page 2", html(get("/account/orders?page=2").with(customer(sara))));
         pages.put("my orders, none yet", html(get("/account/orders").with(customer(omar))));
         pages.put("account order", html(get("/account/orders/" + first.getOrderNumber()).with(customer(sara))));
+
+        CustomerAccount lina = new AccountFixtures(accounts, hasher).account("lina@example.com");
+        lina.resetPassword(hasher.hash("Tmp7Kd3Np9Qa"), clock.instant().plus(Duration.ofDays(1)));
+        CustomerPrincipal afterReset = CustomerPrincipal.of(accounts.saveAndFlush(lina));
+        pages.put("choose a new password", html(get("/account/new-password").with(customer(afterReset))));
+        pages.put("choose a new password with errors", html(post("/account/new-password").with(customer(afterReset))
+                .with(csrf()).param("password", "short1")));
     }
 
     private String html(MockHttpServletRequestBuilder request) throws Exception {

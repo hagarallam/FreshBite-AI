@@ -195,4 +195,31 @@ class CustomerLoginServiceTest {
         CustomerAccount locked = accounts.findByEmail("sara@example.com").orElseThrow();
         assertThat(locked.getLockedUntil()).isEqualTo(TEN.plus(Duration.ofMinutes(15)));
     }
+
+    // ---------- temporary password after a staff reset (US7, FR-052) ----------
+
+    private void resetTo(String temporary) {
+        CustomerAccount account = reload();
+        account.resetPassword(hasher.hash(temporary), TEN.plus(Duration.ofHours(24)));
+        accounts.saveAndFlush(account);
+    }
+
+    @Test
+    @DisplayName("The temporary password logs in at 23:59 after the reset")
+    void temporaryPasswordBeforeExpiry() {
+        resetTo("Tmp7Kd3Np9Qa");
+        clock.set(TEN.plus(Duration.ofHours(24)).minusSeconds(60));
+
+        assertThat(login.check("sara@example.com", "Tmp7Kd3Np9Qa")).isInstanceOf(CustomerLoginService.Result.Success.class);
+    }
+
+    @Test
+    @DisplayName("At 24:00 after the reset the temporary password gets \"Wrong email or password.\" and the try is counted")
+    void temporaryPasswordExpired() {
+        resetTo("Tmp7Kd3Np9Qa");
+        clock.set(TEN.plus(Duration.ofHours(24)));
+
+        assertThat(login.check("sara@example.com", "Tmp7Kd3Np9Qa")).isEqualTo(CustomerLoginService.Result.WRONG);
+        assertThat(reload().getFailedAttempts()).isEqualTo(1);
+    }
 }

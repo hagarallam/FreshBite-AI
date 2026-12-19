@@ -2257,6 +2257,20 @@ select {
     background: var(--fb-success-soft);
 }
 
+/* Staff reset (F6 US7): the one-time temporary password, easy to read out on the phone. */
+.staff-reset__result {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.staff-reset__result:not(:empty) {
+    padding: var(--fb-space-3) var(--fb-space-4);
+    border-radius: var(--fb-radius-sm);
+    background: var(--fb-success-soft);
+    color: var(--fb-ink);
+    font-weight: 600;
+}
+
 /* ---------- 12e. My orders (F7): cards below 768 px, a table from 768 px ---------- */
 .order-history {
     width: 100%;

@@ -33,6 +33,8 @@
                th:attr="aria-current=${staffSection == 'orders' ? 'page' : null}">Orders</a>
             <a class="staff-nav__link" th:href="@{/admin/dishes}"
                th:attr="aria-current=${staffSection == 'dishes' ? 'page' : null}">Dishes</a>
+            <a class="staff-nav__link" th:href="@{/admin/customers/reset}"
+               th:attr="aria-current=${staffSection == 'customers' ? 'page' : null}">Customer passwords</a>
             <form class="staff-nav__logout" th:action="@{/admin/logout}" method="post">
                 <button class="btn btn--quiet" type="submit">Log out</button>
             </form>

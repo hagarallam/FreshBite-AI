@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Reset customer password - FreshBite staff</title>
+</head>
+<body>
+<!-- F6 US7: staff find an account by its email and give it a temporary password (research.md R13).
+     Without JavaScript the form posts and the next page asks the question; with admin.js the
+     question opens in the dialog below and the answer is shown in the status line. -->
+<main id="main" class="page page--staff">
+    <section class="summary-card auth-card" aria-labelledby="reset-title">
+        <h1 id="reset-title" class="auth-card__title">Reset customer password</h1>
+
+        <!-- The one-time temporary password appears here when admin.js resets in the background. -->
+        <p class="staff-reset__result" role="status" aria-live="polite" data-reset-result></p>
+
+        <form class="auth-form" th:action="@{/admin/customers/reset/lookup}" method="post" novalidate
+              data-reset-lookup-form>
+            <div class="field" th:classappend="${emailError != null} ? 'field--invalid'">
+                <label class="field__label" for="reset-email">Customer email</label>
+                <input id="reset-email" name="email" type="email" autocomplete="off" maxlength="254" required
+                       th:value="${email}"
+                       th:attr="aria-invalid=${emailError != null ? 'true' : null},aria-describedby=${emailError != null ? 'reset-email-error' : null}"
+                       th:autofocus="${emailError != null}">
+                <p id="reset-email-error" class="field__error" role="alert" data-field-error="email"
+                   th:hidden="${emailError == null}" th:text="${emailError}"></p>
+            </div>
+            <button class="btn btn--primary btn--block" type="submit">Find account</button>
+        </form>
+    </section>
+
+    <!-- The question with JavaScript on: "No" is focused first, the safe answer (research.md R13). -->
+    <dialog class="staff-dialog" aria-labelledby="reset-dialog-title" data-reset-dialog>
+        <h2 id="reset-dialog-title" class="staff-dialog__title" data-reset-question></h2>
+        <form class="staff-question__buttons" th:action="@{/admin/customers/reset}" method="post" data-reset-form>
+            <input type="hidden" name="email" value="" data-reset-email>
+            <button class="btn btn--quiet" type="button" data-reset-no>No</button>
+            <button class="btn" type="submit">Yes</button>
+        </form>
+    </dialog>
+</main>
+</body>
+</html>

@@ -234,6 +234,15 @@ public class OrderService {
             throw new OrderNotFoundException();
         }
         CustomerOrder order = orders.findByPublicId(publicId).orElseThrow(OrderNotFoundException::new);
+        return toView(order, order.getStatus().customerLabel());
+    }
+
+    /**
+     * An order as the order pages show it, with the given status label: the plain 002 label on the
+     * private-link page, the F7 label (e.g. "Payment failed") in the customer's account.
+     * Call inside a transaction: it reads the order's lines.
+     */
+    public static OrderView toView(CustomerOrder order, String statusLabel) {
         List<OrderLineView> lines = order.getLines().stream()
                 .map(line -> new OrderLineView(line.getItemName(), line.getQuantity(),
                         AedFormat.format(line.getUnitPrice()), AedFormat.format(line.lineTotal())))
@@ -242,8 +251,8 @@ public class OrderService {
         return new OrderView(
                 order.getPublicId(),
                 order.getOrderNumber(),
-                status.customerLabel(),
-                status.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'),
+                statusLabel,
+                status.cssClass(),
                 status == OrderStatus.AWAITING_PAYMENT,
                 status == OrderStatus.CANCELLED,
                 status == OrderStatus.NEW,

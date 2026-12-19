@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|Order ${order.orderNumber} - FreshBite|">Order FB-0012 - FreshBite</title>
+</head>
+<body>
+<!-- F7 US6: one of the customer's own orders, with the same details as the confirmation page (FR-033). -->
+<main id="main" class="page page--order" data-order-page>
+    <section class="order-hero" aria-labelledby="order-heading">
+        <div class="order-hero__text">
+            <h1 id="order-heading" th:text="|Order ${order.orderNumber}|">Order FB-0012</h1>
+        </div>
+        <!-- The plain label only, never the status code; "Payment failed" for a card order cancelled unpaid (F7). -->
+        <p class="status-pill" th:classappend="|status-pill--${order.statusKey}|" data-order-status
+           th:text="${order.statusLabel}">Received</p>
+    </section>
+
+    <div class="order-layout">
+        <section th:replace="~{order/fragments :: lines(${order})}"></section>
+
+        <section th:replace="~{order/fragments :: facts(${order})}"></section>
+    </div>
+
+    <p class="order-actions"><a class="btn btn--quiet" th:href="@{/account/orders}">Back to My orders</a></p>
+</main>
+</body>
+</html>

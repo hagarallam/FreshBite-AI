@@ -1,6 +1,7 @@
 package com.freshbite.order;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,6 +49,34 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from CustomerOrder o where o.orderNumber = :orderNumber")
     Optional<CustomerOrder> findByOrderNumberForUpdate(@Param("orderNumber") String orderNumber);
+
+    /**
+     * "My orders" (F7, research.md R10): the orders linked to this account, newest first; the same
+     * time puts the higher id (order number) first. Served by index {@code ix_order_customer}.
+     */
+    @Query("select o from CustomerOrder o where o.customerId = :customerId order by o.createdAt desc, o.id desc")
+    List<CustomerOrder> findByCustomerId(@Param("customerId") Long customerId, Pageable pageable);
+
+    /**
+     * One order of this account (F7, research.md R11): the ownership check is part of the query, so
+     * another customer's order or a guest order is simply not found.
+     */
+    Optional<CustomerOrder> findByOrderNumberAndCustomerId(String orderNumber, Long customerId);
+
+    /** How many orders are linked to this account (F7). */
+    long countByCustomerId(Long customerId);
+
+    /** The number of items (sum of quantities) of each given order, in one grouped query (research.md R10). */
+    @Query("select l.order.id as orderId, sum(l.quantity) as items from OrderLine l"
+            + " where l.order.id in :orderIds group by l.order.id")
+    List<ItemCount> itemCounts(@Param("orderIds") Collection<Long> orderIds);
+
+    /** One row of {@link #itemCounts}. */
+    interface ItemCount {
+        Long getOrderId();
+
+        Long getItems();
+    }
 
     List<CustomerOrder> findByStatusAndCreatedAtLessThanEqualOrderByCreatedAtAsc(OrderStatus status, Instant before);
 

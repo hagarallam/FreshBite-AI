@@ -204,19 +204,19 @@ mobile; page through (spec US5).
 
 ### Tests for User Story 5 (write first, see them fail)
 
-- [ ] T057 [P] [US5] Add to test/order/CustomerOrderRepositoryTest.java: `findByCustomerId` pages newest first with `id DESC` for the same second; `itemCounts(ids)` sums quantities per order
-- [ ] T058 [P] [US5] Write test/account/AccountOrderServiceTest.java with the list cases of the "My orders" row of the plan's test plan (F7 example order, only own orders, guest orders never attached, 10/10/5 paging, page-number fallbacks, row texts, ✱ "Payment failed", paid cancelled card, ✱ "You have no orders yet.")
-- [ ] T059 [P] [US5] Write test/account/AccountOrdersPageTest.java (P path): the rows, the pager "Page 2 of 3", ✱ the empty state with a menu link, `<b>` escaped, visitor → login and back to "My orders", staff → 403
+- [X] T057 [P] [US5] Add to test/order/CustomerOrderRepositoryTest.java: `findByCustomerId` pages newest first with `id DESC` for the same second; `itemCounts(ids)` sums quantities per order
+- [X] T058 [P] [US5] Write test/account/AccountOrderServiceTest.java with the list cases of the "My orders" row of the plan's test plan (F7 example order, only own orders, guest orders never attached, 10/10/5 paging, page-number fallbacks, row texts, ✱ "Payment failed", paid cancelled card, ✱ "You have no orders yet.")
+- [X] T059 [P] [US5] Write test/account/AccountOrdersPageTest.java (P path): the rows, the pager "Page 2 of 3", ✱ the empty state with a menu link, `<b>` escaped, visitor → login and back to "My orders", staff → 403
 
 ### Implementation for User Story 5
 
-- [ ] T060 [US5] Add `findByCustomerId(Long customerId, Pageable)` (sort `createdAt DESC, id DESC`) and `itemCounts(Collection<Long> orderIds)` (one `SUM(quantity) … GROUP BY order_id` query) to main/order/CustomerOrderRepository.java (research R10)
-- [ ] T061 [P] [US5] Create main/account/CustomerStatusLabel.java: CARD + CANCELLED + not paid → `UserMessages.PAYMENT_FAILED_LABEL`, otherwise `OrderStatus.customerLabel()` (research R12)
-- [ ] T062 [P] [US5] Create main/account/AccountOrderRow.java and main/account/AccountOrdersPage.java (number, `DubaiTime` text, "N items"/"1 item", `AedFormat` total, label, status key, paid text; page, total pages, previous/next)
-- [ ] T063 [US5] Create main/account/AccountOrderService.java `list(customerId, pageText)` using PageNumbers, 10 per page, two queries (depends on T060-T062)
-- [ ] T064 [US5] Create main/account/AccountOrderController.java `GET /account/orders` and res/templates/account/orders.html: a table from 768 px, cards below; status pills with the plain label; "Paid"/"Not paid"; the pager; the empty state with the "Browse the menu" button
-- [ ] T065 [P] [US5] Add the order-history row, card and pager styles to res/static/css/site.css (tokens only, reuse the existing pill classes)
-- [ ] T066 [P] [US5] Write test/account/AccountOrdersLoadTest.java: 10,000 orders (1,000 of them Sara's); page 1 and the last page each answer in under 1 s
+- [X] T060 [US5] Add `findByCustomerId(Long customerId, Pageable)` (sort `createdAt DESC, id DESC`) and `itemCounts(Collection<Long> orderIds)` (one `SUM(quantity) … GROUP BY order_id` query) to main/order/CustomerOrderRepository.java (research R10)
+- [X] T061 [P] [US5] Create main/account/CustomerStatusLabel.java: CARD + CANCELLED + not paid → `UserMessages.PAYMENT_FAILED_LABEL`, otherwise `OrderStatus.customerLabel()` (research R12)
+- [X] T062 [P] [US5] Create main/account/AccountOrderRow.java and main/account/AccountOrdersPage.java (number, `DubaiTime` text, "N items"/"1 item", `AedFormat` total, label, status key, paid text; page, total pages, previous/next)
+- [X] T063 [US5] Create main/account/AccountOrderService.java `list(customerId, pageText)` using PageNumbers, 10 per page, two queries (depends on T060-T062)
+- [X] T064 [US5] Create main/account/AccountOrderController.java `GET /account/orders` and res/templates/account/orders.html: a table from 768 px, cards below; status pills with the plain label; "Paid"/"Not paid"; the pager; the empty state with the "Browse the menu" button
+- [X] T065 [P] [US5] Add the order-history row, card and pager styles to res/static/css/site.css (tokens only, reuse the existing pill classes)
+- [X] T066 [P] [US5] Write test/account/AccountOrdersLoadTest.java: 10,000 orders (1,000 of them Sara's); page 1 and the last page each answer in under 1 s
 
 **Checkpoint**: "My orders" works on its own; T057-T059 and T066 green.
 
@@ -232,16 +232,16 @@ malformed number (spec US6).
 
 ### Tests for User Story 6 (write first, see them fail)
 
-- [ ] T067 [P] [US6] Write test/account/AccountOrderPageTest.java with the "Own order only" cases of the plan's test plan (✱ identical 404 "Order not found." for `FB-0011` of another customer, a guest order, `FB-9999`, `FB-12`, `12`, `FB-0007x`, `../x`; the private link still opens; a status change shows "Being prepared"; `<b>` in the stored name or address shown as text (FR-038))
-- [ ] T068 [P] [US6] Add to test/order/OrderPageTest.java: the confirmation page output is unchanged after the fragment move (lines, totals, facts, the keep-private note)
+- [X] T067 [P] [US6] Write test/account/AccountOrderPageTest.java with the "Own order only" cases of the plan's test plan (✱ identical 404 "Order not found." for `FB-0011` of another customer, a guest order, `FB-9999`, `FB-12`, `12`, `FB-0007x`, `../x`; the private link still opens; a status change shows "Being prepared"; `<b>` in the stored name or address shown as text (FR-038))
+- [X] T068 [P] [US6] Add to test/order/OrderPageTest.java: the confirmation page output is unchanged after the fragment move (lines, totals, facts, the keep-private note)
 
 ### Implementation for User Story 6
 
-- [ ] T069 [US6] Add `findByOrderNumberAndCustomerId(String, Long)` to main/order/CustomerOrderRepository.java and `owned(customerId, orderNumberText)` to main/account/AccountOrderService.java: `^FB-\d{4,9}$` checked before any query, every miss → `OrderNotFoundException` (research R11)
-- [ ] T070 [US6] Move the order lines and facts markup from res/templates/order/confirmation.html into new res/templates/order/fragments.html and use the fragments there (T068 green, output unchanged)
-- [ ] T071 [US6] Add `GET /account/orders/{orderNumber}` to main/account/AccountOrderController.java and create res/templates/account/order.html from the fragments, with the CustomerStatusLabel pill and a "Back to My orders" link (no keep-private note)
-- [ ] T072 [US6] Add the F7 pages (orders, order) to the page lists of the web markup tests (as T055), add the account-order load case (an order page in under 1 s) to test/account/AccountOrdersLoadTest.java, and fix the markup if needed
-- [ ] T073 [US6] **Close Change 2 (F7)**:
+- [X] T069 [US6] Add `findByOrderNumberAndCustomerId(String, Long)` to main/order/CustomerOrderRepository.java and `owned(customerId, orderNumberText)` to main/account/AccountOrderService.java: `^FB-\d{4,9}$` checked before any query, every miss → `OrderNotFoundException` (research R11)
+- [X] T070 [US6] Move the order lines and facts markup from res/templates/order/confirmation.html into new res/templates/order/fragments.html and use the fragments there (T068 green, output unchanged)
+- [X] T071 [US6] Add `GET /account/orders/{orderNumber}` to main/account/AccountOrderController.java and create res/templates/account/order.html from the fragments, with the CustomerStatusLabel pill and a "Back to My orders" link (no keep-private note)
+- [X] T072 [US6] Add the F7 pages (orders, order) to the page lists of the web markup tests (as T055), add the account-order load case (an order page in under 1 s) to test/account/AccountOrdersLoadTest.java, and fix the markup if needed
+- [X] T073 [US6] **Close Change 2 (F7)**:
   - visual check at 375/1280 px of My orders (two pages), My orders empty, and the account order page;
   - save the screenshots named in quickstart.md §7;
   - Lighthouse ≥ 90;

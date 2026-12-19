@@ -141,6 +141,37 @@ class OrderPageTest {
         }
     }
 
+    @Test
+    @DisplayName("The page keeps its parts in the same order: heading and status, lines and total, details, the keep-private note, the way back")
+    void sameLayout() throws Exception {
+        String html = page("/orders/" + order.getPublicId()).replaceAll("\\s+", " ");
+
+        assertThat(html).containsSubsequence(
+                "<section class=\"order-hero\" aria-labelledby=\"order-heading\">",
+                "<h1 id=\"order-heading\">Order " + order.getOrderNumber() + "</h1>",
+                "Thank you! We have your order.",
+                "<p class=\"status-pill status-pill--new\" data-order-status>Received</p>",
+                "<div class=\"order-layout\">",
+                "<section class=\"summary-card\" aria-labelledby=\"items-title\">",
+                "<h2 id=\"items-title\" class=\"summary-card__title\">Your order</h2>",
+                "<ul class=\"order-lines\">",
+                "<span class=\"order-line__qty\">2 ×</span> <span>Koshari</span>",
+                "<p class=\"order-line__unit\"><span>65.00 AED</span> each</p>",
+                "<p class=\"order-line__total\">130.00 AED</p>",
+                "<span class=\"order-line__qty\">1 ×</span> <span>Basbousa</span>",
+                "<p class=\"cart-total\">Total: <strong>160.00 AED</strong></p>",
+                "<section class=\"summary-card\" aria-labelledby=\"details-title\">",
+                "<h2 id=\"details-title\" class=\"summary-card__title\">Details</h2>",
+                "<dl class=\"order-facts\">",
+                "<dt>Placed</dt> <dd>18 Dec 2026, 14:05 Dubai time</dd>",
+                "<dt>Payment</dt> <dd><span>Cash on delivery</span> · <span>Not paid</span></dd>",
+                "<div class=\"order-facts__row order-facts__row--stacked\"> <dt>Deliver to</dt>",
+                "<span class=\"order-facts__name\">Mona Ahmed</span> <span>+971501234567</span>",
+                "<span class=\"order-facts__address\">Villa 12, Al Wasl Road, Dubai</span>",
+                "<p class=\"notice notice--private\">Keep this link private and safe",
+                "<p class=\"order-actions\"><a class=\"btn btn--quiet\" href=\"/\">Back to the menu</a></p>");
+    }
+
     private CustomerOrder saveOrder(String name, OrderStatus status) {
         CustomerOrder saved = new CustomerOrder(OrderService.newPublicId(), name, "+971501234567",
                 "Villa 12, Al Wasl Road, Dubai", PaymentMethod.CASH, status, PLACED);

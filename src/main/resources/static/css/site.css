@@ -89,7 +89,7 @@
     --fb-header-h: 64px;
 
     /* Staff pages (F5) */
-    --fb-table-row-h: 56px;                 /* one order row in the staff list */
+    --fb-table-row-h: 56px;                 /* one order row in the staff list and My orders */
     --fb-backdrop: rgba(28, 25, 23, 0.45);  /* behind the cancel question */
     --fb-staff-card: 26rem;                 /* the login card */
 
@@ -2255,6 +2255,145 @@ select {
 
 .account-saved:not(:empty) {
     background: var(--fb-success-soft);
+}
+
+/* ---------- 12e. My orders (F7): cards below 768 px, a table from 768 px ---------- */
+.order-history {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.order-history thead {
+    display: none;
+}
+
+.order-history tbody,
+.order-history tr,
+.order-history td {
+    display: block;
+}
+
+.order-history__row {
+    margin-bottom: var(--fb-space-3);
+    padding: var(--fb-space-3) var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+.order-history td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fb-space-2);
+    padding: var(--fb-space-1) 0;
+}
+
+.order-history td::before {
+    content: attr(data-label);
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+}
+
+.order-history__number {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fb-tap);
+    color: var(--fb-primary-dark);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-history__money {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.order-history__pill {
+    min-height: auto;
+    padding: var(--fb-space-1) var(--fb-space-3);
+    font-size: var(--fb-text-xs);
+    white-space: nowrap;
+}
+
+.order-history__pager {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--fb-space-3);
+    margin-top: var(--fb-space-5);
+}
+
+.order-history__prev {
+    grid-column: 1;
+    justify-self: start;
+}
+
+.order-history__page {
+    grid-column: 2;
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+    white-space: nowrap;
+}
+
+.order-history__next {
+    grid-column: 3;
+    justify-self: end;
+}
+
+/* The account order page has no keep-private note between the cards and the way back. */
+.order-layout + .order-actions {
+    margin-top: var(--fb-space-5);
+}
+
+@media (min-width: 768px) {
+    .order-history {
+        border-radius: var(--fb-radius);
+        background: var(--fb-surface);
+        box-shadow: var(--fb-shadow-sm);
+    }
+
+    .order-history thead {
+        display: table-header-group;
+    }
+
+    .order-history tbody {
+        display: table-row-group;
+    }
+
+    .order-history tr,
+    .order-history__row {
+        display: table-row;
+        height: var(--fb-table-row-h);
+        margin: 0;
+        box-shadow: none;
+        border-bottom: 1px solid var(--fb-sand);
+    }
+
+    .order-history tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .order-history th,
+    .order-history td {
+        display: table-cell;
+        padding: var(--fb-space-2) var(--fb-space-3);
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .order-history th {
+        color: var(--fb-muted);
+        font-size: var(--fb-text-sm);
+        font-weight: 600;
+    }
+
+    .order-history td::before {
+        content: none;
+    }
 }
 
 /* ---------- 13. Motion (UI-9) ---------- */

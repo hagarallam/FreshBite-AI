@@ -29,17 +29,19 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.AccountOrderFixtures;
 import com.freshbite.account.CustomerAccount;
 import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.account.CustomerPasswordHasher;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
+import com.freshbite.order.CustomerOrder;
 import com.freshbite.order.CustomerOrderRepository;
 import com.freshbite.support.MutableClockConfig;
 
 /**
- * The F6 pages follow the same look, phone and keyboard rules as the other customer pages (UI-1 to
+ * The F6 and F7 pages follow the same look, phone and keyboard rules as the other customer pages (UI-1 to
  * UI-12, USE-1, USE-3). Like StaffPagesMarkupTest for F5, the new pages have their own class
  * instead of being added one by one to the older per-page tests.
  */
@@ -47,7 +49,7 @@ import com.freshbite.support.MutableClockConfig;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(MutableClockConfig.class)
-@DisplayName("Account pages follow the same look, phone and keyboard rules as the other customer pages (F6)")
+@DisplayName("Account pages follow the same look, phone and keyboard rules as the other customer pages (F6, F7)")
 class AccountPagesMarkupTest {
 
     private static final Pattern CONTROL = Pattern.compile("<(input|select|textarea)\\b[^>]*>");
@@ -95,6 +97,18 @@ class AccountPagesMarkupTest {
         mockMvc.perform(post("/cart/add").session(visitor).with(csrf()).param("dishId", koshari.getId().toString()));
         pages.put("checkout for a visitor", html(get("/checkout").session(visitor)));
         pages.put("checkout for a customer", html(get("/checkout").session(visitor).with(customer(sara))));
+
+        AccountOrderFixtures saved = new AccountOrderFixtures(orders);
+        CustomerOrder first = null;
+        for (int i = 0; i < 12; i++) {
+            CustomerOrder order = saved.owned(sara, AccountOrderFixtures.PLACED.plusSeconds(i * 60L));
+            first = first == null ? order : first;
+        }
+        CustomerAccount omar = new AccountFixtures(accounts, hasher).account("omar@example.com");
+        pages.put("my orders", html(get("/account/orders").with(customer(sara))));
+        pages.put("my orders, page 2", html(get("/account/orders?page=2").with(customer(sara))));
+        pages.put("my orders, none yet", html(get("/account/orders").with(customer(omar))));
+        pages.put("account order", html(get("/account/orders/" + first.getOrderNumber()).with(customer(sara))));
     }
 
     private String html(MockHttpServletRequestBuilder request) throws Exception {
@@ -164,6 +178,20 @@ class AccountPagesMarkupTest {
     }
 
     @Test
+    @DisplayName("My orders has a real table with column headings, and every order number is a link to its page")
+    void ordersTable() {
+        String list = pages.get("my orders");
+
+        assertThat(list).contains("<table class=\"order-history\" aria-labelledby=\"orders-title\">")
+                .contains("<th scope=\"col\">Order</th>", "<th scope=\"col\">Payment</th>")
+                .containsPattern("<td data-label=\"Order\">\\s*<a class=\"order-history__number\" href=\"/account/orders/FB-[0-9]{4,9}\">")
+                .contains("<nav class=\"order-history__pager\" aria-label=\"Pages\">");
+        assertThat(pages.get("my orders, none yet")).contains("class=\"empty-state\"").doesNotContain("<table");
+        assertThat(pages.get("account order")).contains("<h1 id=\"order-heading\">", "data-order-status",
+                "class=\"order-lines\"", "class=\"order-facts\"", "<meta name=\"robots\" content=\"noindex\">");
+    }
+
+    @Test
     @DisplayName("account.js sends the form in the background with the form's CSRF token, and never scrolls or changes the #anchor")
     void scriptStaysInPlace() throws IOException {
         String js = resource("static/js/account.js");
@@ -175,12 +203,15 @@ class AccountPagesMarkupTest {
     }
 
     @Test
-    @DisplayName("The stylesheet styles the account parts with tokens: header menu, account cards, saved line, checkout line")
+    @DisplayName("The stylesheet styles the account parts with tokens: header menu, account cards, saved line, checkout line, My orders")
     void stylesheetHasAccountParts() throws IOException {
         String css = resource("static/css/site.css");
 
         assertThat(css).contains(".account-menu", ".account-menu__toggle", ".account-nav__inline", ".auth-card",
-                ".auth-form", ".account-saved", ".checkout-login", "--fb-menu-w:", "@media (prefers-reduced-motion: reduce)");
+                ".auth-form", ".account-saved", ".checkout-login", "--fb-menu-w:", "@media (prefers-reduced-motion: reduce)",
+                ".order-history", ".order-history__row", ".order-history__pager", ".order-history__pill");
+        assertThat(css).containsPattern(
+                "(?s)@media \\(min-width: 768px\\) \\{\\s*\\.order-history \\{[^@]*\\.order-history thead \\{\\s*display: table-header-group;");
         assertThat(css).containsPattern(
                 "(?s)@media \\(min-width: 640px\\) \\{[^@]*\\.account-nav__inline \\{[^}]*display: flex;[^@]*"
                         + "\\.account-menu \\{\\s*display: none;");

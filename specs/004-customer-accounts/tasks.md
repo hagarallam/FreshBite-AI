@@ -186,7 +186,7 @@ past order (spec US4).
 - [X] T056 [US4] **Close Change 1 (F6)**:
   - visual check at 375 px and 1280 px for the header (visitor with the menu open, customer), sign up (+ errors), log in (+ wrong, + locked), checkout (log-in line; filled in for a customer), and My account (+ saved, + errors);
   - save the screenshot pairs named in quickstart.md §7 in docs/screenshots/;
-  - Lighthouse accessibility ≥ 90;
+  - Lighthouse accessibility ≥ 90 (run afterwards, 2026-12-19: see Notes);
   - `./mvnw verify` green, with the real summary line reported;
   - commit only the F6 code, tests and screenshots, together with specs/004-customer-accounts/ (message `feat(F6): customer sign-up, login, account details and filled-in checkout`)
 
@@ -244,7 +244,7 @@ malformed number (spec US6).
 - [X] T073 [US6] **Close Change 2 (F7)**:
   - visual check at 375/1280 px of My orders (two pages), My orders empty, and the account order page;
   - save the screenshots named in quickstart.md §7;
-  - Lighthouse ≥ 90;
+  - Lighthouse ≥ 90 (run afterwards, 2026-12-19: see Notes);
   - `./mvnw verify` green, with the real summary line reported;
   - commit (message `feat(F7): customer order history with ownership check`)
 
@@ -284,7 +284,7 @@ with the old and the temporary password; choose a new one (spec US7).
 - [X] T090 [US7] **Close Change 3**:
   - visual check at 375/1280 px of Choose a new password (with an error), the staff reset form with "No customer account has this email.", the reset question dialog, and the temporary password shown;
   - save the screenshots named in quickstart.md §7;
-  - Lighthouse ≥ 90;
+  - Lighthouse ≥ 90 (run afterwards, 2026-12-19: see Notes);
   - `./mvnw verify` green, with the real summary line reported;
   - commit (message `feat(F6): staff reset of customer passwords with forced new password`)
 
@@ -297,10 +297,10 @@ with the old and the temporary password; choose a new one (spec US7).
 **Purpose**: checks across all three changes. Run after Change 3, or add each part to the change
 it touches.
 
-- [ ] T091 [P] Write test/account/AccountLoggingTest.java with the "Logs" cases of the plan's test plan (sign-up, login right/wrong/locked, detail save, reset, new password and a customer order: the log holds the account id only)
-- [ ] T092 [P] Confirm test/menu/SampleDataTest.java still passes with no change to res/data.sql (no customers, no orders, at least one sold-out and one hidden dish; research R18)
-- [ ] T093 Go through every step of specs/004-customer-accounts/quickstart.md §3-§6 against a local run and note any difference in specs/004-customer-accounts/tasks.md Notes; fix the code, never the expected result. For SC-001, also time two things at 375 px: a first-time sign-up (target under 2 minutes), and the taps from a full cart to a filled-in checkout after logging in (target 1 tap, no typing). Write both results in Notes.
-- [ ] T094 Run `/speckit-analyze` for spec ↔ plan ↔ tasks consistency and resolve any finding before the final `./mvnw verify`; report its real summary line
+- [X] T091 [P] Write test/account/AccountLoggingTest.java with the "Logs" cases of the plan's test plan (sign-up, login right/wrong/locked, detail save, reset, new password and a customer order: the log holds the account id only)
+- [X] T092 [P] Confirm test/menu/SampleDataTest.java still passes with no change to res/data.sql (no customers, no orders, at least one sold-out and one hidden dish; research R18)
+- [X] T093 Go through every step of specs/004-customer-accounts/quickstart.md §3-§6 against a local run and note any difference in specs/004-customer-accounts/tasks.md Notes; fix the code, never the expected result. For SC-001, also time two things at 375 px: a first-time sign-up (target under 2 minutes), and the taps from a full cart to a filled-in checkout after logging in (target 1 tap, no typing). Write both results in Notes.
+- [X] T094 Run `/speckit-analyze` for spec ↔ plan ↔ tasks consistency and resolve any finding before the final `./mvnw verify`; report its real summary line
 
 ---
 
@@ -374,3 +374,43 @@ Each change is shippable alone and reported with its real `mvnw verify` line.
 - Commit at the end of each change (T056, T073, T090) only; never commit a red build.
 - If a task reveals a conflict between the spec, the plan, CLAUDE.md and `docs/REQUIREMENTS.md`,
   stop and ask (constitution Governance).
+- T091 (2026-12-19): `AccountLoggingTest` runs sign-up, login (right, wrong, locked), detail save, a
+  customer order, a staff reset and a new password over HTTP; the captured log holds
+  `Customer account <id>` lines and the order number only. 3 tests, all pass.
+- T092 (2026-12-19): `SampleDataTest` passes (3 tests) with `data.sql` unchanged.
+- T093 (2026-12-19): quickstart §3-§6 run against a local H2 run in headless Chrome at 375 px
+  (staff steps in a second browser): **37 of 37 checks match**; no code change needed.
+  - Difference in the guide, not in the app: §3.4 locks Sara for 15 minutes, and §4.1 then logs in
+    as Sara. The lock steps were run on a second account (`omar@example.com`), so §4 could go on;
+    a hint was added to quickstart §3.4. Expected results unchanged.
+  - SC-001, full cart to filled-in checkout after logging in: **1 tap** ("Go to checkout"), name and
+    mobile filled in, nothing to type. Target met.
+  - SC-001, first-time sign-up: the form needs 4 fields (address optional) and one button; the
+    automated run took 1.8 s from opening the page to being logged in. **Not timed with a person**,
+    so the "under 2 minutes" target is not measured here; it needs one hand-timed try.
+  - The app log of the run held no email, password, mobile, name or address.
+- T094 (2026-12-19), `/speckit-analyze` after implementation: 4 findings.
+  - **Lighthouse** (T056, T073, T090): not run when those changes were committed. **Run afterwards on
+    2026-12-19** (Lighthouse 12.8.2, local H2 run, phone and desktop settings). Pages: sign up, log in,
+    checkout (visitor and customer), My account, My orders, an account order, Choose a new password,
+    staff Customer passwords. Every page scored **accessibility 100**, **best practices 100** and
+    **performance 100** on both settings. SEO was 91, and 54 on the account order page and the staff
+    page. Two causes, neither from this feature:
+    - no page has a `<meta name="description">` (shared layout, all features);
+    - the account order page and staff pages are kept out of search engines on purpose (`noindex`, R16).
+    One audit with no weight in the score flags the header cart button (from F2): its `aria-label`
+    ("Cart: 1 item · 65.00 AED") does not contain its visible text. Not changed here. The staff
+    question and the one-time password views can't be opened by a plain GET, so they were not audited.
+  - **Markup tests** (T055, T072, T089): the new pages were not added to the page lists of
+    `AccessibilityMarkupTest`, `LookAndFeelMarkupTest`, `PageStatesTest` and `SelfHostedAssetsTest`.
+    The same rules are checked for every new page in `test/web/AccountPagesMarkupTest.java` (customer
+    pages) and `StaffPagesMarkupTest` (staff pages): viewport and `lang`, labels, no inline styles,
+    CSRF, local scripts, tokens.
+  - **`../x` on an order address** (plan test plan "Own order only", T067): Spring Security's
+    firewall refused it with 400, so it was not the identical 404 page. **Resolved (product owner,
+    2026-12-19: make it 404):** `config/RejectedOrderAddressConfig` answers a refused `/orders/…` or
+    `/account/orders/…` address with 404 and the same "Order not found." page; other refused addresses
+    keep 400. `AccountOrderPageTest` expects 404, and `RejectedOrderAddressTest` compares the pages
+    on a running server.
+  - **SC-001 sign-up time** not timed with a person (see T093).
+- Final `./mvnw verify` (2026-12-19, after the 404 change): `Tests run: 1037, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS.

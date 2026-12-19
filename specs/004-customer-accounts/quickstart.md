@@ -47,7 +47,8 @@ Open http://localhost:8080.
 3. Try `fresh2026` as a password on a new sign-up → "Use 10 to 64 characters with at least one
    letter and one number."; `sara@` as email → "Enter a valid email address."
 4. Log in with a wrong password 4 times → "Wrong email or password." each time; the 5th → "Too many
-   attempts. Try again in 15 minutes."; the right password now → the same lock message.
+   attempts. Try again in 15 minutes."; the right password now → the same lock message. (Do this step with a second account, e.g.
+   `omar@example.com`, so Sara is not locked for §4.)
 5. Open http://localhost:8080/admin/orders while logged in as Sara → the friendly 403 page.
 
 ## 4. Checkout and My account (User Stories 3 and 4)

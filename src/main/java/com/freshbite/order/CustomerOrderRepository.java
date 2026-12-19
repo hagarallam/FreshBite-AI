@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -23,6 +25,29 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from CustomerOrder o where o.id = :id")
     Optional<CustomerOrder> findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * The staff list (F5, research.md R6): every cash order, and every card order once it is paid,
+     * newest first; the same time puts the higher id (order number) first. A listed order never
+     * leaves the list, so a count tells whether new orders came in (research.md R5).
+     */
+    @Query(value = "select o from CustomerOrder o where o.paymentMethod = com.freshbite.order.PaymentMethod.CASH"
+            + " or o.paid = true order by o.createdAt desc, o.id desc",
+            countQuery = "select count(o) from CustomerOrder o where o.paymentMethod = com.freshbite.order.PaymentMethod.CASH"
+            + " or o.paid = true")
+    Page<CustomerOrder> findStaffList(Pageable pageable);
+
+    @Query("select count(o) from CustomerOrder o where o.paymentMethod = com.freshbite.order.PaymentMethod.CASH"
+            + " or o.paid = true")
+    long countStaffList();
+
+    /** An order by its number, as staff URLs name it (never the plain id). */
+    Optional<CustomerOrder> findByOrderNumber(String orderNumber);
+
+    /** Locks the order row before staff change it, so two tabs or a double click act once (research.md R7). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from CustomerOrder o where o.orderNumber = :orderNumber")
+    Optional<CustomerOrder> findByOrderNumberForUpdate(@Param("orderNumber") String orderNumber);
 
     List<CustomerOrder> findByStatusAndCreatedAtLessThanEqualOrderByCreatedAtAsc(OrderStatus status, Instant before);
 

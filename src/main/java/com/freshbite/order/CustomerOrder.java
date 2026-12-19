@@ -34,7 +34,11 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "customer_order",
-        indexes = @Index(name = "ix_order_status_created", columnList = "status, created_at"))
+        indexes = {
+            @Index(name = "ix_order_status_created", columnList = "status, created_at"),
+            // The staff list, newest first (F5, research.md R6).
+            @Index(name = "ix_order_created", columnList = "created_at, id")
+        })
 public class CustomerOrder {
 
     @Id

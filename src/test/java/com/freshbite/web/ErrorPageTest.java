@@ -88,7 +88,7 @@ class ErrorPageTest {
     @Test
     @DisplayName("An address that is not public is refused with the friendly 403 page, never 200")
     void unknownAddressIsDenied() throws Exception {
-        HttpResponse<String> response = get("/admin/secret");
+        HttpResponse<String> response = get("/secret");
 
         assertThat(response.statusCode()).isEqualTo(403);
         assertThat(response.body()).contains("Sorry, you can't do that");
@@ -98,7 +98,7 @@ class ErrorPageTest {
     @Test
     @DisplayName("Every error page has a friendly picture, a pill 'Back to the menu' button and a target for the skip link")
     void errorPagesAreStyled() throws Exception {
-        for (String path : new String[] {"/test-errors/404", "/test-errors/500", "/admin/secret"}) {
+        for (String path : new String[] {"/test-errors/404", "/test-errors/500", "/secret"}) {
             // A first visit without a session cookie gets ";jsessionid=..." on its links; that is not
             // what this test is about.
             String body = get(path).body().replaceAll(";jsessionid=[0-9A-Fa-f]+", "");

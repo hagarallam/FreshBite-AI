@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shared parts of the staff order pages (F5 US2, US3). -->
+
+<!-- One order in the list; a card below 768 px (data-label), a table row from 768 px. -->
+<table>
+<tr th:fragment="row(row, page)" class="staff-row" data-order-row th:attr="data-order-number=${row.orderNumber}">
+    <td data-label="Order"><a class="staff-nowrap" th:href="@{/admin/orders/{n}(n=${row.orderNumber})}" th:text="${row.orderNumber}">FB-0007</a></td>
+    <td data-label="Placed" th:text="${row.placedText}">18 Dec 2026, 13:30 Dubai time</td>
+    <td data-label="Customer" th:text="${row.customerName}">Mona</td>
+    <td data-label="Mobile"><a th:href="|tel:${row.mobile}|" th:text="${row.mobile}">+971501234567</a></td>
+    <td data-label="Total"><span class="staff-money" th:text="${row.totalText}">160.00 AED</span></td>
+    <td data-label="Payment">
+        <span class="staff-payment">
+            <span th:text="${row.paymentText}">Cash on delivery</span>
+            <span class="staff-paid" th:text="${row.paid} ? 'Paid' : 'Not paid'">Not paid</span>
+        </span>
+    </td>
+    <td data-label="Status">
+        <span class="status-pill staff-pill" th:classappend="|status-pill--${row.statusClass}|" data-status-pill
+              th:text="${row.status}">NEW</span>
+    </td>
+    <td data-label="Actions">
+        <div th:replace="~{admin/fragments :: actions(${row}, 'list', ${page})}"></div>
+    </td>
+</tr>
+</table>
+
+<!-- The next step and Cancel (FR-016 to FR-021); nothing for DELIVERED or CANCELLED. -->
+<div th:fragment="actions(row, from, page)" class="order-actions" data-order-actions>
+    <form th:if="${row.nextTarget != null}" class="order-actions__step"
+          th:action="@{/admin/orders/{n}/status(n=${row.orderNumber})}" method="post" data-status-form>
+        <input type="hidden" name="target" th:value="${row.nextTarget}">
+        <input type="hidden" name="from" th:value="${from}">
+        <input th:if="${page != null}" type="hidden" name="page" th:value="${page}">
+        <button class="btn" type="submit" th:text="${row.nextLabel}">Preparing</button>
+    </form>
+    <a th:if="${row.canCancel}" class="btn btn--link" data-cancel-link
+       th:href="${page != null} ? @{/admin/orders/{n}/cancel(n=${row.orderNumber},from=${from},page=${page})} : @{/admin/orders/{n}/cancel(n=${row.orderNumber},from=${from})}"
+       th:attr="data-cancel-question=${row.cancelQuestion()},data-cancel-action=@{/admin/orders/{n}/cancel(n=${row.orderNumber})}">Cancel</a>
+    <div class="order-actions__message" data-actions-message></div>
+</div>
+
+<!-- The cancel question with JavaScript on (research.md R11): "No" is focused first. -->
+<dialog th:fragment="cancelDialog" class="staff-dialog" aria-labelledby="cancel-title" data-cancel-dialog>
+    <h2 id="cancel-title" class="staff-dialog__title" data-cancel-title></h2>
+    <form class="staff-question__buttons" th:action="@{/admin/orders}" method="post" data-cancel-form>
+        <button class="btn btn--quiet" type="button" data-cancel-no>No</button>
+        <button class="btn" type="submit">Yes</button>
+    </form>
+</dialog>
+<!-- One dish card with its save form (F5 US4). The fields are text, so the server sees exactly
+     what was typed; errors go under their field (UI-10). -->
+<li th:fragment="dishCard(dish, edited)" class="dish-admin" data-dish-card th:attr="data-dish-id=${dish.id}">
+    <div class="dish-admin__head">
+        <h3 class="dish-admin__name" th:text="${dish.name}">Koshari</h3>
+        <span class="staff-badge" data-badge-hidden th:hidden="${dish.visible}">Hidden</span>
+        <span class="staff-badge staff-badge--sold-out" data-badge-sold-out th:hidden="${!dish.soldOut}">Sold out</span>
+    </div>
+    <form class="dish-form" th:action="@{/admin/dishes/{id}(id=${dish.id})}" method="post" novalidate data-dish-form>
+        <div class="field" th:classappend="${dish.priceError != null} ? 'field--invalid'">
+            <label class="field__label" th:for="|price-${dish.id}|">Price (AED)</label>
+            <input th:id="|price-${dish.id}|" name="price" type="text" inputmode="decimal" autocomplete="off"
+                   maxlength="20" th:value="${dish.price}"
+                   th:attr="aria-invalid=${dish.priceError != null ? 'true' : null},aria-describedby=${dish.priceError != null ? 'price-error-' + dish.id : null}"
+                   th:autofocus="${edited and dish.priceError != null}">
+            <p th:id="|price-error-${dish.id}|" class="field__error" role="alert" data-field-error="price"
+               th:hidden="${dish.priceError == null}" th:text="${dish.priceError}"></p>
+        </div>
+        <div class="field" th:classappend="${dish.stockError != null} ? 'field--invalid'">
+            <label class="field__label" th:for="|stock-${dish.id}|">Stock</label>
+            <input th:id="|stock-${dish.id}|" name="stock" type="text" inputmode="numeric" autocomplete="off"
+                   maxlength="20" th:value="${dish.stock}"
+                   th:attr="aria-invalid=${dish.stockError != null ? 'true' : null},aria-describedby=${dish.stockError != null ? 'stock-error-' + dish.id : null}"
+                   th:autofocus="${edited and dish.priceError == null and dish.stockError != null}">
+            <p th:id="|stock-error-${dish.id}|" class="field__error" role="alert" data-field-error="stock"
+               th:hidden="${dish.stockError == null}" th:text="${dish.stockError}"></p>
+        </div>
+        <div class="field">
+            <label class="field__label" th:for="|visible-${dish.id}|">On the menu</label>
+            <select th:id="|visible-${dish.id}|" name="visible">
+                <option value="VISIBLE" th:selected="${dish.visible}">Visible</option>
+                <option value="HIDDEN" th:selected="${!dish.visible}">Hidden</option>
+            </select>
+        </div>
+        <div class="dish-form__message" data-form-message></div>
+        <button class="btn" type="submit" data-busy-text="Saving…">Save</button>
+    </form>
+</li>
+</body>
+</html>

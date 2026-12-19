@@ -40,7 +40,10 @@ CREATE TABLE IF NOT EXISTS customer_order (
                                                  'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED')),
     CONSTRAINT ck_order_payment CHECK (payment_method IN ('CASH', 'CARD')),
     CONSTRAINT ck_order_total CHECK (total >= 0),
-    INDEX ix_order_status_created (status, created_at)
+    INDEX ix_order_status_created (status, created_at),
+    -- The staff order list, newest first (F5). For a database made before F5, run once:
+    -- CREATE INDEX ix_order_created ON customer_order (created_at, id);
+    INDEX ix_order_created (created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS order_line (

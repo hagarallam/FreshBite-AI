@@ -87,6 +87,11 @@
     /* Layout */
     --fb-content: 75rem;   /* 1200 px (UI-5) */
     --fb-header-h: 64px;
+
+    /* Staff pages (F5) */
+    --fb-table-row-h: 56px;                 /* one order row in the staff list */
+    --fb-backdrop: rgba(28, 25, 23, 0.45);  /* behind the cancel question */
+    --fb-staff-card: 26rem;                 /* the login card */
 }
 
 /* Display font for headings (UI-2): Fraunces, SIL Open Font License (static/fonts/OFL.txt), served
@@ -1562,6 +1567,426 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
     .checkout-summary {
         position: sticky;
         top: calc(var(--fb-header-h) + var(--fb-space-5));
+    }
+}
+
+/* ---------- 12b. Staff pages (F5): header, login, orders, cancel question, dishes ---------- */
+.staff-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--fb-space-2);
+}
+
+.site-header .staff-nav__link {
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    color: var(--fb-ink);
+    font-weight: 600;
+}
+
+.site-header .staff-nav__link:hover {
+    background: var(--fb-primary-soft);
+    color: var(--fb-ink);
+}
+
+.site-header .staff-nav__link[aria-current="page"] {
+    background: var(--fb-primary);
+    color: var(--fb-surface);
+}
+
+.staff-nav__logout {
+    margin: 0;
+}
+
+.staff-nav__logout .btn {
+    padding: var(--fb-space-2) var(--fb-space-4);
+}
+
+/* Login: one centred card (UI-3, UI-10). */
+.staff-login {
+    width: 100%;
+    max-width: var(--fb-staff-card);
+    margin: var(--fb-space-6) auto;
+}
+
+.staff-login__title {
+    font-size: var(--fb-text-xl);
+}
+
+.staff-login__form {
+    display: grid;
+    gap: var(--fb-space-4);
+}
+
+.staff-login__form .field input,
+.dish-form .field input,
+.dish-form .field select {
+    width: 100%;
+    min-height: var(--fb-input-h);
+}
+
+select {
+    max-width: 100%;
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border: 1px solid var(--fb-border-strong);
+    border-radius: var(--fb-radius-sm);
+    background: var(--fb-surface);
+    color: var(--fb-ink);
+    font: inherit;
+}
+
+/* Order list: cards on phones, a table from 768 px (USE-1). */
+.staff-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--fb-space-2);
+}
+
+.staff-head__page {
+    margin: 0;
+    color: var(--fb-muted);
+}
+
+/* Fixed under the sticky header, so showing it never pushes the list (FR-012b, UI-9). */
+.staff-notice {
+    position: fixed;
+    top: calc(var(--fb-header-h) + var(--fb-space-2));
+    left: var(--fb-space-4);
+    right: var(--fb-space-4);
+    z-index: 25;
+    max-width: var(--fb-staff-card);
+    margin: 0 auto;
+    padding: var(--fb-space-3) var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-accent-soft);
+    color: var(--fb-ink);
+    font-weight: 600;
+    text-align: center;
+    box-shadow: var(--fb-shadow-lg);
+    animation: fb-notice-in var(--fb-fade-out) var(--fb-ease);
+}
+
+.staff-notice[hidden] {
+    display: none;
+}
+
+@keyframes fb-notice-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.staff-notice a {
+    color: var(--fb-primary-dark);
+}
+
+.staff-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.staff-table thead {
+    display: none;
+}
+
+.staff-table tbody,
+.staff-table tr,
+.staff-table td {
+    display: block;
+}
+
+.staff-table tr {
+    margin-bottom: var(--fb-space-3);
+    padding: var(--fb-space-3) var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+    transition: opacity var(--fb-fast) var(--fb-ease);
+}
+
+.staff-table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fb-space-2);
+    padding: var(--fb-space-1) 0;
+}
+
+.staff-table td::before {
+    content: attr(data-label);
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+}
+
+.staff-table a {
+    min-height: var(--fb-tap);
+    display: inline-flex;
+    align-items: center;
+}
+
+.staff-table tr[aria-busy="true"],
+.order-actions[aria-busy="true"] {
+    opacity: var(--fb-busy-opacity);
+}
+
+.staff-nowrap,
+.staff-money,
+.staff-pill {
+    white-space: nowrap;
+}
+
+.staff-payment {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--fb-space-1) var(--fb-space-2);
+}
+
+.staff-money {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.staff-paid {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+}
+
+.staff-pill {
+    min-height: auto;
+    padding: var(--fb-space-1) var(--fb-space-3);
+    font-size: var(--fb-text-xs);
+}
+
+.order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fb-space-2);
+    margin: 0;
+}
+
+.order-actions form {
+    margin: 0;
+}
+
+.order-actions__message {
+    flex-basis: 100%;
+    margin: 0;
+}
+
+.staff-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--fb-space-3);
+    margin-top: var(--fb-space-5);
+}
+
+/* Order details */
+.staff-order {
+    display: grid;
+    gap: var(--fb-space-5);
+}
+
+.staff-facts {
+    display: grid;
+    gap: var(--fb-space-2);
+    margin: 0;
+}
+
+.staff-facts div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--fb-space-2);
+}
+
+.staff-facts dt {
+    color: var(--fb-muted);
+}
+
+.staff-facts dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.staff-address {
+    white-space: pre-line;
+}
+
+/* The cancel question: a card on a dimmed page (research.md R11). */
+.staff-dialog {
+    width: calc(100% - 2 * var(--fb-space-4));
+    max-width: var(--fb-staff-card);
+    padding: var(--fb-space-5);
+    border: 0;
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    color: var(--fb-ink);
+    box-shadow: var(--fb-shadow-lg);
+}
+
+.staff-dialog::backdrop {
+    background: var(--fb-backdrop);
+}
+
+.staff-dialog__title {
+    margin: 0 0 var(--fb-space-4);
+    font-size: var(--fb-text-lg);
+}
+
+.staff-question {
+    width: 100%;
+    max-width: var(--fb-staff-card);
+    margin: var(--fb-space-6) auto;
+}
+
+.staff-question__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--fb-space-3);
+}
+
+/* Dishes: one card per dish, its form under the name (UI-3, UI-10). */
+.staff-category {
+    margin-top: var(--fb-space-6);
+}
+
+.dish-admin-grid {
+    display: grid;
+    gap: var(--fb-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dish-admin {
+    display: grid;
+    gap: var(--fb-space-3);
+    padding: var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+.dish-admin__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fb-space-2);
+}
+
+.dish-admin__name {
+    margin: 0;
+    font-size: var(--fb-text-lg);
+}
+
+.staff-badge {
+    padding: var(--fb-space-1) var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-sand);
+    color: var(--fb-ink);
+    font-size: var(--fb-text-xs);
+    font-weight: 700;
+}
+
+.staff-badge--sold-out {
+    background: var(--fb-danger-soft);
+    color: var(--fb-danger);
+}
+
+.dish-form {
+    display: grid;
+    gap: var(--fb-space-3);
+}
+
+.dish-form .field select[aria-invalid="true"] {
+    border-color: var(--fb-danger);
+}
+
+.dish-form .field__error[hidden],
+.dish-admin [hidden] {
+    display: none;
+}
+
+.dish-form .btn.is-saved {
+    background: var(--fb-success);
+}
+
+@media (min-width: 768px) {
+    .staff-table thead {
+        display: table-header-group;
+    }
+
+    .staff-table tbody {
+        display: table-row-group;
+    }
+
+    .staff-table tr {
+        display: table-row;
+        height: var(--fb-table-row-h);
+        box-shadow: none;
+        border-bottom: 1px solid var(--fb-sand);
+    }
+
+    .staff-table th,
+    .staff-table td {
+        display: table-cell;
+        padding: var(--fb-space-2) var(--fb-space-3);
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .staff-table th {
+        color: var(--fb-muted);
+        font-size: var(--fb-text-sm);
+        font-weight: 600;
+    }
+
+    .staff-table td::before {
+        content: none;
+    }
+
+    .staff-table {
+        border-radius: var(--fb-radius);
+        background: var(--fb-surface);
+        box-shadow: var(--fb-shadow-sm);
+    }
+
+    .dish-admin-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dish-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: end;
+    }
+
+    .dish-form .btn,
+    .dish-form .dish-form__message {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+
+    .staff-order {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+@media (min-width: 1024px) {
+    .dish-admin-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 

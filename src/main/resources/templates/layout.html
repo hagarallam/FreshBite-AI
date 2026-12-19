@@ -12,17 +12,31 @@
     <link rel="stylesheet" th:href="@{/css/site.css}">
     <!-- Marks the page as "JavaScript on" before it is drawn, so the no-JavaScript controls never flash. -->
     <script>document.documentElement.classList.add('js');</script>
-    <script th:src="@{/js/cart.js}" defer></script>
+    <script th:unless="${staffPage}" th:src="@{/js/cart.js}" defer></script>
     <script th:if="${pageScript != null}" th:src="@{${pageScript}}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
     <div class="site-header__inner">
-        <a class="brand" th:href="@{/}">
+        <a class="brand" th:unless="${staffPage}" th:href="@{/}">
             <img class="brand__mark" th:src="@{/images/logo-mark.svg}" alt="" width="36" height="36">
             <span class="brand__name">FreshBite</span>
         </a>
+        <!-- Staff pages (F5): their own brand, Orders / Dishes / Log out, and never a cart. -->
+        <a class="brand" th:if="${staffPage}" th:href="@{/admin/orders}">
+            <img class="brand__mark" th:src="@{/images/logo-mark.svg}" alt="" width="36" height="36">
+            <span class="brand__name">FreshBite staff</span>
+        </a>
+        <nav class="staff-nav" th:if="${staffPage == true and staffLoggedIn == true}" aria-label="Staff">
+            <a class="staff-nav__link" th:href="@{/admin/orders}"
+               th:attr="aria-current=${staffSection == 'orders' ? 'page' : null}">Orders</a>
+            <a class="staff-nav__link" th:href="@{/admin/dishes}"
+               th:attr="aria-current=${staffSection == 'dishes' ? 'page' : null}">Dishes</a>
+            <form class="staff-nav__logout" th:action="@{/admin/logout}" method="post">
+                <button class="btn btn--quiet" type="submit">Log out</button>
+            </form>
+        </nav>
         <a class="cart-button" th:if="${cartSummary != null}" th:href="@{/cart}" data-cart-button
            th:attr="aria-label=${cartSummary.label()}">
             <svg class="cart-button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Cancel order - FreshBite staff</title>
+</head>
+<body>
+<!-- The cancel question for staff without JavaScript (F5 Clarifications, research.md R11). -->
+<main id="main" class="page page--staff">
+    <section class="summary-card staff-question" aria-labelledby="cancel-title">
+        <h1 id="cancel-title" class="staff-dialog__title" th:text="${row.cancelQuestion()}">Cancel order FB-0007?</h1>
+        <div class="staff-question__buttons">
+            <form th:action="@{/admin/orders/{n}/cancel(n=${row.orderNumber})}" method="post">
+                <input type="hidden" name="from" th:value="${from}">
+                <input th:if="${page != null}" type="hidden" name="page" th:value="${page}">
+                <button class="btn" type="submit">Yes</button>
+            </form>
+            <a class="btn btn--quiet" th:href="@{${backUrl}}">No</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,165 @@
+package com.freshbite.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.freshbite.menu.Category;
+import com.freshbite.menu.MenuItem;
+import com.freshbite.menu.MenuItemRepository;
+import com.freshbite.order.CustomerOrder;
+import com.freshbite.order.CustomerOrderRepository;
+import com.freshbite.order.OrderService;
+import com.freshbite.order.OrderStatus;
+import com.freshbite.order.PaymentMethod;
+
+/**
+ * The markup rules of the customer pages (USE-1, USE-3, UI-1 to UI-12), checked on every staff page
+ * and on admin.js (F5 T073).
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@DisplayName("Staff pages follow the same look, phone and keyboard rules as the customer pages (F5)")
+class StaffPagesMarkupTest {
+
+    private static final Pattern CONTROL = Pattern.compile("<(input|select|textarea)\\b[^>]*>");
+    private static final Pattern ID = Pattern.compile("\\bid=\"([^\"]+)\"");
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private MenuItemRepository dishes;
+
+    @Autowired
+    private CustomerOrderRepository orders;
+
+    private final Map<String, String> pages = new LinkedHashMap<>();
+
+    @BeforeEach
+    void loadPages() throws Exception {
+        orders.deleteAll();
+        dishes.deleteAll();
+        MenuItem koshari = dishes.save(new MenuItem("Koshari", "Fake description", Category.MAINS,
+                new BigDecimal("65.00"), 5, true));
+        dishes.save(new MenuItem("Fatta", "Fake description", Category.MAINS, new BigDecimal("70.00"), 0, false));
+        CustomerOrder order = new CustomerOrder(OrderService.newPublicId(), "Fake Customer", "+971501234567",
+                "Fake address, Dubai", PaymentMethod.CASH, OrderStatus.NEW, Instant.parse("2026-12-18T09:30:00Z"));
+        order.addLine(koshari.getId(), "Koshari", new BigDecimal("65.00"), 2);
+        order = orders.saveAndFlush(order);
+        order.assignOrderNumber();
+        String n = orders.saveAndFlush(order).getOrderNumber();
+
+        pages.put("login", html(get("/admin/login"), false));
+        pages.put("orders", html(get("/admin/orders"), true));
+        pages.put("order", html(get("/admin/orders/" + n), true));
+        pages.put("cancel", html(get("/admin/orders/" + n + "/cancel?from=list&page=1"), true));
+        pages.put("dishes", html(get("/admin/dishes"), true));
+        pages.put("dishes with errors", html(post("/admin/dishes/" + koshari.getId()).with(csrf())
+                .param("price", "0").param("stock", "x").param("visible", "VISIBLE"), true));
+    }
+
+    private String html(MockHttpServletRequestBuilder request, boolean staff) throws Exception {
+        if (staff) {
+            request.with(user("admin").roles("ADMIN"));
+        }
+        return mockMvc.perform(request).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("Every staff page fits the phone width, is in English and is hidden from search engines")
+    void viewportLanguageNoIndex() {
+        pages.forEach((name, html) -> assertThat(html).as(name)
+                .contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+                .contains("<html lang=\"en\">")
+                .contains("<meta name=\"robots\" content=\"noindex\">")
+                .contains("<main id=\"main\""));
+    }
+
+    @Test
+    @DisplayName("Every visible input and select on a staff page has a label")
+    void everyControlHasALabel() {
+        pages.forEach((name, html) -> {
+            Matcher control = CONTROL.matcher(html);
+            while (control.find()) {
+                if (control.group().contains("type=\"hidden\"")) {
+                    continue;
+                }
+                Matcher id = ID.matcher(control.group());
+                assertThat(id.find()).as("%s: control has an id: %s", name, control.group()).isTrue();
+                assertThat(html).as("%s: label for %s", name, id.group(1))
+                        .containsPattern("<label[^>]*for=\"" + Pattern.quote(id.group(1)) + "\"");
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("Staff pages use only native controls, no inline styles, no onclick and no tab order changes")
+    void keyboardAndNoInlineStyles() {
+        pages.forEach((name, html) -> assertThat(html).as(name)
+                .doesNotContainPattern("tabindex=\"[1-9]")
+                .doesNotContain("onclick=")
+                .doesNotContain("role=\"button\"")
+                .doesNotContain("style=\"")
+                .doesNotContainPattern("<a(?![^>]*href=)[^>]*>"));
+    }
+
+    @Test
+    @DisplayName("Staff pages load admin.js from this site, never the cart script")
+    void ownScript() {
+        pages.forEach((name, html) -> assertThat(html).as(name)
+                .contains("<script src=\"/js/admin.js\" defer></script>")
+                .doesNotContain("/js/cart.js"));
+    }
+
+    @Test
+    @DisplayName("admin.js sends forms in the background with the form's CSRF token, and never scrolls or changes the #anchor")
+    void scriptStaysInPlace() throws IOException {
+        String js = resource("static/js/admin.js");
+
+        assertThat(js).contains("new FormData(form)", "'X-Requested-With': 'fetch'", "event.preventDefault()",
+                        "credentials: 'same-origin'", "preventScroll: true")
+                .doesNotContain("scrollTo").doesNotContain("scrollIntoView").doesNotContain("location.hash")
+                .doesNotContain("innerHTML");
+    }
+
+    @Test
+    @DisplayName("The stylesheet styles the staff parts with tokens: nav, table rows, cards below 768 px, dialog, dish cards")
+    void stylesheetHasStaffParts() throws IOException {
+        String css = resource("static/css/site.css");
+
+        assertThat(css).contains("--fb-table-row-h: 56px;", ".staff-nav", ".staff-table", ".staff-notice",
+                ".staff-dialog::backdrop", ".dish-admin", "@media (min-width: 768px)", "content: attr(data-label)",
+                "@media (prefers-reduced-motion: reduce)");
+    }
+
+    private static String resource(String path) throws IOException {
+        try (InputStream in = new ClassPathResource(path).getInputStream()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+}

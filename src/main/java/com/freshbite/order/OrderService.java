@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -170,15 +171,43 @@ public class OrderService {
         if (order.getStatus() != OrderStatus.AWAITING_PAYMENT) {
             throw new IllegalStateException("Only an order waiting for payment can be cancelled here");
         }
+        Map<Long, Integer> returned = returnStock(order);
+        order.moveTo(OrderStatus.CANCELLED);
+        log.info("Order {} cancelled, stock returned", order.getOrderNumber());
+        return returned;
+    }
+
+    /**
+     * Staff cancel an undelivered order (F5, R-4): its stock goes back and it becomes CANCELLED. Runs
+     * in the caller's transaction, which has already locked the order row (research.md R7).
+     *
+     * @throws IllegalStateException if the order cannot be cancelled by staff
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Map<Long, Integer> cancelByStaff(CustomerOrder lockedOrder) {
+        if (!lockedOrder.getStatus().staffCanCancel()) {
+            throw new IllegalStateException("Staff cannot cancel an order in status " + lockedOrder.getStatus());
+        }
+        Map<Long, Integer> returned = returnStock(lockedOrder);
+        lockedOrder.moveTo(OrderStatus.CANCELLED);
+        return returned;
+    }
+
+    /**
+     * Adds an order's quantities back to its dishes, capped at 10,000 (R-4). The dish rows are
+     * locked in id order, the same order {@code placeOrder} uses, so the two never wait on each
+     * other in a circle. Hidden dishes get their stock back and stay hidden.
+     */
+    Map<Long, Integer> returnStock(CustomerOrder order) {
         Map<Long, Integer> returned = new LinkedHashMap<>();
         for (OrderLine line : order.getLines()) {
             returned.merge(line.getMenuItemId(), line.getQuantity(), Integer::sum);
         }
-        for (MenuItem dish : dishes.findAllByIdInForUpdate(returned.keySet())) {
-            dish.setStock(Math.min(MAX_STOCK, dish.getStock() + returned.get(dish.getId())));
+        if (!returned.isEmpty()) {
+            for (MenuItem dish : dishes.findAllByIdInForUpdate(returned.keySet())) {
+                dish.setStock(Math.min(MAX_STOCK, dish.getStock() + returned.get(dish.getId())));
+            }
         }
-        order.moveTo(OrderStatus.CANCELLED);
-        log.info("Order {} cancelled, stock returned", order.getOrderNumber());
         return returned;
     }
 

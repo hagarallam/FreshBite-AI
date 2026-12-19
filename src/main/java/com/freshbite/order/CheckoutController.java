@@ -16,6 +16,8 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.servlet.view.RedirectView;
 
+import com.freshbite.account.AccountService;
+import com.freshbite.account.CustomerPrincipal;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartController;
 import com.freshbite.cart.CartService;
@@ -55,9 +57,11 @@ public class CheckoutController {
     private final CartService cartService;
     private final PaymentService paymentService;
     private final PaymentGateway gateway;
+    private final AccountService accountService;
 
     public CheckoutController(OrderService orderService, CartService cartService, PaymentService paymentService,
-            PaymentGateway gateway) {
+            PaymentGateway gateway, AccountService accountService) {
+        this.accountService = accountService;
         this.orderService = orderService;
         this.cartService = cartService;
         this.paymentService = paymentService;
@@ -87,10 +91,17 @@ public class CheckoutController {
                 model.addAttribute("paymentMessage", UserMessages.PAYMENT_FAILED);
             }
         }
-        // "Cash on delivery" is chosen until the visitor picks another method.
-        CheckoutForm form = prefill == null
-                ? new CheckoutForm(null, null, null, PaymentMethod.CASH.name())
-                : new CheckoutForm(prefill.name(), prefill.mobile(), prefill.address(), PaymentMethod.CASH.name());
+        // "Cash on delivery" is chosen until the visitor picks another method. A failed payment's own
+        // details win; otherwise a logged-in customer's details are filled in (F6, research.md R9).
+        CheckoutForm form;
+        if (prefill != null) {
+            form = new CheckoutForm(prefill.name(), prefill.mobile(), prefill.address(), PaymentMethod.CASH.name());
+        } else {
+            form = accountService.view(CustomerPrincipal.currentId())
+                    .map(account -> new CheckoutForm(account.name(), account.mobile(), account.defaultAddress(),
+                            PaymentMethod.CASH.name()))
+                    .orElseGet(() -> new CheckoutForm(null, null, null, PaymentMethod.CASH.name()));
+        }
         return page(CartController.existingCart(request), form, CheckoutErrors.none(), session, model);
     }
 
@@ -120,7 +131,7 @@ public class CheckoutController {
         }
         PlaceOrderResult result;
         try {
-            result = orderService.placeOrder(cart, form, baseUrl());
+            result = orderService.placeOrder(cart, form, baseUrl(), CustomerPrincipal.currentId());
         } catch (RuntimeException e) {
             tokens.release(token);
             throw e;
@@ -162,7 +173,7 @@ public class CheckoutController {
         Cart cart = CartController.cartOf(session);
         PlaceOrderResult result;
         try {
-            result = orderService.placeOrder(cart, form, baseUrl());
+            result = orderService.placeOrder(cart, form, baseUrl(), CustomerPrincipal.currentId());
         } catch (RuntimeException e) {
             tokens.release(token);
             throw e;
@@ -209,6 +220,8 @@ public class CheckoutController {
         model.addAttribute("errors", errors);
         model.addAttribute("pageScript", PAGE_SCRIPT);
         model.addAttribute("cardHint", gateway.practice() ? CARD_HINT_PRACTICE : CARD_HINT_STRIPE);
+        // Visitors see "Have an account? Log in" above the form (F3, F6).
+        model.addAttribute("showLoginLine", CustomerPrincipal.currentId() == null);
         return "checkout";
     }
 

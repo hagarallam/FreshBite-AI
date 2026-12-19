@@ -51,6 +51,10 @@
                    th:text="${errors.formMessage()}">Your cart is empty.</p>
             </div>
 
+            <!-- Visitors only (F3, F6): log in to get the details filled in; comes back here. -->
+            <p th:if="${showLoginLine}" class="checkout-login">Have an account?
+                <a th:href="@{/login(from='/checkout')}">Log in</a></p>
+
             <h2 class="checkout-form__title">Your details</h2>
 
             <div class="field" th:classappend="${errors.has('name')} ? 'field--invalid'" data-field="name">

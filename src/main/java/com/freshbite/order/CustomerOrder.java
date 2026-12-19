@@ -37,7 +37,9 @@ import jakarta.persistence.Table;
         indexes = {
             @Index(name = "ix_order_status_created", columnList = "status, created_at"),
             // The staff list, newest first (F5, research.md R6).
-            @Index(name = "ix_order_created", columnList = "created_at, id")
+            @Index(name = "ix_order_created", columnList = "created_at, id"),
+            // "My orders", newest first (F7, specs/004-customer-accounts/data-model.md).
+            @Index(name = "ix_order_customer", columnList = "customer_id, created_at, id")
         })
 public class CustomerOrder {
 
@@ -53,7 +55,7 @@ public class CustomerOrder {
     @Column(name = "order_number", unique = true, length = 12)
     private String orderNumber;
 
-    /** Always null for now: guest orders. F6 links orders to customer accounts. */
+    /** The account the order was placed from (F6, F7), or null for a guest order. Set once, when placed. */
     @Column(name = "customer_id")
     private Long customerId;
 
@@ -159,6 +161,14 @@ public class CustomerOrder {
 
     public Long getCustomerId() {
         return customerId;
+    }
+
+    /** Links the order to the logged-in account that places it (F6 FR-023); only before it is saved. */
+    public void linkToCustomer(Long customerId) {
+        if (this.id != null) {
+            throw new IllegalStateException("An order's account is set only when it is placed");
+        }
+        this.customerId = customerId;
     }
 
     public String getCustomerName() {

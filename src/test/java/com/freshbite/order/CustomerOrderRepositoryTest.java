@@ -122,6 +122,26 @@ class CustomerOrderRepositoryTest {
                 "total", "created_at");
     }
 
+    @Test
+    @DisplayName("An order placed while logged in keeps its customer account number (customer_id)")
+    void customerIdStored() {
+        CustomerOrder order = order(UUID.randomUUID().toString());
+        order.linkToCustomer(42L);
+        CustomerOrder saved = repository.saveAndFlush(order);
+        entityManager.clear();
+
+        assertThat(repository.findById(saved.getId()).orElseThrow().getCustomerId()).isEqualTo(42L);
+    }
+
+    @Test
+    @DisplayName("A guest order has no customer account number")
+    void guestOrderHasNoCustomer() {
+        CustomerOrder saved = repository.saveAndFlush(order(UUID.randomUUID().toString()));
+        entityManager.clear();
+
+        assertThat(repository.findById(saved.getId()).orElseThrow().getCustomerId()).isNull();
+    }
+
     private static CustomerOrder order(String publicId) {
         CustomerOrder order = new CustomerOrder(publicId, "Mona Ahmed", "+971501234567", "12 Al Wasl Rd, Dubai",
                 PaymentMethod.CASH, OrderStatus.NEW, PLACED);

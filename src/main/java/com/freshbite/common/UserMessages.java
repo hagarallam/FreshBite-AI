@@ -3,10 +3,10 @@ package com.freshbite.common;
 import java.util.Locale;
 
 /**
- * User-facing messages, word for word from docs/REQUIREMENTS.md (F1 to F5; "Order not found."
+ * User-facing messages, word for word from docs/REQUIREMENTS.md (F1 to F7; "Order not found."
  * is the F7/SEC-4 wording). See the "Exact messages used by this feature" lists in
  * specs/001-menu-and-cart/data-model.md, specs/002-checkout-and-payment/data-model.md and
- * specs/003-staff-admin/data-model.md.
+ * specs/003-staff-admin/data-model.md and specs/004-customer-accounts/data-model.md.
  */
 public final class UserMessages {
 
@@ -40,6 +40,23 @@ public final class UserMessages {
     public static final String NEW_ORDERS_NOTICE = "New orders: reload to see them";
     public static final String NO_ORDERS_YET = "No orders yet.";
 
+    // Customer accounts (F6) and order history (F7)
+    public static final String EMAIL_INVALID = "Enter a valid email address.";
+    public static final String EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
+    public static final String PASSWORD_WEAK = "Use 10 to 64 characters with at least one letter and one number.";
+    public static final String CUSTOMER_LOGIN_WRONG = "Wrong email or password.";
+    public static final String CUSTOMER_LOGIN_LOCKED = "Too many attempts. Try again in 15 minutes.";
+    public static final String DETAILS_SAVED = "Your details are saved.";
+    public static final String PASSWORD_SAME_AS_TEMPORARY = "Choose a password different from the temporary one.";
+    public static final String NO_CUSTOMER_ACCOUNT = "No customer account has this email.";
+    public static final String RESET_QUESTION = "Reset the password for %s?";
+    public static final String TEMPORARY_PASSWORD =
+            "Temporary password for %s: %s. Read it to the customer now. It is shown only once and works for 24 hours.";
+    public static final String NO_ACCOUNT_ORDERS = "You have no orders yet.";
+    public static final String PAYMENT_FAILED_LABEL = "Payment failed";
+    public static final String HAVE_AN_ACCOUNT = "Have an account? Log in";
+    public static final String CHOOSE_NEW_PASSWORD = "Choose a new password";
+
     private UserMessages() {
     }
 
@@ -61,6 +78,16 @@ public final class UserMessages {
     /** "Cancel order FB-0007?" (F5: asked before staff cancel an order) */
     public static String cancelQuestion(String orderNumber) {
         return String.format(Locale.ROOT, CANCEL_QUESTION, orderNumber);
+    }
+
+    /** "Reset the password for sara@example.com?" (F6: asked before staff reset a password) */
+    public static String resetQuestion(String email) {
+        return String.format(Locale.ROOT, RESET_QUESTION, email);
+    }
+
+    /** The one-time text with a customer's temporary password (F6), shown to staff only. */
+    public static String temporaryPassword(String email, String password) {
+        return String.format(Locale.ROOT, TEMPORARY_PASSWORD, email, password);
     }
 
     /** "Om Ali is no longer available." (F3: hidden or sold out when the order is placed) */

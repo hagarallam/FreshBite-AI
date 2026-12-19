@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>My account - FreshBite</title>
+</head>
+<body>
+<!-- F6 US4: the email is shown as text and never changes; name, mobile and default address can be saved. -->
+<main id="main" class="page page--auth">
+    <section class="summary-card auth-card" aria-labelledby="account-title">
+        <h1 id="account-title" class="auth-card__title">My account</h1>
+
+        <dl class="account-email">
+            <dt>Email</dt>
+            <dd th:text="${account.email()}">sara@example.com</dd>
+        </dl>
+
+        <form class="auth-form" th:action="@{/account}" th:object="${accountForm}" method="post" novalidate
+              data-account-form>
+            <!-- The saved message appears here; its space is always kept, so nothing below moves (UI-9). -->
+            <p class="account-saved" role="status" aria-live="polite" data-account-status
+               th:text="${savedMessage}"></p>
+
+            <div class="field" th:classappend="${errors.has('name')} ? 'field--invalid'" data-field="name">
+                <label class="field__label" for="name">Name</label>
+                <input id="name" name="name" type="text" autocomplete="name" maxlength="80" required
+                       th:value="*{name}"
+                       th:attr="aria-invalid=${errors.has('name') ? 'true' : null},aria-describedby=${errors.has('name') ? 'name-error' : null}"
+                       th:autofocus="${errors.firstField() == 'name'}">
+                <p th:if="${errors.has('name')}" id="name-error" class="field__error" role="alert"
+                   th:text="${errors.field('name')}">Enter your name (2 to 80 characters).</p>
+            </div>
+
+            <div class="field" th:classappend="${errors.has('mobile')} ? 'field--invalid'" data-field="mobile">
+                <label class="field__label" for="mobile">UAE mobile</label>
+                <p id="mobile-hint" class="field__hint">e.g. 0501234567</p>
+                <input id="mobile" name="mobile" type="tel" autocomplete="tel" inputmode="tel" required
+                       th:value="*{mobile}"
+                       th:attr="aria-invalid=${errors.has('mobile') ? 'true' : null},aria-describedby=${errors.has('mobile') ? 'mobile-hint mobile-error' : 'mobile-hint'}"
+                       th:autofocus="${errors.firstField() == 'mobile'}">
+                <p th:if="${errors.has('mobile')}" id="mobile-error" class="field__error" role="alert"
+                   th:text="${errors.field('mobile')}">Enter a UAE mobile number, e.g. 0501234567 or +971501234567.</p>
+            </div>
+
+            <div class="field" th:classappend="${errors.has('defaultAddress')} ? 'field--invalid'" data-field="defaultAddress">
+                <label class="field__label" for="defaultAddress">Default delivery address (optional)</label>
+                <textarea id="defaultAddress" name="defaultAddress" rows="3" autocomplete="street-address" maxlength="300"
+                          th:text="*{defaultAddress}"
+                          th:attr="aria-invalid=${errors.has('defaultAddress') ? 'true' : null},aria-describedby=${errors.has('defaultAddress') ? 'defaultAddress-error' : null}"
+                          th:autofocus="${errors.firstField() == 'defaultAddress'}"></textarea>
+                <p th:if="${errors.has('defaultAddress')}" id="defaultAddress-error" class="field__error" role="alert"
+                   th:text="${errors.field('defaultAddress')}">Enter your delivery address (5 to 300 characters).</p>
+            </div>
+
+            <button class="btn btn--primary btn--block" type="submit" data-save-details>Save details</button>
+        </form>
+
+        <p class="auth-card__switch"><a th:href="@{/account/orders}">My orders</a></p>
+    </section>
+</main>
+</body>
+</html>

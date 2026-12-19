@@ -37,6 +37,43 @@
                 <button class="btn btn--quiet" type="submit">Log out</button>
             </form>
         </nav>
+        <!-- Customer account links (F6, research.md R14): inline from 640 px; below that inside the
+             "Account" disclosure, which needs no JavaScript. Never on staff pages. -->
+        <!-- Pages shown by an exception handler (e.g. "Order not found.") get no advice values:
+             ask the advice bean directly and fall back to the menu as the "from" page. -->
+        <div class="account-nav" th:unless="${staffPage}"
+             th:with="customerLoggedIn=${customerLoggedIn != null ? customerLoggedIn : @accountHeaderAdvice.customerLoggedIn()},
+                      accountFrom=${accountFrom ?: '/'}">
+            <nav class="account-nav__inline" aria-label="Account">
+                <th:block th:unless="${customerLoggedIn}">
+                    <a class="account-nav__link" th:href="@{/login(from=${accountFrom})}">Log in</a>
+                    <a class="account-nav__link account-nav__link--strong" th:href="@{/signup(from=${accountFrom})}">Sign up</a>
+                </th:block>
+                <th:block th:if="${customerLoggedIn}">
+                    <a class="account-nav__link" th:href="@{/account/orders}">My orders</a>
+                    <a class="account-nav__link" th:href="@{/account}">My account</a>
+                    <form class="account-nav__logout" th:action="@{/logout}" method="post">
+                        <button class="btn btn--quiet" type="submit">Log out</button>
+                    </form>
+                </th:block>
+            </nav>
+            <details class="account-menu">
+                <summary class="account-menu__toggle">Account</summary>
+                <nav class="account-menu__panel" aria-label="Account menu">
+                    <th:block th:unless="${customerLoggedIn}">
+                        <a class="account-menu__link" th:href="@{/login(from=${accountFrom})}">Log in</a>
+                        <a class="account-menu__link" th:href="@{/signup(from=${accountFrom})}">Sign up</a>
+                    </th:block>
+                    <th:block th:if="${customerLoggedIn}">
+                        <a class="account-menu__link" th:href="@{/account/orders}">My orders</a>
+                        <a class="account-menu__link" th:href="@{/account}">My account</a>
+                        <form class="account-menu__logout" th:action="@{/logout}" method="post">
+                            <button class="account-menu__link" type="submit">Log out</button>
+                        </form>
+                    </th:block>
+                </nav>
+            </details>
+        </div>
         <a class="cart-button" th:if="${cartSummary != null}" th:href="@{/cart}" data-cart-button
            th:attr="aria-label=${cartSummary.label()}">
             <svg class="cart-button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

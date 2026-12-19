@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Log in - FreshBite</title>
+</head>
+<body>
+<!-- F6 US2: a wrong password and an unknown email get the same message; 5 wrong ones lock for 15 minutes. -->
+<main id="main" class="page page--auth">
+    <section class="summary-card auth-card" aria-labelledby="login-title">
+        <h1 id="login-title" class="auth-card__title">Log in</h1>
+
+        <form class="auth-form" th:action="@{/login}" method="post" novalidate>
+            <p th:if="${loginError != null}" class="alert" role="alert" th:text="${loginError}">Wrong email or password.</p>
+            <input type="hidden" name="from" th:value="${from}">
+
+            <div class="field">
+                <label class="field__label" for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required
+                       autocapitalize="none" spellcheck="false" th:value="${email}"
+                       th:autofocus="${#strings.isEmpty(email)}">
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="password">Password</label>
+                <!-- Never filled in again after a refused login. -->
+                <input id="password" name="password" type="password" autocomplete="current-password" maxlength="64"
+                       required th:autofocus="${!#strings.isEmpty(email)}">
+            </div>
+
+            <button class="btn btn--primary btn--block" type="submit">Log in</button>
+        </form>
+
+        <p class="auth-card__switch">New here?
+            <a th:href="@{/signup(from=${from})}">Sign up</a></p>
+    </section>
+</main>
+</body>
+</html>

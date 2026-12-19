@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Create your account - FreshBite</title>
+</head>
+<body>
+<!-- F6 US1: sign up and stay logged in. Every field is checked again on the server. -->
+<main id="main" class="page page--auth">
+    <section class="summary-card auth-card" aria-labelledby="signup-title">
+        <h1 id="signup-title" class="auth-card__title">Create your account</h1>
+
+        <form class="auth-form" th:action="@{/signup}" th:object="${signUpForm}" method="post" novalidate>
+            <input type="hidden" name="from" th:value="${from}">
+
+            <div class="field" th:classappend="${errors.has('name')} ? 'field--invalid'">
+                <label class="field__label" for="name">Name</label>
+                <input id="name" name="name" type="text" autocomplete="name" maxlength="80" required
+                       th:value="*{name}"
+                       th:attr="aria-invalid=${errors.has('name') ? 'true' : null},aria-describedby=${errors.has('name') ? 'name-error' : null}"
+                       th:autofocus="${errors.firstField() == 'name'}">
+                <p th:if="${errors.has('name')}" id="name-error" class="field__error" role="alert"
+                   th:text="${errors.field('name')}">Enter your name (2 to 80 characters).</p>
+            </div>
+
+            <div class="field" th:classappend="${errors.has('email')} ? 'field--invalid'">
+                <label class="field__label" for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required
+                       autocapitalize="none" spellcheck="false"
+                       th:value="*{email}"
+                       th:attr="aria-invalid=${errors.has('email') ? 'true' : null},aria-describedby=${errors.has('email') ? 'email-error' : null}"
+                       th:autofocus="${errors.firstField() == 'email'}">
+                <p th:if="${errors.has('email')}" id="email-error" class="field__error" role="alert"
+                   th:text="${errors.field('email')}">Enter a valid email address.</p>
+            </div>
+
+            <div class="field" th:classappend="${errors.has('mobile')} ? 'field--invalid'">
+                <label class="field__label" for="mobile">UAE mobile</label>
+                <p id="mobile-hint" class="field__hint">e.g. 0501234567</p>
+                <input id="mobile" name="mobile" type="tel" autocomplete="tel" inputmode="tel" required
+                       th:value="*{mobile}"
+                       th:attr="aria-invalid=${errors.has('mobile') ? 'true' : null},aria-describedby=${errors.has('mobile') ? 'mobile-hint mobile-error' : 'mobile-hint'}"
+                       th:autofocus="${errors.firstField() == 'mobile'}">
+                <p th:if="${errors.has('mobile')}" id="mobile-error" class="field__error" role="alert"
+                   th:text="${errors.field('mobile')}">Enter a UAE mobile number, e.g. 0501234567 or +971501234567.</p>
+            </div>
+
+            <div class="field" th:classappend="${errors.has('password')} ? 'field--invalid'">
+                <label class="field__label" for="password">Password</label>
+                <p id="password-hint" class="field__hint">10 to 64 characters, with at least one letter and one number</p>
+                <!-- Never filled in again after an error. -->
+                <input id="password" name="password" type="password" autocomplete="new-password" maxlength="64" required
+                       th:attr="aria-invalid=${errors.has('password') ? 'true' : null},aria-describedby=${errors.has('password') ? 'password-hint password-error' : 'password-hint'}"
+                       th:autofocus="${errors.firstField() == 'password'}">
+                <p th:if="${errors.has('password')}" id="password-error" class="field__error" role="alert"
+                   th:text="${errors.field('password')}">Use 10 to 64 characters with at least one letter and one number.</p>
+            </div>
+
+            <div class="field" th:classappend="${errors.has('defaultAddress')} ? 'field--invalid'">
+                <label class="field__label" for="defaultAddress">Default delivery address (optional)</label>
+                <textarea id="defaultAddress" name="defaultAddress" rows="3" autocomplete="street-address" maxlength="300"
+                          th:text="*{defaultAddress}"
+                          th:attr="aria-invalid=${errors.has('defaultAddress') ? 'true' : null},aria-describedby=${errors.has('defaultAddress') ? 'defaultAddress-error' : null}"
+                          th:autofocus="${errors.firstField() == 'defaultAddress'}"></textarea>
+                <p th:if="${errors.has('defaultAddress')}" id="defaultAddress-error" class="field__error" role="alert"
+                   th:text="${errors.field('defaultAddress')}">Enter your delivery address (5 to 300 characters).</p>
+            </div>
+
+            <button class="btn btn--primary btn--block" type="submit">Create account</button>
+        </form>
+
+        <p class="auth-card__switch">Already have an account?
+            <a th:href="@{/login(from=${from})}">Log in</a></p>
+    </section>
+</main>
+</body>
+</html>

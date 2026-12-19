@@ -16,8 +16,27 @@ CREATE TABLE IF NOT EXISTS menu_item (
     CONSTRAINT chk_menu_item_stock CHECK (stock BETWEEN 0 AND 10000)
 );
 
+-- Customer accounts (F6). Matches specs/004-customer-accounts/data-model.md "MySQL schema additions".
+-- Created before customer_order, which refers to it.
+CREATE TABLE IF NOT EXISTS customer (
+    id                        BIGINT        NOT NULL AUTO_INCREMENT,
+    name                      VARCHAR(80)   NOT NULL,
+    email                     VARCHAR(254)  NOT NULL,
+    mobile                    VARCHAR(13)   NOT NULL,
+    default_address           VARCHAR(300)  NULL,
+    password_hash             VARCHAR(60)   NOT NULL,
+    failed_attempts           INT           NOT NULL DEFAULT 0,
+    locked_until              DATETIME(6)   NULL,
+    must_choose_new_password  BOOLEAN       NOT NULL DEFAULT FALSE,
+    temp_password_expires_at  DATETIME(6)   NULL,
+    created_at                DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_customer_email UNIQUE (email),
+    CONSTRAINT ck_customer_failed CHECK (failed_attempts BETWEEN 0 AND 4)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- Orders (F3, F4). Matches specs/002-checkout-and-payment/data-model.md "MySQL schema additions".
--- Guest orders have no customer link yet; F6 adds the foreign key on customer_id.
+-- customer_id is empty for guest orders and links to the customer for orders placed while logged in (F6, F7).
 CREATE TABLE IF NOT EXISTS customer_order (
     id                BIGINT        NOT NULL AUTO_INCREMENT,
     public_id         CHAR(36)      NOT NULL,
@@ -41,10 +60,18 @@ CREATE TABLE IF NOT EXISTS customer_order (
     CONSTRAINT ck_order_payment CHECK (payment_method IN ('CASH', 'CARD')),
     CONSTRAINT ck_order_total CHECK (total >= 0),
     INDEX ix_order_status_created (status, created_at),
+    -- The customer link and "My orders", newest first (F6, F7). For a database made before F6, see
+    -- the one-off statements after this table.
+    CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customer (id),
+    INDEX ix_order_customer (customer_id, created_at, id),
     -- The staff order list, newest first (F5). For a database made before F5, run once:
     -- CREATE INDEX ix_order_created ON customer_order (created_at, id);
     INDEX ix_order_created (created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- For a database made before F6, run once (after creating the customer table above):
+-- ALTER TABLE customer_order ADD CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customer (id);
+-- CREATE INDEX ix_order_customer ON customer_order (customer_id, created_at, id);
 
 CREATE TABLE IF NOT EXISTS order_line (
     id           BIGINT        NOT NULL AUTO_INCREMENT,

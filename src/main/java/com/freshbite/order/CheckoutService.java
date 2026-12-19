@@ -1,26 +1,17 @@
 package com.freshbite.order;
 
-import java.util.regex.Pattern;
-
 import org.springframework.stereotype.Service;
 
+import com.freshbite.common.ContactDetailsRules;
 import com.freshbite.common.UserMessages;
 
 /**
  * Checks what the visitor typed at checkout, on the server (SEC-6, FR-005 to FR-008,
- * research.md R8). Lengths are counted in characters (code points), so "منى أحمد" counts 8.
+ * research.md R8). The name, mobile and address rules are shared with sign-up and "My account"
+ * through {@link ContactDetailsRules} (specs/004-customer-accounts/research.md R8).
  */
 @Service
 public class CheckoutService {
-
-    static final int NAME_MIN = 2;
-    static final int NAME_MAX = 80;
-    static final int ADDRESS_MIN = 5;
-    static final int ADDRESS_MAX = 300;
-
-    /** Letters of any alphabet (with their accents), spaces, dots, apostrophes and hyphens. */
-    private static final Pattern NAME_CHARACTERS = Pattern.compile("[\\p{L}\\p{M} .'’-]+");
-    private static final Pattern LETTER = Pattern.compile("\\p{L}");
 
     /** The result: the checked details, or the messages for the wrong fields. */
     public record Result(PaymentMethod paymentMethod, CheckoutDetails details, CheckoutErrors errors) {
@@ -39,19 +30,16 @@ public class CheckoutService {
         PaymentMethod method = paymentMethod(form.getPaymentMethod());
         CheckoutErrors errors = new CheckoutErrors();
 
-        String name = strip(form.getName());
-        if (!validName(name)) {
+        String name = ContactDetailsRules.name(form.getName());
+        if (name == null) {
             errors.field("name", UserMessages.NAME_INVALID);
         }
-        String mobile = null;
-        if (MobileNumbers.isValid(form.getMobile())) {
-            mobile = MobileNumbers.toInternational(form.getMobile());
-        } else {
+        String mobile = ContactDetailsRules.mobile(form.getMobile());
+        if (mobile == null) {
             errors.field("mobile", UserMessages.MOBILE_INVALID);
         }
-        String address = strip(form.getAddress());
-        int addressLength = address.codePointCount(0, address.length());
-        if (addressLength < ADDRESS_MIN || addressLength > ADDRESS_MAX) {
+        String address = ContactDetailsRules.address(form.getAddress());
+        if (address == null) {
             errors.field("address", UserMessages.ADDRESS_INVALID);
         }
 
@@ -70,15 +58,4 @@ public class CheckoutService {
         throw new InvalidPaymentMethodException();
     }
 
-    private static boolean validName(String name) {
-        int length = name.codePointCount(0, name.length());
-        if (length < NAME_MIN || length > NAME_MAX || !NAME_CHARACTERS.matcher(name).matches()) {
-            return false;
-        }
-        return LETTER.matcher(name).results().count() >= 2;
-    }
-
-    private static String strip(String raw) {
-        return raw == null ? "" : raw.strip();
-    }
 }

@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.freshbite.common.AedFormat;
 import com.freshbite.common.DubaiTime;
 import com.freshbite.common.OrderNotFoundException;
+import com.freshbite.common.PageNumbers;
 import com.freshbite.common.UserMessages;
 import com.freshbite.order.CustomerOrder;
 import com.freshbite.order.CustomerOrderRepository;
@@ -39,7 +40,6 @@ public class AdminOrderService {
 
     static final int PAGE_SIZE = 20;
     private static final Pattern ORDER_NUMBER = Pattern.compile("FB-[0-9]{4,9}");
-    private static final Pattern PAGE_TEXT = Pattern.compile("[0-9]{1,9}");
 
     private final CustomerOrderRepository orders;
     private final OrderService orderService;
@@ -136,10 +136,7 @@ public class AdminOrderService {
     }
 
     static int parsePage(String pageText) {
-        if (pageText == null || !PAGE_TEXT.matcher(pageText.strip()).matches()) {
-            return 1;
-        }
-        return Math.max(1, Integer.parseInt(pageText.strip()));
+        return PageNumbers.parse(pageText);
     }
 
     private static Optional<OrderStatus> parseStatus(String text) {

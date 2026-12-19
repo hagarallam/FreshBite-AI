@@ -87,6 +87,18 @@ public class OrderService {
      */
     @Transactional
     public PlaceOrderResult placeOrder(Cart cart, CheckoutForm form, String baseUrl) {
+        return placeOrder(cart, form, baseUrl, null);
+    }
+
+    /**
+     * As {@link #placeOrder(Cart, CheckoutForm, String)}, for a logged-in customer: the order is
+     * linked to the account in the same transaction (F6 FR-023, research.md R9). The account's own
+     * details are never changed by checkout.
+     *
+     * @param customerId the logged-in account, or null for a guest order
+     */
+    @Transactional
+    public PlaceOrderResult placeOrder(Cart cart, CheckoutForm form, String baseUrl, Long customerId) {
         CheckoutService.Result checked = checkoutService.validate(form);
         Map<Long, Integer> lines = cart.lines();
         // Lock the dish rows (id order) and check every line on the locked values (FR-011, FR-012, FR-012a).
@@ -123,6 +135,7 @@ public class OrderService {
                 : OrderStatus.AWAITING_PAYMENT;
         CustomerOrder order = new CustomerOrder(newPublicId(), details.name(), details.mobile(), details.address(),
                 details.paymentMethod(), firstStatus, clock.instant());
+        order.linkToCustomer(customerId);
         for (Map.Entry<Long, Integer> line : lines.entrySet()) {
             MenuItem dish = locked.get(line.getKey());
             if (dish == null) {

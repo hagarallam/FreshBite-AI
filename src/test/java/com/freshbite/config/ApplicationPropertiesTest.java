@@ -36,6 +36,13 @@ class ApplicationPropertiesTest {
     }
 
     @Test
+    @DisplayName("A session ends after 30 minutes without a request (customers and the cart, F6 FR-018)")
+    void sessionTimeoutThirtyMinutes() throws IOException {
+        assertThat(read(Path.of("src/main/resources/application.properties")))
+                .contains("server.servlet.session.timeout=30m");
+    }
+
+    @Test
     @DisplayName("The H2 lock wait is set for local runs and replaced in the mysql profile")
     void lockTimeoutOnlyForH2() throws IOException {
         assertThat(read(Path.of("src/main/resources/application.properties")))

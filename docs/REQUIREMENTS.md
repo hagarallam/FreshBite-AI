@@ -28,7 +28,7 @@ Version 1 is a website where:
 |---|---|---|
 | **Visitor / guest** (not logged in) | See the menu. Use a cart. Order as a guest with name, mobile and address. Pay cash on delivery or by card. See **their own** order through the private link they get after ordering. Create an account. | See anyone else's order. Change prices or totals. Order a sold-out or hidden item. Order fewer than 1 or more than 20 of one item. Open staff pages. |
 | **Customer** (has an account, logged in) | Everything a guest can do, plus checkout with details already filled in, and see **their own** order history. | See another customer's orders or account. Open staff pages. |
-| **Staff** (role ADMIN, logs in on the staff login) | See all orders, newest first. Move an order along the allowed status path. Cancel an order that is not delivered. Edit item price, stock and visible/hidden. See sales reports and download them as CSV. | See or store card numbers. Skip a status step. Change a delivered or cancelled order. See customers' passwords. |
+| **Staff** (role ADMIN, logs in on the staff login) | See all orders, newest first. Move an order along the allowed status path. Cancel an order that is not delivered. Edit item price, stock and visible/hidden. Reset a customer's password (F6). See sales reports and download them as CSV. | See or store card numbers. Skip a status step. Change a delivered or cancelled order. See customers' passwords. |
 
 ---
 
@@ -54,7 +54,7 @@ Version 1 is a website where:
 - Reviews and ratings
 - Refunds inside the website (staff refund by hand in the Stripe dashboard)
 - "Order again" button, favourites, loyalty points
-- Password reset by email (staff reset a customer's password by hand in v1)
+- Password reset by email (staff reset a customer's password on a staff page in v1, see F6)
 - Several branches / kitchens
 
 ---
@@ -126,6 +126,7 @@ Version 1 is a website where:
 **Rules**
 - Name 2–80 characters. Mobile per R-2. Address 5–300 characters. All checked on the server; what the user typed is kept after an error.
 - A logged-in customer (F6) gets name, mobile and address filled in from the account and may change them for this order.
+- A visitor who is not logged in sees "Have an account? Log in" above the checkout form. After logging in they come back to checkout with the cart kept and the form filled in. Guests can ignore it; nobody has to log in to order.
 - Placing an order is **all or nothing**: create the order, reduce the stock and empty the cart succeed together, or nothing changes.
 - If two customers order the last portion at the same moment, exactly one order succeeds.
 - Totals are recalculated from the database (R-1), and prices are copied into the order (R-5).
@@ -200,7 +201,7 @@ Version 1 is a website where:
 ---
 
 ### F6 Customer accounts
-**What the user can do:** a visitor can create an account, log in and log out. A logged-in customer can update their name, mobile and default address. Guest checkout stays available.
+**What the user can do:** a visitor can create an account, log in and log out. A logged-in customer can update their name, mobile and default address. Guest checkout stays available. A customer who forgot their password phones the kitchen, and staff reset it.
 
 **Rules**
 - Sign-up fields: name (2–80), email (valid format, unique, stored in lower case), mobile (R-2), password, default address (optional, 5–300).
@@ -209,14 +210,27 @@ Version 1 is a website where:
 - Customer login is at `/login`; staff login stays separate (`/admin/login`). A customer account can never get the ADMIN role through the website.
 - Session ends after 30 minutes without activity, or on "Log out".
 - All forms are protected with the CSRF token.
+- While an account is locked, further tries are not counted and don't make the lock longer: it ends 15 minutes after the 5th wrong password.
+- **Staff reset of a customer password** (staff page, ADMIN role like every `/admin` page): staff look up the account by email and are asked "Reset the password for sara@example.com?" with "Yes" and "No". Only "Yes" resets. The site then creates a random **12-character** temporary password (following the password rule), stores only its hash, and shows it to staff **once**. The old password stops working, the lock is cleared, and the account's open sessions end.
+- A temporary password works for **24 hours** after the reset. After logging in with it, the customer must choose a new password (same password rule) before using any other page; the temporary password then stops working.
 
 **When it goes wrong**
 | Situation | Message |
 |---|---|
+| Email empty or not a valid email address | "Enter a valid email address." |
 | Email already used | "An account with this email already exists. Log in instead." |
 | Weak password | "Use 10 to 64 characters with at least one letter and one number." |
 | Wrong email or password | "Wrong email or password." (never say which one) |
 | Locked | "Too many attempts. Try again in 15 minutes." |
+| New password is the same as the temporary one | "Choose a password different from the temporary one." |
+| Temporary password used 24 hours or more after the reset | "Wrong email or password." Staff reset again. |
+| Staff look up an email that has no account | "No customer account has this email." Nothing changes. |
+
+After a customer saves their account details: "Your details are saved." above the form.
+
+After staff answer "Yes" to the reset question: "Temporary password for sara@example.com: [password]. Read it to the customer now. It is shown only once and works for 24 hours."
+
+The page where a customer chooses a new password is titled "Choose a new password".
 
 **Example:** sign up as `sara@example.com`, `0551234567`, password `Fresh2026bite` → logged in, checkout form already filled.
 
@@ -329,7 +343,7 @@ Version 1 is a website where:
 | Table | Main fields | Notes |
 |---|---|---|
 | `menu_item` | name, description, category, price (AED), stock, active | price 0.01–10,000; stock 0–10,000 |
-| `customer` | name, email (unique, lower case), mobile, default address, password hash, failed attempts, locked until, created at | F6 |
+| `customer` | name, email (unique, lower case), mobile, default address, password hash, failed attempts, locked until, must choose new password, temporary password expires at, created at | F6 |
 | `customer_order` | public id (UUID), order number, customer (optional link to `customer`), name, mobile, address, status, payment method, paid, Stripe session id, total (AED), created at | guest orders have no customer link |
 | `order_line` | order, item id, item name, unit price, quantity | prices copied (R-5) |
 

@@ -45,6 +45,9 @@ public class StaffPageAdvice {
         if (path.startsWith("/admin/customers")) {
             return "customers";
         }
+        if (path.startsWith("/admin/reports")) {
+            return "reports";
+        }
         return path.startsWith("/admin/orders") ? "orders" : null;
     }
 

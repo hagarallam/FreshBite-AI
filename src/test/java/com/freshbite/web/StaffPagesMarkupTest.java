@@ -103,6 +103,9 @@ class StaffPagesMarkupTest {
         MvcResult reset = mockMvc.perform(post("/admin/customers/reset").with(csrf()).with(user("admin").roles("ADMIN"))
                 .param("email", "sara@example.com")).andReturn();
         pages.put("customer reset done", html(get("/admin/customers/reset/done").flashAttrs(reset.getFlashMap()), true));
+
+        pages.put("reports", html(get("/admin/reports?from=2026-12-14&to=2026-12-20"), true));
+        pages.put("reports, error", html(get("/admin/reports?from=2026-12-20&to=2026-12-14"), true));
     }
 
     private String html(MockHttpServletRequestBuilder request, boolean staff) throws Exception {
@@ -169,6 +172,42 @@ class StaffPagesMarkupTest {
         assertThat(pages.get("customer reset"))
                 .containsPattern("href=\"/admin/customers/reset\"[^>]*aria-current=\"page\"");
         assertThat(pages.get("orders")).doesNotContainPattern("href=\"/admin/customers/reset\"[^>]*aria-current");
+    }
+
+    @Test
+    @DisplayName("The staff header links to Reports, marked as the current page on the report page (F8)")
+    void reportsLink() {
+        pages.forEach((name, html) -> {
+            if (!name.equals("login")) {
+                assertThat(html).as(name).contains("href=\"/admin/reports\"", ">Reports</a>");
+            }
+        });
+        assertThat(pages.get("reports")).containsPattern("href=\"/admin/reports\"[^>]*aria-current=\"page\"");
+        assertThat(pages.get("orders")).doesNotContainPattern("href=\"/admin/reports\"[^>]*aria-current");
+    }
+
+    @Test
+    @DisplayName("Each report table sits in a scroll box named by its heading, and number cells are marked to line up (F8)")
+    void reportTables() {
+        String html = pages.get("reports");
+
+        for (String title : List.of("daily-title", "top-title", "method-title")) {
+            assertThat(html).containsPattern("<div class=\"report-scroll\" role=\"region\" aria-labelledby=\""
+                    + title + "\" tabindex=\"0\">");
+        }
+        assertThat(html).contains("<td class=\"report-num\">", "<label class=\"field__label\" for=\"report-from\">From</label>",
+                "<label class=\"field__label\" for=\"report-to\">To</label>", "<form class=\"report-form\" action=\"/admin/reports\" method=\"get\"");
+        assertThat(pages.get("reports, error")).doesNotContain("report-scroll");
+    }
+
+    @Test
+    @DisplayName("The stylesheet styles the report with tokens: scroll boxes, right-aligned even-width numbers, the Total row (F8)")
+    void stylesheetHasReportParts() throws IOException {
+        String css = resource("static/css/site.css");
+
+        assertThat(css).contains(".report-form", ".report-card", ".report-table tfoot th")
+                .containsPattern("\\.report-scroll \\{\\s+overflow-x: auto;")
+                .containsPattern("\\.report-table \\.report-num \\{\\s+text-align: right;\\s+font-variant-numeric: tabular-nums;");
     }
 
     @Test

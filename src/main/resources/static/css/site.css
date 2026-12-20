@@ -1993,6 +1993,115 @@ select {
     }
 }
 
+/* Sales reports (F8, specs/005-sales-reports research.md R7): a GET range form and three cards
+   with dense tables. Each table scrolls inside its own box, so the page never scrolls sideways at
+   375 px (USE-1). Numbers are right-aligned with even-width digits (FR-031). */
+.report-form {
+    display: grid;
+    gap: var(--fb-space-3);
+    margin: var(--fb-space-4) 0 var(--fb-space-5);
+    padding: var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+.report-form .field input {
+    min-height: var(--fb-input-h);
+}
+
+/* The two dates get the red border of a wrong field (UI-10). */
+.report-form .field input[aria-invalid="true"] {
+    border: 2px solid var(--fb-danger);
+    box-shadow: 0 0 0 3px var(--fb-ring-danger);
+}
+
+.report-form__error {
+    margin: 0;
+}
+
+.report__notice {
+    margin: 0 0 var(--fb-space-5);
+}
+
+.report-card {
+    margin: 0 0 var(--fb-space-5);
+    padding: var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+.report-card__title {
+    margin: 0 0 var(--fb-space-3);
+    font-size: var(--fb-text-lg);
+}
+
+.report-scroll {
+    overflow-x: auto;
+    border-radius: var(--fb-radius-sm);
+}
+
+.report-scroll:focus-visible {
+    outline: 3px solid var(--fb-focus);
+    outline-offset: 2px;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fb-text-sm);
+}
+
+.report-table th,
+.report-table td {
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border-bottom: 1px solid var(--fb-sand);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.report-table thead th {
+    color: var(--fb-muted);
+    font-weight: 600;
+}
+
+.report-table tbody th {
+    font-weight: 400;
+}
+
+.report-table .report-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The Total row (FR-016). */
+.report-table tfoot th,
+.report-table tfoot td {
+    border-top: 2px solid var(--fb-ink);
+    border-bottom: 0;
+    font-weight: 700;
+}
+
+.report-card__download {
+    margin-top: var(--fb-space-3);
+}
+
+@media (min-width: 640px) {
+    .report-form {
+        grid-template-columns: repeat(2, minmax(0, 12rem)) auto;
+        align-items: end;
+    }
+
+    .report-form__error {
+        grid-column: 1 / -1;
+    }
+
+    .report-table {
+        font-size: var(--fb-text-md);
+    }
+}
+
 /* ---------- 12c. Customer account links in the header (F6, research.md R14) ---------- */
 /* Phones: one "Account" disclosure under the cart button (works with JavaScript off).
    From 640 px: the links sit inline and the disclosure is hidden. The header may wrap rather than

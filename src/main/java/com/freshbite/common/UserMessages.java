@@ -3,10 +3,11 @@ package com.freshbite.common;
 import java.util.Locale;
 
 /**
- * User-facing messages, word for word from docs/REQUIREMENTS.md (F1 to F7; "Order not found."
+ * User-facing messages, word for word from docs/REQUIREMENTS.md (F1 to F8; "Order not found."
  * is the F7/SEC-4 wording). See the "Exact messages used by this feature" lists in
- * specs/001-menu-and-cart/data-model.md, specs/002-checkout-and-payment/data-model.md and
- * specs/003-staff-admin/data-model.md and specs/004-customer-accounts/data-model.md.
+ * specs/001-menu-and-cart/data-model.md, specs/002-checkout-and-payment/data-model.md,
+ * specs/003-staff-admin/data-model.md, specs/004-customer-accounts/data-model.md and
+ * specs/005-sales-reports/data-model.md.
  */
 public final class UserMessages {
 
@@ -56,6 +57,12 @@ public final class UserMessages {
     public static final String PAYMENT_FAILED_LABEL = "Payment failed";
     public static final String HAVE_AN_ACCOUNT = "Have an account? Log in";
     public static final String CHOOSE_NEW_PASSWORD = "Choose a new password";
+
+    // Sales reports (F8)
+    public static final String REPORT_FROM_AFTER_TO = "The start date must be before the end date.";
+    public static final String REPORT_RANGE_TOO_LONG = "Choose a range of up to 366 days.";
+    public static final String REPORT_NO_SALES = "No sales in this period.";
+    public static final String REPORT_INVALID_DATE = "Enter a valid date.";
 
     private UserMessages() {
     }

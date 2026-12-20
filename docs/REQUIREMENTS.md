@@ -279,6 +279,7 @@ The page where a customer chooses a new password is titled "Choose a new passwor
 | From after To | "The start date must be before the end date." |
 | Range longer than 366 days | "Choose a range of up to 366 days." |
 | No orders in range | "No sales in this period." (tables show zeros) |
+| From or To empty or not a real date | "Enter a valid date." (the last 7 days are shown) |
 
 **Example:** 1–7 Dec: 42 orders, revenue `5,670.00 AED`, average `135.00 AED`; top item Koshari (68 portions); cash 25 orders / card 17 orders.
 

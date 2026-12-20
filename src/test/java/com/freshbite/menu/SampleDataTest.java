@@ -2,12 +2,23 @@ package com.freshbite.menu;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.freshbite.order.CustomerOrder;
+import com.freshbite.order.CustomerOrderRepository;
+import com.freshbite.order.OrderLine;
+import com.freshbite.order.OrderStatus;
+import com.freshbite.order.PaymentMethod;
 
 /** Default profile, so the local sample data (data.sql) is loaded. */
 @SpringBootTest
@@ -16,6 +27,12 @@ class SampleDataTest {
 
     @Autowired
     private MenuItemRepository repository;
+
+    @Autowired
+    private CustomerOrderRepository orders;
+
+    @Autowired
+    private Clock clock;
 
     @Test
     @DisplayName("The sample data has at least one visible dish that is sold out")
@@ -31,6 +48,54 @@ class SampleDataTest {
         List<MenuItem> all = repository.findAll();
 
         assertThat(all).anyMatch(item -> !item.isActive());
+    }
+
+    @Test
+    @DisplayName("The sample orders cover every counted status and the cancelled cases, all within the last 10 days (F8)")
+    void sampleOrdersCoverTheReportCases() {
+        List<CustomerOrder> all = orders.findAll();
+        Instant now = clock.instant();
+
+        assertThat(all).hasSize(28);
+        assertThat(all).allMatch(o -> o.getCreatedAt().isBefore(now)
+                && o.getCreatedAt().isAfter(now.minus(Duration.ofDays(10))));
+        for (OrderStatus status : List.of(OrderStatus.NEW, OrderStatus.PREPARING, OrderStatus.OUT_FOR_DELIVERY,
+                OrderStatus.DELIVERED)) {
+            assertThat(all).as(status.name()).anyMatch(o -> o.getStatus() == status);
+        }
+        assertThat(all).anyMatch(o -> o.getStatus() == OrderStatus.CANCELLED && o.getPaymentMethod() == PaymentMethod.CASH);
+        assertThat(all).anyMatch(o -> o.getStatus() == OrderStatus.CANCELLED && o.getPaymentMethod() == PaymentMethod.CARD
+                && o.isPaid());
+        assertThat(all).anyMatch(o -> o.getStatus() == OrderStatus.CANCELLED && o.getPaymentMethod() == PaymentMethod.CARD
+                && !o.isPaid());
+        assertThat(all).anyMatch(o -> o.getPaymentMethod() == PaymentMethod.CARD && o.isPaid()
+                && o.getStatus() != OrderStatus.CANCELLED);
+        assertThat(all).noneMatch(o -> o.getStatus() == OrderStatus.AWAITING_PAYMENT);
+    }
+
+    @Test
+    @DisplayName("Each sample order has an FB number, and a total equal to its copied lines, including Koshari at an older 60.00 (F8)")
+    @Transactional
+    void sampleOrdersAreConsistent() {
+        List<CustomerOrder> all = orders.findAll();
+
+        assertThat(all).allMatch(o -> o.getOrderNumber() != null && o.getOrderNumber().matches("FB-[0-9]{4,}"));
+        assertThat(all).allMatch(o -> o.getTotal().compareTo(o.getLines().stream().map(OrderLine::lineTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)) == 0);
+        assertThat(all).flatMap(CustomerOrder::getLines).anyMatch(l -> l.getItemName().equals("Koshari")
+                && l.getUnitPrice().toPlainString().equals("60.00"));
+        assertThat(all).flatMap(CustomerOrder::getLines).extracting(OrderLine::getItemName)
+                .contains("Hawawshi", "Fatta");
+    }
+
+    @Test
+    @DisplayName("The sample orders leave stock alone: Hawawshi is still sold out and Fatta still hidden (F8)")
+    void sampleOrdersKeepStock() {
+        List<MenuItem> all = repository.findAll();
+
+        assertThat(all).anyMatch(item -> item.getName().equals("Hawawshi") && item.getStock() == 0 && item.isActive());
+        assertThat(all).anyMatch(item -> item.getName().equals("Fatta") && !item.isActive() && item.getStock() == 8);
+        assertThat(all).anyMatch(item -> item.getName().equals("Koshari") && item.getStock() == 30);
     }
 
     @Test

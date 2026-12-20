@@ -113,11 +113,20 @@ class SelfHostedAssetsTest {
 
     private static List<String> sampleDishNames() throws IOException {
         List<String> names = new ArrayList<>();
-        Matcher matcher = SAMPLE_DISH.matcher(text("data.sql"));
+        Matcher matcher = SAMPLE_DISH.matcher(menuItemInsert(text("data.sql")));
         while (matcher.find()) {
             names.add(matcher.group(1).replace("''", "'"));
         }
         return names;
+    }
+
+    /** Only the dish rows: from "INSERT INTO menu_item" to the ";" that ends that statement (the F8 sample orders follow it). */
+    private static String menuItemInsert(String sql) {
+        int start = sql.indexOf("INSERT INTO menu_item");
+        assertThat(start).as("menu_item insert in data.sql").isNotNegative();
+        int end = sql.indexOf(");", start);
+        assertThat(end).as("end of the menu_item insert").isGreaterThan(start);
+        return sql.substring(start, end + 2);
     }
 
     private static String text(String path) throws IOException {

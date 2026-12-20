@@ -176,11 +176,32 @@ class LookAndFeelMarkupTest {
     }
 
     @Test
+    @DisplayName("The menu loads menu.js, which only marks the chip of the section being read and never scrolls (UI-5, UI-9)")
+    void menuScriptMarksTheCurrentChip() throws IOException {
+        String js = resource("static/js/menu.js");
+
+        assertThat(menuHtml).contains("<script src=\"/js/menu.js\" defer></script>");
+        assertThat(cartHtml).doesNotContain("/js/menu.js");
+        assertThat(js).contains("IntersectionObserver", "'aria-current', 'location'")
+                .doesNotContain("scrollTo").doesNotContain("scrollIntoView").doesNotContain("scrollBy")
+                .doesNotContain("scrollTop").doesNotContain("scrollLeft").doesNotContain("location.hash");
+        assertThat(resource("static/css/site.css")).containsPattern("\\.chip\\[aria-current=\"location\"\\] \\{");
+    }
+
+    @Test
+    @DisplayName("The welcome banner shows two dish photos as decoration, with empty alt text (UI-5)")
+    void bannerPhotos() {
+        assertThat(menuHtml).containsPattern("<div class=\"hero__art\" aria-hidden=\"true\">\\s*<img class=\"hero__photo\" src=\"/images/dishes/koshari.jpg\" alt=\"\"")
+                .containsPattern("<img class=\"hero__photo hero__photo--small\" src=\"/images/dishes/basbousa.jpg\" alt=\"\"");
+    }
+
+    @Test
     @DisplayName("Visitors who are not logged in can load the stylesheet, cart script, font, dish photos and illustrations")
     void staticFilesArePublic() throws Exception {
         for (String path : List.of("/css/site.css", "/js/cart.js", "/fonts/fraunces-latin.woff2",
                 "/images/dishes/koshari.jpg", "/images/placeholders/mains.svg", "/images/logo-mark.svg",
-                "/images/hero-bowl.svg", "/images/placeholders/cloche.svg")) {
+                "/images/hero-bowl.svg", "/images/placeholders/cloche.svg", "/js/menu.js",
+                "/images/placeholders/error-plate.svg")) {
             mockMvc.perform(get(path)).andExpect(status().isOk());
         }
     }

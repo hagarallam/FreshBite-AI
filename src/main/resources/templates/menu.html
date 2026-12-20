@@ -17,7 +17,10 @@
             </ul>
         </div>
         <div class="hero__art" aria-hidden="true">
-            <img th:src="@{/images/hero-bowl.svg}" alt="" width="480" height="420">
+            <img class="hero__photo" th:src="@{/images/dishes/koshari.jpg}" alt="" width="800" height="600"
+                 fetchpriority="high">
+            <img class="hero__photo hero__photo--small" th:src="@{/images/dishes/basbousa.jpg}" alt=""
+                 width="800" height="600">
         </div>
     </section>
 

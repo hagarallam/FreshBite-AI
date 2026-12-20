@@ -105,7 +105,7 @@ class ErrorPageTest {
 
             assertThat(body).as(path)
                     .contains("<main id=\"main\" class=\"error-page\">")
-                    .contains("src=\"/images/placeholders/cloche.svg\" alt=\"\"")
+                    .contains("src=\"/images/placeholders/error-plate.svg\" alt=\"\"")
                     .contains("<a class=\"btn btn--primary\" href=\"/\">Back to the menu</a>")
                     .doesNotContain("class=\"button\"");
         }

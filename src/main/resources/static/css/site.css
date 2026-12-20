@@ -34,6 +34,24 @@
         linear-gradient(135deg, #FFF1E0 0%, #FBE3C8 100%);
     --fb-art-shadow: drop-shadow(0 18px 30px rgba(154, 52, 18, 0.25));
 
+    /* Finish (look-and-feel polish): depth, gradients and photo treatment. Every gradient stop is
+       the primary colour or darker, so white text keeps at least 4.5:1 contrast. */
+    --fb-primary-grad: linear-gradient(180deg, #C2410C 0%, #A8380D 100%);
+    --fb-primary-grad-hover: linear-gradient(180deg, #A8380D 0%, #8A2E0F 100%);
+    --fb-shadow-primary: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 6px 16px rgba(194, 65, 12, 0.28);
+    --fb-shadow-primary-hover: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 10px 22px rgba(194, 65, 12, 0.34);
+    --fb-hairline: rgba(28, 25, 23, 0.06);
+    --fb-photo-shade: linear-gradient(180deg, rgba(28, 25, 23, 0) 55%, rgba(28, 25, 23, 0.22) 100%);
+    --fb-photo-ring: 0 0 0 6px rgba(255, 255, 255, 0.85);
+    --fb-ring-primary: 0 0 0 4px rgba(194, 65, 12, 0.16);
+    --fb-header-shadow: 0 1px 0 rgba(28, 25, 23, 0.04), 0 8px 24px rgba(28, 25, 23, 0.06);
+    --fb-ink-glass: rgba(28, 25, 23, 0.92);
+    --fb-on-ink-muted: rgba(255, 255, 255, 0.72);
+    --fb-page-bg:
+        radial-gradient(circle at 100% 0%, rgba(233, 162, 59, 0.10), transparent 40%),
+        var(--fb-cream);
+    --fb-zoom: 1.05;
+
     /* Type (UI-2): display font for headings, system fonts for body text */
     --fb-font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
     --fb-font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -59,9 +77,9 @@
     --fb-radius-sm: 8px;
     --fb-radius: 16px;
     --fb-radius-pill: 999px;
-    --fb-shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.06), 0 2px 8px rgba(28, 25, 23, 0.06);
-    --fb-shadow: 0 2px 4px rgba(28, 25, 23, 0.05), 0 8px 24px rgba(28, 25, 23, 0.08);
-    --fb-shadow-lg: 0 6px 12px rgba(28, 25, 23, 0.08), 0 18px 40px rgba(28, 25, 23, 0.14);
+    --fb-shadow-sm: 0 1px 2px rgba(68, 36, 16, 0.06), 0 3px 10px rgba(68, 36, 16, 0.06);
+    --fb-shadow: 0 1px 2px rgba(68, 36, 16, 0.05), 0 4px 10px rgba(68, 36, 16, 0.05), 0 14px 32px rgba(68, 36, 16, 0.08);
+    --fb-shadow-lg: 0 2px 4px rgba(68, 36, 16, 0.06), 0 12px 24px rgba(68, 36, 16, 0.10), 0 28px 56px rgba(68, 36, 16, 0.16);
 
     /* Motion (UI-9; pulse at most 400 ms per UI-7, line fade-out 200 ms per UI-8) */
     --fb-fast: 150ms;
@@ -69,7 +87,7 @@
     --fb-pulse: 380ms;
     --fb-fade-out: 200ms;
     --fb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --fb-lift: -3px;
+    --fb-lift: -4px;
     --fb-busy-opacity: 0.5;  /* a cart line that is being saved */
 
     /* Sizes */
@@ -119,7 +137,7 @@
 
 html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: calc(var(--fb-header-h) + var(--fb-space-7) + var(--fb-space-4));
+    scroll-padding-top: calc(var(--fb-sticky-top, var(--fb-header-h)) + var(--fb-space-7) + var(--fb-space-4));
 }
 
 body {
@@ -128,7 +146,7 @@ body {
     font-size: var(--fb-text-md);
     line-height: 1.5;
     color: var(--fb-ink);
-    background: var(--fb-cream);
+    background: var(--fb-page-bg);
     overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     /* Footer stays at the bottom of short pages such as an almost empty cart. */
@@ -232,9 +250,10 @@ textarea:focus-visible {
     top: 0;
     z-index: 20;
     background: var(--fb-cream-glass);
-    backdrop-filter: saturate(1.4) blur(10px);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
-    border-bottom: 1px solid var(--fb-sand);
+    backdrop-filter: saturate(1.6) blur(14px);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    border-bottom: 1px solid var(--fb-hairline);
+    box-shadow: var(--fb-header-shadow);
 }
 
 .site-header__inner {
@@ -284,13 +303,15 @@ textarea:focus-visible {
     color: var(--fb-surface);
     font-weight: 600;
     font-size: var(--fb-text-sm);
-    box-shadow: var(--fb-shadow-sm);
-    transition: background-color var(--fb-fast) var(--fb-ease), transform var(--fb-fast) var(--fb-ease);
+    box-shadow: var(--fb-shadow);
+    transition: background-color var(--fb-fast) var(--fb-ease), transform var(--fb-fast) var(--fb-ease),
+        box-shadow var(--fb-fast) var(--fb-ease);
 }
 
 .cart-button:hover {
     background: var(--fb-primary-dark);
     color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-primary-hover);
 }
 
 .cart-button:active {
@@ -333,9 +354,9 @@ textarea:focus-visible {
 
 .site-footer {
     margin-top: var(--fb-space-8);
-    border-top: 1px solid var(--fb-sand);
-    background: var(--fb-surface);
-    color: var(--fb-muted);
+    border-top: 4px solid var(--fb-primary);
+    background: var(--fb-ink);
+    color: var(--fb-on-ink-muted);
     font-size: var(--fb-text-sm);
 }
 
@@ -346,11 +367,11 @@ textarea:focus-visible {
     gap: var(--fb-space-2);
     max-width: var(--fb-content);
     margin: 0 auto;
-    padding: var(--fb-space-5) var(--fb-space-4);
+    padding: var(--fb-space-6) var(--fb-space-4);
 }
 
 .site-footer__brand {
-    color: var(--fb-ink);
+    color: var(--fb-surface);
     font-weight: 600;
 }
 
@@ -420,6 +441,24 @@ button:hover,
     color: var(--fb-surface);
 }
 
+/* Main buttons (every .btn that is not quiet or a link): a warm gradient with a soft coloured
+   shadow; they rise 1 px on hover. :where() keeps the specificity of .btn, so the states below
+   (busy, added, disabled) still win. */
+.btn:where(:not(.btn--quiet, .btn--link)) {
+    background: var(--fb-primary-grad);
+    box-shadow: var(--fb-shadow-primary);
+}
+
+.btn:where(:not(.btn--quiet, .btn--link)):hover {
+    background: var(--fb-primary-grad-hover);
+    box-shadow: var(--fb-shadow-primary-hover);
+    transform: translateY(-1px);
+}
+
+.btn:where(:not(.btn--quiet, .btn--link)):active {
+    transform: scale(0.97);
+}
+
 button:active,
 .btn:active {
     transform: scale(0.97);
@@ -432,6 +471,7 @@ button[aria-disabled="true"],
     color: var(--fb-muted);
     cursor: not-allowed;
     transform: none;
+    box-shadow: none;
 }
 
 .btn__icon {
@@ -476,6 +516,7 @@ button[aria-disabled="true"],
 
 .btn--add.is-added {
     background: var(--fb-success);
+    box-shadow: 0 0 0 var(--fb-space-1) var(--fb-ring-success);
 }
 
 .btn--add.is-added .btn__icon {
@@ -490,6 +531,14 @@ textarea {
     border-radius: var(--fb-radius-sm);
     background: var(--fb-surface);
     color: var(--fb-ink);
+    transition: border-color var(--fb-fast) var(--fb-ease), box-shadow var(--fb-fast) var(--fb-ease);
+}
+
+/* A soft glow around the field being typed in; the 3 px keyboard outline stays as well (UI-10). */
+input:focus,
+textarea:focus {
+    border-color: var(--fb-primary);
+    box-shadow: var(--fb-ring-primary);
 }
 
 /* ---------- 6. Messages (USE-2, UI-7) ---------- */
@@ -530,7 +579,9 @@ textarea {
     max-width: 100%;
     padding: var(--fb-space-3) var(--fb-space-3) var(--fb-space-3) var(--fb-space-4);
     border-radius: var(--fb-radius);
-    background: var(--fb-ink);
+    background: var(--fb-ink-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: var(--fb-surface);
     box-shadow: var(--fb-shadow-lg);
     font-weight: 600;
@@ -592,7 +643,8 @@ textarea {
     overflow: hidden;
     border-radius: var(--fb-radius);
     background: var(--fb-hero-bg);
-    box-shadow: var(--fb-shadow-sm);
+    box-shadow: var(--fb-shadow);
+    isolation: isolate;
 }
 
 .hero h1 {
@@ -625,19 +677,43 @@ textarea {
     font-weight: 600;
 }
 
-.hero__art {
-    justify-self: center;
-    max-width: 18rem;
+.hero__facts li::before {
+    content: "✓ ";
+    color: var(--fb-success);
 }
 
-.hero__art img {
-    filter: var(--fb-art-shadow);
+/* Banner photos: a large Koshari photo with a small Basbousa photo overlapping its corner. */
+.hero__art {
+    position: relative;
+    justify-self: center;
+    width: 100%;
+    max-width: 15rem;
+    margin-bottom: var(--fb-space-4);
+}
+
+.hero__photo {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--fb-radius);
+    box-shadow: var(--fb-photo-ring), var(--fb-shadow-lg);
+    transform: rotate(2deg);
+}
+
+.hero__photo--small {
+    position: absolute;
+    left: calc(var(--fb-space-5) * -1);
+    bottom: calc(var(--fb-space-5) * -1);
+    width: 42%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: rotate(-4deg);
 }
 
 /* ---------- 8. Menu: category chips (UI-5) ---------- */
 .category-nav {
     position: sticky;
-    top: var(--fb-header-h);
+    top: var(--fb-sticky-top, var(--fb-header-h));   /* the real header height, set by menu.js */
     z-index: 10;
     margin: 0 calc(var(--fb-space-4) * -1);
     padding: var(--fb-space-2) var(--fb-space-4);
@@ -672,13 +748,29 @@ textarea {
     font-weight: 600;
     white-space: nowrap;
     text-decoration: none;
-    transition: background-color var(--fb-fast) var(--fb-ease), border-color var(--fb-fast) var(--fb-ease);
+    box-shadow: var(--fb-shadow-sm);
+    transition: background-color var(--fb-fast) var(--fb-ease), border-color var(--fb-fast) var(--fb-ease),
+        color var(--fb-fast) var(--fb-ease), box-shadow var(--fb-fast) var(--fb-ease);
 }
 
 .chip:hover {
     border-color: var(--fb-primary);
     background: var(--fb-primary-soft);
     color: var(--fb-ink);
+}
+
+/* The section being read (static/js/menu.js marks its chip; without JavaScript no chip is marked). */
+.chip[aria-current="location"] {
+    border-color: var(--fb-ink);
+    background: var(--fb-ink);
+    color: var(--fb-surface);
+    box-shadow: var(--fb-shadow);
+}
+
+.chip[aria-current="location"]:hover {
+    background: var(--fb-primary-dark);
+    border-color: var(--fb-primary-dark);
+    color: var(--fb-surface);
 }
 
 /* ---------- 9. Menu: sections and dish cards (UI-5, UI-6) ---------- */
@@ -695,7 +787,20 @@ textarea {
 }
 
 .menu-section__head h2 {
+    position: relative;
+    padding-bottom: var(--fb-space-2);
     font-size: var(--fb-text-xl);
+}
+
+.menu-section__head h2::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: var(--fb-space-6);
+    height: var(--fb-space-1);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-primary-grad);
 }
 
 .menu-section__count {
@@ -717,6 +822,7 @@ textarea {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    border: 1px solid var(--fb-hairline);
     border-radius: var(--fb-radius);
     background: var(--fb-surface);
     box-shadow: var(--fb-shadow);
@@ -730,15 +836,25 @@ textarea {
     }
 
     .dish-card:hover .dish-card__media img {
-        transform: scale(1.03);
+        transform: scale(var(--fb-zoom));
     }
 }
 
+/* The warm sand colour shows while a photo loads, so nothing jumps; a soft shade at the bottom
+   of the photo gives it depth. */
 .dish-card__media {
     position: relative;
     aspect-ratio: 4 / 3;
     overflow: hidden;
     background: var(--fb-sand);
+}
+
+.dish-card__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--fb-photo-shade);
+    pointer-events: none;
 }
 
 .dish-card__media img {
@@ -750,8 +866,10 @@ textarea {
 
 .badge {
     position: absolute;
+    z-index: 1;
     top: var(--fb-space-3);
     left: var(--fb-space-3);
+    box-shadow: var(--fb-shadow-sm);
     padding: var(--fb-space-1) var(--fb-space-3);
     border-radius: var(--fb-radius-pill);
     font-size: var(--fb-text-sm);
@@ -807,6 +925,14 @@ textarea {
     font-variant-numeric: tabular-nums;
     color: var(--fb-ink);
     white-space: nowrap;
+}
+
+/* On a dish card the price sits in a soft pill. */
+.dish-card .price {
+    padding: var(--fb-space-1) var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-primary-soft);
+    color: var(--fb-primary-dark);
 }
 
 .add-form {
@@ -1506,6 +1632,10 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
 
     .dish-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hero__art {
+        max-width: 18rem;
     }
 
     .hero {
@@ -2517,6 +2647,36 @@ select {
     .order-history td::before {
         content: none;
     }
+}
+
+/* ---------- 12f. Finish: shared depth for cards, empty states and error pages ---------- */
+.cart-line,
+.summary-card,
+.empty-state,
+.report-card {
+    border: 1px solid var(--fb-hairline);
+}
+
+.summary-card {
+    box-shadow: var(--fb-shadow-lg);
+}
+
+.summary-card .btn {
+    min-height: var(--fb-input-h);
+}
+
+.empty-state__art,
+.error-page__art {
+    filter: var(--fb-art-shadow);
+}
+
+.error-page h1 {
+    margin-top: var(--fb-space-2);
+}
+
+.notice {
+    border: 1px solid var(--fb-hairline);
+    box-shadow: var(--fb-shadow-sm);
 }
 
 /* ---------- 13. Motion (UI-9) ---------- */

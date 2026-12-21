@@ -8,6 +8,9 @@
     <link rel="icon" th:href="@{/images/logo-mark.svg}" type="image/svg+xml">
     <link rel="preload" th:href="@{/fonts/fraunces-latin.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/site.css}">
+    <!-- Marks the page as "JavaScript on" before it is drawn, so the no-JavaScript controls never flash. -->
+    <script>document.documentElement.classList.add('js');</script>
+    <script th:src="@{/js/cart.js}" defer></script>
     <script th:if="${pageScript != null}" th:src="@{${pageScript}}" defer></script>
 </head>
 <body>
@@ -17,6 +20,17 @@
         <a class="brand" th:href="@{/}">
             <img class="brand__mark" th:src="@{/images/logo-mark.svg}" alt="" width="36" height="36">
             <span class="brand__name">FreshBite</span>
+        </a>
+        <a class="cart-button" th:if="${cartSummary != null}" th:href="@{/cart}" data-cart-button
+           th:attr="aria-label=${cartSummary.label()}">
+            <svg class="cart-button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.5L21 8H6.2" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="10" cy="20" r="1.6" fill="currentColor"/>
+                <circle cx="17" cy="20" r="1.6" fill="currentColor"/>
+            </svg>
+            <span class="cart-button__count" data-cart-count th:text="${cartSummary.itemCount()}">0</span>
+            <span class="cart-button__total" data-cart-total th:text="${cartSummary.totalText()}">0.00 AED</span>
         </a>
     </div>
 </header>
@@ -29,5 +43,6 @@
         <p>Cash on delivery or card</p>
     </div>
 </footer>
+<div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
 </body>
 </html>

@@ -67,6 +67,14 @@
             }
         });
 
+        // The Add forms carry the category too, in case one is ever sent without JavaScript.
+        Array.prototype.forEach.call(document.querySelectorAll('form[data-cart-form="add"]'), function (add) {
+            var input = add.querySelector('input[name="category"]');
+            if (input) {
+                input.value = category;
+            }
+        });
+
         if (count) {
             var label = countText(shown);
             if (count.textContent !== label) {

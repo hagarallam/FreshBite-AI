@@ -1,7 +1,9 @@
 package com.freshbite.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
@@ -22,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -40,6 +43,9 @@ import com.freshbite.menu.MenuItemRepository;
 @DisplayName("Phone and keyboard use (USE-1, USE-3)")
 class AccessibilityMarkupTest {
 
+    private static final Pattern INPUT = Pattern.compile("<input\\b[^>]*>");
+    private static final Pattern BUTTON = Pattern.compile("<button\\b[^>]*>");
+    private static final Pattern ID = Pattern.compile("\\bid=\"([^\"]+)\"");
     private static final Pattern CSS_RULE = Pattern.compile("([^{}]+)\\{([^}]*)}");
     private static final Pattern TOKEN = Pattern.compile("(--fb-[a-z0-9-]+)\\s*:\\s*([^;]+);");
     private static final Pattern TOKEN_USE = Pattern.compile("var\\((--fb-[a-z0-9-]+)\\)");
@@ -54,36 +60,70 @@ class AccessibilityMarkupTest {
     private MenuItemRepository repository;
 
     private String menuHtml;
+    private String cartHtml;
 
     @BeforeEach
     void loadPages() throws Exception {
         repository.deleteAll();
-        repository.save(new MenuItem("Koshari", "Fake description", Category.MAINS,
+        MenuItem koshari = repository.save(new MenuItem("Koshari", "Fake description", Category.MAINS,
                 new BigDecimal("65.00"), 30, true));
-        repository.save(new MenuItem("Basbousa", "Fake description", Category.DESSERTS,
+        MenuItem basbousa = repository.save(new MenuItem("Basbousa", "Fake description", Category.DESSERTS,
                 new BigDecimal("30.00"), 20, true));
         repository.save(new MenuItem("Hawawshi", "Fake description", Category.SANDWICHES,
                 new BigDecimal("35.00"), 0, true));
 
-        menuHtml = page("/");
+        MockHttpSession session = new MockHttpSession();
+        for (MenuItem dish : List.of(koshari, basbousa)) {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
+                    .andExpect(status().isSeeOther());
+        }
+        menuHtml = page("/", session);
+        cartHtml = page("/cart", session);
     }
 
     @Test
-    @DisplayName("The menu fits the phone screen width and is in English")
+    @DisplayName("The menu and the cart fit the phone screen width and are in English")
     void viewportAndLanguage() {
-        assertThat(menuHtml).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
-                .contains("<html lang=\"en\">");
+        for (String html : List.of(menuHtml, cartHtml)) {
+            assertThat(html).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+                    .contains("<html lang=\"en\">");
+        }
     }
 
     @Test
-    @DisplayName("F1: the menu has no input to fill in (no text search)")
-    void menuHasNoInput() {
-        assertThat(menuHtml).doesNotContain("<input");
+    @DisplayName("Every quantity box on the cart page has a visible label")
+    void everyInputHasALabel() {
+        List<String> visibleInputs = visibleInputs(cartHtml);
+        assertThat(visibleInputs).as("the cart page has quantity boxes").hasSize(2);
+
+        for (String input : visibleInputs) {
+            Matcher id = ID.matcher(input);
+            assertThat(id.find()).as("input has an id: %s", input).isTrue();
+            assertThat(cartHtml).as("label for %s", id.group(1)).contains("<label for=\"" + id.group(1) + "\">");
+        }
+        // F1: the menu has no visible input (no text search); its forms hold only hidden fields and buttons.
+        assertThat(visibleInputs(menuHtml)).as("the menu has no visible input").isEmpty();
     }
 
     @Test
-    @DisplayName("Chips are real links named by their text (UI-5, USE-3)")
-    void chipsHaveNames() {
+    @DisplayName("Every button says what it does for screen readers, e.g. 'Add Koshari'")
+    void everyButtonHasAnAccessibleName() {
+        assertThat(menuHtml).contains("aria-label=\"Add Koshari\"", "aria-label=\"Add Basbousa\"");
+        assertThat(cartHtml).contains("aria-label=\"Remove Koshari\"", "aria-label=\"Update quantity of Koshari\"");
+        for (String html : List.of(menuHtml, cartHtml)) {
+            Matcher button = BUTTON.matcher(html);
+            int count = 0;
+            while (button.find()) {
+                count++;
+                assertThat(button.group()).contains("aria-label=\"");
+            }
+            assertThat(count).isPositive();
+        }
+    }
+
+    @Test
+    @DisplayName("Chips are real links named by their text, and every Add is a real button named \"Add [dish]\" (UI-5, USE-3)")
+    void chipsAndAddButtonsHaveNames() {
         int start = menuHtml.indexOf("class=\"category-nav\"");
         String nav = menuHtml.substring(start, menuHtml.indexOf("</nav>", start));
         Matcher chip = Pattern.compile("<a class=\"chip\" href=\"[^\"#]+\"[^>]*>([^<]+)</a>").matcher(nav);
@@ -92,6 +132,7 @@ class AccessibilityMarkupTest {
             names.add(chip.group(1).strip());
         }
         assertThat(names).containsExactly("All", "Mains", "Sandwiches", "Desserts");
+        assertThat(menuHtml).containsPattern("<button type=\"submit\" class=\"btn btn--primary btn--add\"\\s+aria-label=\"Add Koshari\">");
     }
 
     @Test
@@ -116,7 +157,7 @@ class AccessibilityMarkupTest {
             repository.save(new MenuItem("Mains Dish " + i, "Fake description", Category.MAINS,
                     new BigDecimal("40.00"), 10, true));
         }
-        String html = page("/");
+        String html = page("/", new MockHttpSession());
 
         Matcher photo = Pattern.compile("<img src=\"[^\"]+\"\\s+alt=\"([^\"]*)\"[^>]*class=\"dish-card__photo\"[^>]*>")
                 .matcher(html);
@@ -133,10 +174,12 @@ class AccessibilityMarkupTest {
     @Test
     @DisplayName("Every control can be reached with the keyboard: native controls only, no tab order changes")
     void keyboardReachable() {
-        assertThat(menuHtml).doesNotContainPattern("tabindex=\"[1-9]")
-                .doesNotContain("onclick=")
-                .doesNotContain("role=\"button\"")
-                .doesNotContainPattern("<a(?![^>]*href=)[^>]*>");
+        for (String html : List.of(menuHtml, cartHtml)) {
+            assertThat(html).doesNotContainPattern("tabindex=\"[1-9]")
+                    .doesNotContain("onclick=")
+                    .doesNotContain("role=\"button\"")
+                    .doesNotContainPattern("<a(?![^>]*href=)[^>]*>");
+        }
     }
 
     @Test
@@ -159,6 +202,17 @@ class AccessibilityMarkupTest {
             double px = width.group(3).equals("px") ? value : value * 16;
             assertThat(px).as("%s in site.css", width.group()).isLessThanOrEqualTo(375);
         }
+    }
+
+    private static List<String> visibleInputs(String html) {
+        List<String> inputs = new ArrayList<>();
+        Matcher input = INPUT.matcher(html);
+        while (input.find()) {
+            if (!input.group().contains("type=\"hidden\"")) {
+                inputs.add(input.group());
+            }
+        }
+        return inputs;
     }
 
     /** The largest min-height (px) in any rule whose selector list includes this selector. */
@@ -205,8 +259,8 @@ class AccessibilityMarkupTest {
         return resolved.toString();
     }
 
-    private String page(String path) throws Exception {
-        return mockMvc.perform(get(path))
+    private String page(String path, MockHttpSession session) throws Exception {
+        return mockMvc.perform(get(path).session(session))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     }

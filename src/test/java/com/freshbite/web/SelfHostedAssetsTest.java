@@ -109,7 +109,7 @@ class SelfHostedAssetsTest {
             }
         }
 
-        assertThat(checked).contains("site.css", "menu.js", "layout.html", "menu.html");
+        assertThat(checked).contains("site.css", "cart.js", "menu.js", "layout.html", "menu.html", "cart.html");
     }
 
     private static List<String> sampleDishNames() throws IOException {

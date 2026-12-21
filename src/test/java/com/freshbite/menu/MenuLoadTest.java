@@ -42,7 +42,7 @@ class MenuLoadTest {
     }
 
     @Test
-    @DisplayName("Over a real connection the whole sample menu arrives (27 dish cards, Hawawshi sold out)")
+    @DisplayName("Over a real connection the whole sample menu arrives (26 Add forms), each with a CSRF token")
     void wholePageArrives() throws Exception {
         try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
             HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/?category=mains"))
@@ -53,8 +53,9 @@ class MenuLoadTest {
             assertThat(response.statusCode()).isEqualTo(200);
             String html = response.body();
             assertThat(html).contains("</html>");
-            assertThat(html.split("<li id=\"dish-", -1).length - 1).as("27 visible sample dishes").isEqualTo(27);
-            assertThat(html.split("class=\"sold-out-note\"", -1).length - 1).as("Hawawshi sold out").isEqualTo(1);
+            int forms = html.split("data-cart-form=\"add\"", -1).length - 1;
+            assertThat(forms).as("27 visible sample dishes, Hawawshi sold out").isEqualTo(26);
+            assertThat(html.split("name=\"_csrf\"", -1).length - 1).isGreaterThanOrEqualTo(forms);
         }
     }
 

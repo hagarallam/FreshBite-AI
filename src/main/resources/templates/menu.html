@@ -75,7 +75,21 @@
                             <p class="portion" th:text="${dish.portionText}">per plate</p>
                         </div>
                         <p th:if="${dish.soldOut}" class="sold-out-note" aria-hidden="true">Sold out</p>
+                        <form th:unless="${dish.soldOut}" method="post" th:action="@{/cart/add}" class="add-form"
+                              data-cart-form="add">
+                            <input type="hidden" name="dishId" th:value="${dish.id}">
+                            <input type="hidden" name="category" th:value="${menu.filter.categoryKey}">
+                            <button type="submit" class="btn btn--primary btn--add"
+                                    th:attr="aria-label=|Add ${dish.name}|">
+                                <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4"
+                                          stroke-linecap="round"/>
+                                </svg><span class="btn__label">Add</span>
+                            </button>
+                        </form>
                     </div>
+                    <p th:if="${cartErrorDishId != null and cartErrorDishId == dish.id}" role="alert" class="alert"
+                       th:text="${cartError}">Message</p>
                 </div>
             </li>
         </ul>

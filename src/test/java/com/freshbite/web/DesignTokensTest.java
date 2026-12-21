@@ -147,7 +147,7 @@ class DesignTokensTest {
     }
 
     @Test
-    @DisplayName("The orange --fb-accent is kept for the cart-count badge only: no other rule uses it (UI-1)")
+    @DisplayName("The orange --fb-accent is used only by the cart-count badge in the header (UI-1)")
     void accentOnlyOnTheCartBadge() {
         Matcher rule = Pattern.compile("([^{}]+)\\{([^{}]*)\\}").matcher(rules);
         List<String> selectors = new ArrayList<>();
@@ -156,7 +156,7 @@ class DesignTokensTest {
                 selectors.add(rule.group(1).strip());
             }
         }
-        assertThat(selectors).allMatch(selector -> selector.contains(".cart-button__count"));
+        assertThat(selectors).isNotEmpty().allMatch(selector -> selector.contains(".cart-button__count"));
     }
 
     /** Clearly orange: a strong colour (chroma at least 25%) with a hue from 15 to 45 degrees. */

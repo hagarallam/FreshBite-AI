@@ -14,11 +14,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
-import org.springframework.http.HttpStatus;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.stereotype.Controller;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.server.ResponseStatusException;
+
+import com.freshbite.common.DishNotFoundException;
 
 /**
  * Error pages are checked against a running server: MockMvc does not render the server's error
@@ -65,12 +68,30 @@ class ErrorPageTest {
     }
 
     @Test
-    @DisplayName("An address that does not exist shows the friendly 'Page not found' page, never 200")
-    void unknownAddressIsNotFound() throws Exception {
+    @DisplayName("A form sent without the anti-forgery token shows the friendly 403 page")
+    void missingCsrfTokenShowsForbiddenPage() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(uri("/cart/add"))
+                .header("Accept", "text/html")
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString("dishId=1"))
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(403);
+        assertThat(response.body())
+                .contains("Sorry, you can't do that")
+                .contains("This page may have expired. Please go back to the menu and try again.")
+                .contains("Back to the menu");
+        assertFriendly(response.body());
+    }
+
+    @Test
+    @DisplayName("An address that is not public is refused with the friendly 403 page, never 200")
+    void unknownAddressIsDenied() throws Exception {
         HttpResponse<String> response = get("/secret");
 
-        assertThat(response.statusCode()).isEqualTo(404);
-        assertThat(response.body()).contains("Page not found");
+        assertThat(response.statusCode()).isEqualTo(403);
+        assertThat(response.body()).contains("Sorry, you can't do that");
         assertFriendly(response.body());
     }
 
@@ -78,7 +99,9 @@ class ErrorPageTest {
     @DisplayName("Every error page has a friendly picture, a pill 'Back to the menu' button and a target for the skip link")
     void errorPagesAreStyled() throws Exception {
         for (String path : new String[] {"/test-errors/404", "/test-errors/500", "/secret"}) {
-            String body = get(path).body();
+            // A first visit without a session cookie gets ";jsessionid=..." on its links; that is not
+            // what this test is about.
+            String body = get(path).body().replaceAll(";jsessionid=[0-9A-Fa-f]+", "");
 
             assertThat(body).as(path)
                     .contains("<main id=\"main\" class=\"error-page\">")
@@ -114,6 +137,14 @@ class ErrorPageTest {
         ErrorTriggerController errorTriggerController() {
             return new ErrorTriggerController();
         }
+
+        @Bean
+        @Order(0)
+        SecurityFilterChain testErrorsChain(HttpSecurity http) throws Exception {
+            http.securityMatcher("/test-errors/**")
+                    .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+            return http.build();
+        }
     }
 
     @Controller
@@ -121,7 +152,7 @@ class ErrorPageTest {
 
         @GetMapping("/test-errors/404")
         String notFound() {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            throw new DishNotFoundException();
         }
 
         @GetMapping("/test-errors/500")

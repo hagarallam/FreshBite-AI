@@ -26,6 +26,10 @@
     --fb-border-strong: #8A847E;
     --fb-cream-glass: rgba(255, 248, 240, 0.94);
     --fb-surface-glass: rgba(255, 255, 255, 0.75);
+    --fb-on-ink-soft: rgba(255, 255, 255, 0.12);
+    --fb-on-ink-strong: rgba(255, 255, 255, 0.22);
+    --fb-ring-success: rgba(47, 125, 50, 0.3);
+    --fb-ring-danger: rgba(180, 35, 24, 0.35);
     --fb-hero-bg:
         radial-gradient(circle at 85% 20%, rgba(22, 101, 52, 0.12), transparent 45%),
         radial-gradient(circle at 10% 90%, rgba(22, 101, 52, 0.08), transparent 50%),
@@ -88,12 +92,18 @@
     --fb-fade-out: 200ms;
     --fb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     --fb-lift: -4px;
+    --fb-busy-opacity: 0.5;  /* a cart line that is being saved */
 
     /* Sizes */
     --fb-tap: 44px;        /* buttons and links (UI-3, USE-1) */
     --fb-input-h: 48px;    /* inputs (UI-10) */
+    --fb-icon-sm: 16px;
     --fb-icon-md: 24px;
     --fb-logo: 36px;
+    --fb-badge: 24px;
+    --fb-dot: 8px;
+    --fb-thumb-sm: 72px;
+    --fb-thumb: 96px;
     --fb-empty-art: 160px;
 
     /* Layout */
@@ -136,7 +146,7 @@ body {
     background: var(--fb-page-bg);
     overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
-    /* Footer stays at the bottom of short pages such as an error page. */
+    /* Footer stays at the bottom of short pages such as an almost empty cart. */
     display: flex;
     flex-direction: column;
     min-height: 100vh;
@@ -181,7 +191,9 @@ a:active {
 
 .brand:active,
 .chip:active,
-.skip-link:active {
+.back-link:active,
+.skip-link:active,
+.toast a:active {
     transform: scale(0.97);
 }
 
@@ -214,6 +226,19 @@ textarea:focus-visible {
 
 .skip-link:focus {
     top: var(--fb-space-2);
+}
+
+/* Shown only with or without JavaScript (the class "js" is set in the page head). */
+.js-only {
+    display: none;
+}
+
+.js .js-only {
+    display: inline-flex;
+}
+
+.js .no-js-only {
+    display: none;
 }
 
 /* ---------- 3. Header and footer (UI-4) ---------- */
@@ -265,6 +290,64 @@ textarea:focus-visible {
     font-size: var(--fb-text-lg);
     font-weight: 700;
     letter-spacing: -0.02em;
+}
+
+.cart-button {
+    gap: var(--fb-space-2);
+    padding: var(--fb-space-1) var(--fb-space-4) var(--fb-space-1) var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-primary);
+    color: var(--fb-surface);
+    font-weight: 600;
+    font-size: var(--fb-text-sm);
+    box-shadow: var(--fb-shadow-primary);
+    transition: background-color var(--fb-fast) var(--fb-ease), transform var(--fb-fast) var(--fb-ease),
+        box-shadow var(--fb-fast) var(--fb-ease);
+}
+
+.cart-button:hover {
+    background: var(--fb-primary-dark);
+    color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-primary-hover);
+}
+
+.cart-button:active {
+    transform: scale(0.97);
+}
+
+.cart-button__icon {
+    width: var(--fb-icon-md);
+    height: var(--fb-icon-md);
+}
+
+.cart-button__count {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--fb-badge);
+    height: var(--fb-badge);
+    padding: 0 var(--fb-space-2);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-accent);
+    color: var(--fb-ink);
+    font-size: var(--fb-text-xs);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.cart-button__total {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Short pulse when the cart changes (UI-7: at most 400 ms). */
+.cart-button.is-bumped {
+    animation: fb-bump var(--fb-pulse) var(--fb-ease);
+}
+
+@keyframes fb-bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.08); }
+    100% { transform: scale(1); }
 }
 
 .site-footer {
@@ -347,17 +430,22 @@ button:hover,
     color: var(--fb-surface);
 }
 
-/* Main buttons: a warm gradient with a soft coloured shadow; they rise 1 px on hover. The
-   disabled state below still wins. */
-.btn {
+/* Main buttons (every .btn that is not quiet): a warm gradient with a soft coloured
+   shadow; they rise 1 px on hover. :where() keeps the specificity of .btn, so the states below
+   (busy, added, disabled) still win. */
+.btn:where(:not(.btn--quiet)) {
     background: var(--fb-primary-grad);
     box-shadow: var(--fb-shadow-primary);
 }
 
-.btn:hover {
+.btn:where(:not(.btn--quiet)):hover {
     background: var(--fb-primary-grad-hover);
     box-shadow: var(--fb-shadow-primary-hover);
     transform: translateY(-1px);
+}
+
+.btn:where(:not(.btn--quiet)):active {
+    transform: scale(0.97);
 }
 
 button:active,
@@ -373,6 +461,38 @@ button[aria-disabled="true"],
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
+}
+
+.btn__icon {
+    width: var(--fb-icon-sm);
+    height: var(--fb-icon-sm);
+    flex: none;
+}
+
+.btn--quiet {
+    background: var(--fb-sand);
+    color: var(--fb-ink);
+}
+
+.btn--quiet:hover {
+    background: var(--fb-primary-soft);
+    color: var(--fb-ink);
+}
+
+/* Add button states (UI-7): waiting and done. */
+.btn--add.is-busy {
+    background: var(--fb-primary-dark);
+    color: var(--fb-surface);            /* "Adding…" stays readable while waiting */
+    cursor: progress;
+}
+
+.btn--add.is-added {
+    background: var(--fb-success);
+    box-shadow: 0 0 0 var(--fb-space-1) var(--fb-ring-success);
+}
+
+.btn--add.is-added .btn__icon {
+    display: none;                       /* "Added ✓" carries its own tick */
 }
 
 input,
@@ -394,11 +514,94 @@ textarea:focus {
 }
 
 /* ---------- 6. Messages (USE-2, UI-7) ---------- */
+.alert {
+    margin: var(--fb-space-2) 0;
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border-left: 4px solid var(--fb-danger);
+    border-radius: 0 var(--fb-radius-sm) var(--fb-radius-sm) 0;
+    background: var(--fb-danger-soft);
+    color: var(--fb-danger);              /* the danger colour (UI-7, UI-10); 6:1 on its background */
+    font-size: var(--fb-text-sm);
+    font-weight: 600;
+}
+
 .notice {
     padding: var(--fb-space-4);
     border-radius: var(--fb-radius);
     background: var(--fb-primary-soft);
     color: var(--fb-ink);
+}
+
+.toast-region {
+    position: fixed;
+    left: var(--fb-space-4);
+    right: var(--fb-space-4);
+    bottom: var(--fb-space-4);
+    z-index: 50;
+    display: grid;
+    justify-items: center;
+    gap: var(--fb-space-2);
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: var(--fb-space-4);
+    max-width: 100%;
+    padding: var(--fb-space-3) var(--fb-space-3) var(--fb-space-3) var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-ink-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-lg);
+    font-weight: 600;
+    pointer-events: auto;
+    animation: fb-toast-in var(--fb-medium) var(--fb-ease);
+}
+
+.toast::before {
+    content: "";
+    flex: none;
+    width: var(--fb-dot);
+    height: var(--fb-dot);
+    border-radius: 50%;
+    background: var(--fb-success);
+    box-shadow: 0 0 0 var(--fb-space-1) var(--fb-ring-success);
+}
+
+.toast--error::before {
+    background: var(--fb-danger);
+    box-shadow: 0 0 0 var(--fb-space-1) var(--fb-ring-danger);
+}
+
+.toast a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fb-tap);
+    padding: 0 var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-on-ink-soft);
+    color: var(--fb-surface);
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.toast a:hover {
+    background: var(--fb-on-ink-strong);
+    color: var(--fb-surface);
+}
+
+.toast.is-leaving {
+    opacity: 0;
+    transform: translateY(var(--fb-space-2));
+    transition: opacity var(--fb-medium) var(--fb-ease), transform var(--fb-medium) var(--fb-ease);
+}
+
+@keyframes fb-toast-in {
+    from { opacity: 0; transform: translateY(var(--fb-space-3)); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 /* ---------- 7. Menu: welcome banner (UI-5) ---------- */
@@ -730,7 +933,7 @@ textarea:focus {
     font-size: var(--fb-text-md);
 }
 
-/* Bottom row: price and portion on the left, the "Sold out" bar on the right when sold out (UI-6). */
+/* Bottom row: price and portion on the left, the pill "+ Add" on the right (UI-6). */
 .dish-card__footer {
     display: flex;
     align-items: center;
@@ -763,8 +966,13 @@ textarea:focus {
     font-size: var(--fb-text-sm);
 }
 
-/* A sold-out card keeps the same shape as the others: a quiet "Sold out" bar in its footer
-   (UI-6). It is text, not a button. */
+.add-form {
+    flex: none;
+    margin: 0;
+}
+
+/* A sold-out card keeps the same shape as the others: a quiet "Sold out" bar where Add would be
+   (UI-6: no Add button). It is text, not a button. */
 .sold-out-note {
     display: flex;
     flex: none;
@@ -778,7 +986,280 @@ textarea:focus {
     font-weight: 600;
 }
 
-/* ---------- 10. Empty states ---------- */
+/* A refusal appears under the Add button, so the button the visitor pressed never moves. */
+.dish-card__footer + .alert {
+    margin-bottom: 0;
+}
+
+/* ---------- 10. Cart page (UI-8) ---------- */
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--fb-space-3);
+    margin: var(--fb-space-4) 0 var(--fb-space-5);
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fb-tap);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cart-layout {
+    display: grid;
+    gap: var(--fb-space-5);
+    align-items: start;
+}
+
+.cart-lines {
+    display: grid;
+    gap: var(--fb-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cart-line {
+    display: grid;
+    grid-template-columns: var(--fb-thumb-sm) minmax(0, 1fr);
+    grid-template-areas:
+        "thumb info"
+        "qty   qty"
+        "total remove";
+    gap: var(--fb-space-3) var(--fb-space-4);
+    align-items: center;
+    padding: var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+    transition: opacity var(--fb-medium) var(--fb-ease), transform var(--fb-medium) var(--fb-ease);
+}
+
+.cart-line.is-marked {
+    box-shadow: inset 4px 0 0 var(--fb-danger), var(--fb-shadow-sm);
+}
+
+/* A removed line fades out (UI-8: 200 ms). */
+.cart-line.is-removing {
+    opacity: 0;
+    transform: translateX(var(--fb-space-4));
+    transition-duration: var(--fb-fade-out);
+}
+
+.cart-line__thumb {
+    grid-area: thumb;
+    width: var(--fb-thumb-sm);
+    aspect-ratio: 1;                     /* square, like the menu photos (UI-11) */
+    border-radius: var(--fb-radius-sm);
+    object-fit: cover;
+    background: var(--fb-sand);
+}
+
+.cart-line__info {
+    grid-area: info;
+    min-width: 0;
+}
+
+.cart-line__name {
+    font-size: var(--fb-text-lead);
+}
+
+.cart-line__unit {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+}
+
+.cart-line__unit span {
+    font-weight: 700;                     /* prices: bold tabular figures (UI-2) */
+    font-variant-numeric: tabular-nums;
+}
+
+/* Label above the box, error message under it (UI-10). */
+.quantity-form {
+    grid-area: qty;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--fb-space-1);
+    margin: 0;
+}
+
+.quantity-form .alert {
+    margin: var(--fb-space-1) 0 0;
+}
+
+/* The wrong field gets a red border (UI-10). */
+.stepper:has(.stepper__input[aria-invalid="true"]) {
+    border-color: var(--fb-danger);
+}
+
+.stepper__input[aria-invalid="true"] {
+    border: 2px solid var(--fb-danger);
+    border-radius: var(--fb-radius-sm);
+}
+
+/* A line that is being saved (UI-8): its amount fades until the server answers. */
+.cart-line[aria-busy="true"] {
+    cursor: progress;
+}
+
+.cart-line[aria-busy="true"] .cart-line__total {
+    opacity: var(--fb-busy-opacity);
+}
+
+.quantity-form label {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+    font-weight: 600;
+}
+
+.stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fb-space-1);
+    padding: var(--fb-space-1);
+    border: 1px solid var(--fb-sand);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-cream);
+}
+
+/* Round 44 px − / + buttons (UI-3). */
+.stepper__btn {
+    width: var(--fb-tap);
+    height: var(--fb-tap);
+    padding: 0;
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-surface);
+    color: var(--fb-ink);
+    font-size: var(--fb-text-lg);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+.stepper__btn:hover {
+    background: var(--fb-primary-soft);
+    color: var(--fb-ink);
+}
+
+.stepper__input {
+    width: 3.5rem;
+    border: 0;
+    background: transparent;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* Without JavaScript there are no − / + buttons: the box is a plain input, not a pill. */
+html:not(.js) .stepper {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+html:not(.js) .stepper__input {
+    border: 1px solid var(--fb-border-strong);
+    background: var(--fb-surface);
+}
+
+html:not(.js) .stepper__input[aria-invalid="true"] {
+    border: 2px solid var(--fb-danger);
+}
+
+.stepper__input::-webkit-outer-spin-button,
+.stepper__input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.cart-line__total {
+    grid-area: total;
+    white-space: nowrap;                 /* an amount never breaks between number and AED */
+    font-size: var(--fb-text-lead);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.remove-form {
+    grid-area: remove;
+    justify-self: end;
+    margin: 0;
+}
+
+/* Remove: a round 44 px bin icon; its name ("Remove Koshari") is in aria-label (UI-8, USE-3). */
+.bin-btn {
+    width: var(--fb-tap);
+    height: var(--fb-tap);
+    padding: 0;
+    border-radius: var(--fb-radius-pill);
+    background: transparent;
+    color: var(--fb-muted);
+}
+
+.bin-btn:hover {
+    background: var(--fb-danger-soft);
+    color: var(--fb-danger);
+}
+
+.bin-btn:focus-visible {
+    outline-color: var(--fb-danger);
+}
+
+.bin-btn:active {
+    transform: scale(0.97);
+}
+
+.bin-btn__icon {
+    width: var(--fb-icon-sm);
+    height: var(--fb-icon-sm);
+    flex: none;
+}
+
+.summary-card {
+    display: grid;
+    gap: var(--fb-space-3);
+    padding: var(--fb-space-5);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow);
+}
+
+.summary-card__title {
+    font-size: var(--fb-text-lg);
+}
+
+.summary-card__row {
+    display: flex;
+    justify-content: space-between;
+    color: var(--fb-muted);
+}
+
+.cart-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: var(--fb-space-3);
+    border-top: 1px dashed var(--fb-sand);
+    font-weight: 600;
+}
+
+.cart-total strong {
+    font-size: var(--fb-text-xl);
+    font-variant-numeric: tabular-nums;
+}
+
+.summary-card__note {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+    text-align: center;
+}
+
 .empty-state {
     display: grid;
     justify-items: center;
@@ -843,6 +1324,21 @@ textarea:focus {
         grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
         padding: var(--fb-space-7);
     }
+
+    .cart-line {
+        grid-template-columns: var(--fb-thumb) minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "thumb info qty total"
+            "thumb info qty remove";
+    }
+
+    .cart-line__thumb {
+        width: var(--fb-thumb);
+    }
+
+    .cart-line__total {
+        justify-self: end;
+    }
 }
 
 @media (min-width: 1024px) {
@@ -857,6 +1353,16 @@ textarea:focus {
     .hero__art {
         max-width: 26rem;
     }
+
+    .cart-layout {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    }
+
+    /* The summary stays in view while the lines scroll (UI-8). */
+    .cart-layout .summary-card {
+        position: sticky;
+        top: calc(var(--fb-header-h) + var(--fb-space-5));
+    }
 }
 
 @media (min-width: 1200px) {
@@ -866,8 +1372,14 @@ textarea:focus {
 }
 
 /* ---------- 12f. Finish: shared depth for cards, empty states and error pages ---------- */
+.cart-line,
+.summary-card,
 .empty-state {
     border: 1px solid var(--fb-hairline);
+}
+
+.summary-card {
+    box-shadow: var(--fb-shadow-lg);
 }
 
 .empty-state__art,

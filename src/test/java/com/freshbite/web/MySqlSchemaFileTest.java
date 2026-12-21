@@ -26,7 +26,7 @@ class MySqlSchemaFileTest {
     }
 
     @Test
-    @DisplayName("The schema has only the dish table (menu, F1)")
+    @DisplayName("The schema has only the dish table (menu and cart, F1 and F2)")
     void onlyTheDishTable() {
         assertThat(schema.split("create table", -1)).hasSize(2);
         assertThat(schema).contains("create table if not exists menu_item (");

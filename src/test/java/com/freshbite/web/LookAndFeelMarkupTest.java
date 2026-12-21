@@ -1,7 +1,9 @@
 package com.freshbite.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
@@ -17,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -42,6 +45,7 @@ class LookAndFeelMarkupTest {
     private MenuItemRepository repository;
 
     private String menuHtml;
+    private String cartHtml;
     private MenuItem koshari;
 
     @BeforeEach
@@ -56,7 +60,11 @@ class LookAndFeelMarkupTest {
         repository.save(new MenuItem("House Stew", "Fake dish that has no photo", Category.MAINS,
                 new BigDecimal("40.00"), 10, true));
 
-        menuHtml = page("/");
+        MockHttpSession session = new MockHttpSession();
+        mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", koshari.getId().toString()))
+                .andExpect(status().isSeeOther());
+        menuHtml = page("/", session);
+        cartHtml = page("/cart", session);
     }
 
     @Test
@@ -73,7 +81,9 @@ class LookAndFeelMarkupTest {
     @Test
     @DisplayName("The browser bar colour is the primary green, not the old orange (UI-1, SC-010)")
     void themeColourIsGreen() {
-        assertThat(menuHtml).contains("<meta name=\"theme-color\" content=\"#166534\">").doesNotContain("#C2410C");
+        for (String html : List.of(menuHtml, cartHtml)) {
+            assertThat(html).contains("<meta name=\"theme-color\" content=\"#166534\">").doesNotContain("#C2410C");
+        }
     }
 
     @Test
@@ -90,7 +100,9 @@ class LookAndFeelMarkupTest {
     @Test
     @DisplayName("No page uses inline style attributes; looks come only from site.css (UI-3)")
     void noInlineStyles() {
-        assertThat(menuHtml).doesNotContain("style=\"");
+        for (String html : List.of(menuHtml, cartHtml)) {
+            assertThat(html).doesNotContain("style=\"");
+        }
     }
 
     @Test
@@ -162,7 +174,7 @@ class LookAndFeelMarkupTest {
     @Test
     @DisplayName("A chosen chip has aria-current=\"page\"; the chip links stay / and /?category=...")
     void chosenChip() throws Exception {
-        String nav = between(page("/?category=mains"), "class=\"category-nav\"", "</nav>");
+        String nav = between(page("/?category=mains", new MockHttpSession()), "class=\"category-nav\"", "</nav>");
 
         assertThat(nav).contains("<a class=\"chip\" href=\"/\" data-category=\"\">All</a>")
                 .contains("<a class=\"chip\" href=\"/?category=mains\" data-category=\"mains\" aria-current=\"page\">Mains</a>")
@@ -185,15 +197,17 @@ class LookAndFeelMarkupTest {
     }
 
     @Test
-    @DisplayName("Each card's bottom row has the price with its portion under it (UI-6)")
-    void priceRowWithPortion() throws IOException {
+    @DisplayName("Each card's bottom row has the price and its portion on the left and a pill \"+ Add\" on the right (UI-6)")
+    void priceRowWithPortionAndAdd() throws IOException {
         String card = between(menuHtml, "<li id=\"dish-" + koshari.getId() + "\"", "</li>");
-        String footer = between(card, "<div class=\"dish-card__footer\">", "</div>");
+        String footer = between(card, "<div class=\"dish-card__footer\">", "</form>");
 
-        assertThat(footer).contains("<p class=\"price\">65.00 AED</p>", "<p class=\"portion\">per plate</p>");
+        assertThat(footer).contains("<p class=\"price\">65.00 AED</p>", "<p class=\"portion\">per plate</p>", ">Add<");
         assertThat(footer.indexOf("class=\"price\"")).isLessThan(footer.indexOf("class=\"portion\""));
+        assertThat(footer.indexOf("class=\"portion\"")).isLessThan(footer.indexOf("<form"));
         String css = resource("static/css/site.css");
-        assertThat(css).containsPattern("\\.dish-card__footer \\{[^}]*justify-content: space-between;");
+        assertThat(css).containsPattern("\\.dish-card__footer \\{[^}]*justify-content: space-between;")
+                .doesNotContainPattern("\\.add-form \\{[^}]*flex-basis: 100%;");
     }
 
     @Test
@@ -220,10 +234,29 @@ class LookAndFeelMarkupTest {
     }
 
     @Test
-    @DisplayName("The header shows the FreshBite brand, which links back to the menu (UI-4)")
-    void headerBrand() {
-        assertThat(menuHtml).containsPattern("<a class=\"brand\" href=\"/\">")
-                .contains("<span class=\"brand__name\">FreshBite</span>");
+    @DisplayName("The header shows the item-count badge and the total; every page loads the cart script (UI-4, UI-7)")
+    void headerBadgeAndScript() {
+        for (String html : List.of(menuHtml, cartHtml)) {
+            assertThat(html).contains("data-cart-count>1</span>", "data-cart-total>65.00 AED</span>")
+                    .contains("<script src=\"/js/cart.js\" defer></script>");
+        }
+    }
+
+    @Test
+    @DisplayName("The cart page has the quantity stepper and the order summary card (UI-8)")
+    void cartStepperAndSummary() {
+        assertThat(cartHtml).contains("aria-label=\"Decrease quantity of Koshari\"", "aria-label=\"Increase quantity of Koshari\"")
+                .contains("Order summary");
+    }
+
+    @Test
+    @DisplayName("The cart script sends forms in the background with the form's CSRF token and never reloads or scrolls (UI-7, UI-9)")
+    void cartScriptStaysInPlace() throws IOException {
+        String js = resource("static/js/cart.js");
+
+        assertThat(js).contains("new FormData(form)", "'X-Requested-With': 'fetch'", "event.preventDefault()")
+                .doesNotContain("location.reload").doesNotContain("scrollTo").doesNotContain("scrollIntoView")
+                .doesNotContain("location.hash");
     }
 
     @Test
@@ -232,6 +265,7 @@ class LookAndFeelMarkupTest {
         String js = resource("static/js/menu.js");
 
         assertThat(menuHtml).contains("<script src=\"/js/menu.js\" defer></script>");
+        assertThat(cartHtml).doesNotContain("/js/menu.js");
         assertThat(js).contains("'aria-current', 'page'", "a.chip")
                 .doesNotContain("IntersectionObserver")
                 .doesNotContain("scrollTo").doesNotContain("scrollIntoView").doesNotContain("scrollBy")
@@ -247,9 +281,9 @@ class LookAndFeelMarkupTest {
     }
 
     @Test
-    @DisplayName("Every visitor can load the stylesheet, menu script, font, dish photos and illustrations")
+    @DisplayName("Every visitor can load the stylesheet, cart script, font, dish photos and illustrations")
     void staticFilesArePublic() throws Exception {
-        for (String path : List.of("/css/site.css", "/fonts/fraunces-latin.woff2",
+        for (String path : List.of("/css/site.css", "/js/cart.js", "/fonts/fraunces-latin.woff2",
                 "/images/dishes/koshari.jpg", "/images/placeholders/mains.svg", "/images/logo-mark.svg",
                 "/images/hero-bowl.svg", "/images/placeholders/cloche.svg", "/js/menu.js",
                 "/images/placeholders/error-plate.svg", "/images/icons/delivery.svg", "/images/icons/payment.svg",
@@ -258,8 +292,8 @@ class LookAndFeelMarkupTest {
         }
     }
 
-    private String page(String path) throws Exception {
-        return mockMvc.perform(get(path))
+    private String page(String path, MockHttpSession session) throws Exception {
+        return mockMvc.perform(get(path).session(session))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
     }

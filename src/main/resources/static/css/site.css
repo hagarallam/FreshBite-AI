@@ -1,0 +1,908 @@
+/* FreshBite: hand-written CSS, no framework (UI-1 to UI-12, USE-1, USE-3).
+   Every colour, font, space, radius and shadow comes from the tokens below. Mobile first:
+   one column at 375 px; wider layouts are added only inside media queries. */
+
+/* ---------- 1. Design tokens (UI-1 to UI-3) ---------- */
+:root {
+    /* Colours (UI-1, updated 2026-12-20 by feature 006): deep green leads; orange only on the
+       cart-count badge. Contrast: white on primary 7.13:1, primary on cream 6.77:1, primary on
+       primary-soft 6.27:1, ink on accent 6.24:1. */
+    --fb-primary: #166534;
+    --fb-primary-dark: #14532D;
+    --fb-primary-soft: #E8F3EC;
+    --fb-accent: #F97316;
+    --fb-ink: #1C1917;
+    --fb-muted: #57534E;
+    --fb-cream: #FFF8F0;
+    --fb-surface: #FFFFFF;
+    --fb-sand: #F1E4D3;
+    --fb-success: #2F7D32;
+    --fb-success-soft: #E8F5E9;
+    --fb-danger: #B42318;
+    --fb-danger-soft: #FEF3F2;
+    --fb-accent-soft: #FBF3D5;   /* "Waiting for payment" pill and notes: pale wheat, not orange */
+    --fb-info-soft: #E8F0FB;     /* "On the way" pill, text in --fb-focus */
+    --fb-focus: #1A5FB4;
+    --fb-border-strong: #8A847E;
+    --fb-cream-glass: rgba(255, 248, 240, 0.94);
+    --fb-surface-glass: rgba(255, 255, 255, 0.75);
+    --fb-hero-bg:
+        radial-gradient(circle at 85% 20%, rgba(22, 101, 52, 0.12), transparent 45%),
+        radial-gradient(circle at 10% 90%, rgba(22, 101, 52, 0.08), transparent 50%),
+        linear-gradient(135deg, #FBFAF4 0%, #EEF5EE 100%);
+    /* Softens the banner photo where it meets the text: cream fading to clear (UI-5). */
+    --fb-hero-fade: linear-gradient(90deg, rgba(251, 250, 244, 0.55) 0%, rgba(251, 250, 244, 0) 45%);
+    --fb-art-shadow: drop-shadow(0 18px 30px rgba(20, 83, 45, 0.22));
+
+    /* Finish (look-and-feel polish): depth, gradients and photo treatment. Every gradient stop is
+       the primary colour or darker, so white text keeps at least 4.5:1 contrast. */
+    --fb-primary-grad: linear-gradient(180deg, #166534 0%, #14532D 100%);
+    --fb-primary-grad-hover: linear-gradient(180deg, #14532D 0%, #0F3F22 100%);
+    --fb-shadow-primary: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 6px 16px rgba(22, 101, 52, 0.26);
+    --fb-shadow-primary-hover: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 10px 22px rgba(22, 101, 52, 0.32);
+    --fb-hairline: rgba(28, 25, 23, 0.06);
+    --fb-photo-shade: linear-gradient(180deg, rgba(28, 25, 23, 0) 55%, rgba(28, 25, 23, 0.22) 100%);
+    --fb-photo-ring: 0 0 0 6px rgba(255, 255, 255, 0.85);
+    --fb-ring-primary: 0 0 0 4px rgba(22, 101, 52, 0.16);
+    --fb-header-shadow: 0 1px 0 rgba(28, 25, 23, 0.04), 0 8px 24px rgba(28, 25, 23, 0.06);
+    --fb-ink-glass: rgba(28, 25, 23, 0.92);
+    --fb-on-ink-muted: rgba(255, 255, 255, 0.72);
+    --fb-page-bg:
+        radial-gradient(circle at 100% 0%, rgba(22, 101, 52, 0.05), transparent 40%),
+        var(--fb-cream);
+    --fb-zoom: 1.04;
+
+    /* Type (UI-2): display font for headings, system fonts for body text */
+    --fb-font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    --fb-font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --fb-text-xs: 0.8125rem;
+    --fb-text-sm: 0.875rem;
+    --fb-text-md: 1rem;
+    --fb-text-lead: 1.125rem;
+    --fb-text-lg: 1.25rem;
+    --fb-text-xl: 1.75rem;
+    --fb-text-hero: 1.75rem; /* page title: 28 px on phones, 40 px from 1024 px (UI-2) */
+
+    /* Spacing scale (UI-3): 4 8 12 16 24 32 48 64 */
+    --fb-space-1: 4px;
+    --fb-space-2: 8px;
+    --fb-space-3: 12px;
+    --fb-space-4: 16px;
+    --fb-space-5: 24px;
+    --fb-space-6: 32px;
+    --fb-space-7: 48px;
+    --fb-space-8: 64px;
+
+    /* Shape and depth (UI-3) */
+    --fb-radius-sm: 8px;
+    --fb-radius: 16px;
+    --fb-radius-pill: 999px;
+    --fb-shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.06), 0 3px 10px rgba(28, 25, 23, 0.06);
+    --fb-shadow: 0 1px 2px rgba(28, 25, 23, 0.05), 0 4px 10px rgba(28, 25, 23, 0.05), 0 14px 32px rgba(28, 25, 23, 0.08);
+    --fb-shadow-lg: 0 2px 4px rgba(28, 25, 23, 0.06), 0 12px 24px rgba(28, 25, 23, 0.10), 0 28px 56px rgba(28, 25, 23, 0.16);
+
+    /* Motion (UI-9; pulse at most 400 ms per UI-7, line fade-out 200 ms per UI-8) */
+    --fb-fast: 150ms;
+    --fb-medium: 250ms;
+    --fb-pulse: 380ms;
+    --fb-fade-out: 200ms;
+    --fb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --fb-lift: -4px;
+
+    /* Sizes */
+    --fb-tap: 44px;        /* buttons and links (UI-3, USE-1) */
+    --fb-input-h: 48px;    /* inputs (UI-10) */
+    --fb-icon-md: 24px;
+    --fb-logo: 36px;
+    --fb-empty-art: 160px;
+
+    /* Layout */
+    --fb-content: 80rem;   /* 1280 px (UI-5) */
+    --fb-header-h: 64px;
+    --fb-table-row-h: 56px;  /* one table row (docs/DESIGN.md) */
+}
+
+/* Display font for headings (UI-2): Fraunces, SIL Open Font License (static/fonts/OFL.txt), served
+   from this site only. One variable file covers weights 600-700; without it the fallback serif
+   fonts in --fb-font-display are used. */
+@font-face {
+    font-family: "Fraunces";
+    font-style: normal;
+    font-weight: 600 700;
+    font-display: swap;
+    src: url("../fonts/fraunces-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+        U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- 2. Base ---------- */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--fb-sticky-top, var(--fb-header-h)) + var(--fb-space-7) + var(--fb-space-4));
+}
+
+body {
+    margin: 0;
+    font-family: var(--fb-font-body);
+    font-size: var(--fb-text-md);
+    line-height: 1.5;
+    color: var(--fb-ink);
+    background: var(--fb-page-bg);
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    /* Footer stays at the bottom of short pages such as an error page. */
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--fb-font-display);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin: 0;
+}
+
+h1 {
+    font-size: var(--fb-text-hero);
+}
+
+p {
+    margin: 0;
+}
+
+a {
+    color: var(--fb-primary);
+    text-underline-offset: 3px;
+}
+
+a:hover {
+    color: var(--fb-primary-dark);
+}
+
+/* Pressed and disabled links (UI-10). Links that look like pills also shrink a little when pressed. */
+a:active {
+    color: var(--fb-primary-dark);
+}
+
+.brand:active,
+.chip:active,
+.skip-link:active {
+    transform: scale(0.97);
+}
+
+a[aria-disabled="true"] {
+    color: var(--fb-muted);
+    text-decoration: none;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* Visible keyboard focus everywhere (UI-10, USE-3). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--fb-primary);
+    outline-offset: 2px;
+}
+
+.skip-link {
+    position: absolute;
+    left: var(--fb-space-4);
+    top: calc(var(--fb-space-8) * -2);
+    z-index: 100;
+    padding: var(--fb-space-3) var(--fb-space-4);
+    border-radius: var(--fb-radius-sm);
+    background: var(--fb-ink);
+    color: var(--fb-surface);
+}
+
+.skip-link:focus {
+    top: var(--fb-space-2);
+}
+
+/* ---------- 3. Header and footer (UI-4) ---------- */
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--fb-cream-glass);
+    backdrop-filter: saturate(1.6) blur(14px);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    border-bottom: 1px solid var(--fb-hairline);
+    box-shadow: var(--fb-header-shadow);
+}
+
+.site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fb-space-3);
+    max-width: var(--fb-content);
+    min-height: var(--fb-header-h);
+    margin: 0 auto;
+    padding: var(--fb-space-2) var(--fb-space-4);
+}
+
+.site-header a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fb-tap);
+    text-decoration: none;
+}
+
+.brand {
+    gap: var(--fb-space-2);
+    color: var(--fb-ink);
+}
+
+.brand:hover {
+    color: var(--fb-ink);
+}
+
+.brand__mark {
+    width: var(--fb-logo);
+    height: var(--fb-logo);
+}
+
+.brand__name {
+    font-family: var(--fb-font-display);
+    font-size: var(--fb-text-lg);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.site-footer {
+    margin-top: var(--fb-space-8);
+    border-top: 4px solid var(--fb-primary);
+    background: var(--fb-ink);
+    color: var(--fb-on-ink-muted);
+    font-size: var(--fb-text-sm);
+}
+
+.site-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--fb-space-2);
+    max-width: var(--fb-content);
+    margin: 0 auto;
+    padding: var(--fb-space-6) var(--fb-space-4);
+}
+
+.site-footer__brand {
+    color: var(--fb-surface);
+    font-weight: 600;
+}
+
+/* ---------- 4. Page frame ---------- */
+main {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: var(--fb-content);
+    margin: 0 auto;
+    padding: var(--fb-space-4);
+}
+
+/* ---------- 5. Buttons and controls (UI-3, UI-10) ---------- */
+button,
+input,
+textarea {
+    font: inherit;
+}
+
+/* Anything marked hidden stays hidden, even a .btn that is display: inline-flex. */
+[hidden] {
+    display: none !important;
+}
+
+button {
+    min-height: var(--fb-tap);
+}
+
+/* Inputs are at least 48 px tall (UI-10). */
+input {
+    min-height: var(--fb-input-h);
+}
+
+button,
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--fb-space-2);
+    min-height: var(--fb-tap);
+    min-width: var(--fb-tap);
+    padding: var(--fb-space-2) var(--fb-space-5);
+    border: 0;
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-primary);
+    color: var(--fb-surface);
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--fb-fast) var(--fb-ease), transform var(--fb-fast) var(--fb-ease),
+        box-shadow var(--fb-fast) var(--fb-ease), color var(--fb-fast) var(--fb-ease);
+}
+
+button:hover,
+.btn:hover {
+    background: var(--fb-primary-dark);
+    color: var(--fb-surface);
+}
+
+/* Main buttons: a warm gradient with a soft coloured shadow; they rise 1 px on hover. The
+   disabled state below still wins. */
+.btn {
+    background: var(--fb-primary-grad);
+    box-shadow: var(--fb-shadow-primary);
+}
+
+.btn:hover {
+    background: var(--fb-primary-grad-hover);
+    box-shadow: var(--fb-shadow-primary-hover);
+    transform: translateY(-1px);
+}
+
+button:active,
+.btn:active {
+    transform: scale(0.97);
+}
+
+button:disabled,
+button[aria-disabled="true"],
+.btn[aria-disabled="true"] {
+    background: var(--fb-sand);
+    color: var(--fb-muted);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+input,
+textarea {
+    max-width: 100%;
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border: 1px solid var(--fb-border-strong);
+    border-radius: var(--fb-radius-sm);
+    background: var(--fb-surface);
+    color: var(--fb-ink);
+    transition: border-color var(--fb-fast) var(--fb-ease), box-shadow var(--fb-fast) var(--fb-ease);
+}
+
+/* A soft glow around the field being typed in; the 3 px keyboard outline stays as well (UI-10). */
+input:focus,
+textarea:focus {
+    border-color: var(--fb-primary);
+    box-shadow: var(--fb-ring-primary);
+}
+
+/* ---------- 6. Messages (USE-2, UI-7) ---------- */
+.notice {
+    padding: var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-primary-soft);
+    color: var(--fb-ink);
+}
+
+/* ---------- 7. Menu: welcome banner (UI-5) ---------- */
+.hero {
+    position: relative;
+    display: grid;
+    gap: var(--fb-space-5);
+    align-items: center;
+    margin: var(--fb-space-2) 0 var(--fb-space-5);
+    padding: var(--fb-space-6) var(--fb-space-5);
+    overflow: hidden;
+    border-radius: var(--fb-radius);
+    background: var(--fb-hero-bg);
+    box-shadow: var(--fb-shadow);
+    isolation: isolate;
+}
+
+.hero h1 {
+    max-width: 16ch;
+    color: var(--fb-ink);
+}
+
+.hero__lead {
+    max-width: 46ch;
+    margin-top: var(--fb-space-3);
+    color: var(--fb-muted);
+    font-size: var(--fb-text-lead);
+}
+
+/* "Fresh every day": a small pill on pale green above the heading (UI-5). */
+.hero__label {
+    display: inline-flex;
+    margin-bottom: var(--fb-space-3);
+    padding: var(--fb-space-1) var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-primary-soft);
+    color: var(--fb-primary-dark);
+    font-size: var(--fb-text-sm);
+    font-weight: 700;
+}
+
+/* Part of the heading in the primary green (UI-5): 6.77:1 on the cream banner (UI-1). */
+.hero__accent {
+    color: var(--fb-primary);
+}
+
+/* Banner photos: a large square Koshari photo beside the text, softened by a cream fade on the
+   side that faces the text, with a small round Basbousa photo overlapping its corner (UI-5). */
+.hero__art {
+    position: relative;
+    justify-self: center;
+    width: 100%;
+    max-width: 18rem;
+    margin-bottom: var(--fb-space-4);
+}
+
+.hero__art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--fb-radius);
+    background: var(--fb-hero-fade);
+    pointer-events: none;
+}
+
+.hero__photo {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--fb-radius);
+    box-shadow: var(--fb-photo-ring), var(--fb-shadow-lg);
+}
+
+.hero__photo--small {
+    position: absolute;
+    left: calc(var(--fb-space-5) * -1);
+    bottom: calc(var(--fb-space-5) * -1);
+    z-index: 1;
+    width: 38%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+}
+
+/* The dish count (a polite live region). */
+.menu-count {
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+    font-weight: 600;
+}
+
+/* Reassurance strip under the banner: three points, each with an icon in a pale-green circle. */
+.strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fb-space-3);
+    margin: 0 0 var(--fb-space-6);
+    padding: 0;
+    list-style: none;
+}
+
+.strip__item {
+    display: flex;
+    align-items: center;
+    gap: var(--fb-space-3);
+    padding: var(--fb-space-3) var(--fb-space-4);
+    border: 1px solid var(--fb-hairline);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+    color: var(--fb-ink);
+    font-weight: 600;
+}
+
+.strip__icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--fb-tap);
+    height: var(--fb-tap);
+    border-radius: 50%;
+    background: var(--fb-primary-soft);
+}
+
+.strip__icon img {
+    width: var(--fb-icon-md);
+    height: var(--fb-icon-md);
+}
+
+/* "Our menu" with the one dish count beside it (FR-007). */
+.menu-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--fb-space-2) var(--fb-space-4);
+    margin-bottom: var(--fb-space-2);
+}
+
+.menu-head h2 {
+    font-size: var(--fb-text-xl);
+}
+
+/* ---------- 8. Menu: category chips (UI-5) ---------- */
+.category-nav {
+    position: sticky;
+    top: var(--fb-sticky-top, var(--fb-header-h));   /* the real header height, set by menu.js */
+    z-index: 10;
+    margin: 0 calc(var(--fb-space-4) * -1);
+    padding: var(--fb-space-2) var(--fb-space-4);
+    background: var(--fb-cream-glass);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.category-nav__list {
+    display: flex;
+    gap: var(--fb-space-2);
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+.category-nav__list::-webkit-scrollbar {
+    display: none;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fb-tap);
+    padding: 0 var(--fb-space-4);
+    border: 1px solid var(--fb-sand);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-surface);
+    color: var(--fb-ink);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    box-shadow: var(--fb-shadow-sm);
+    transition: background-color var(--fb-fast) var(--fb-ease), border-color var(--fb-fast) var(--fb-ease),
+        color var(--fb-fast) var(--fb-ease), box-shadow var(--fb-fast) var(--fb-ease);
+}
+
+.chip:hover {
+    border-color: var(--fb-primary);
+    background: var(--fb-primary-soft);
+    color: var(--fb-ink);
+}
+
+/* The chosen chip ("All" when the page opens): primary green with white text, 7.13:1 (UI-1). */
+.chip[aria-current="page"] {
+    border-color: var(--fb-primary);
+    background: var(--fb-primary);
+    color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-primary);
+}
+
+.chip[aria-current="page"]:hover {
+    border-color: var(--fb-primary-dark);
+    background: var(--fb-primary-dark);
+    color: var(--fb-surface);
+}
+
+/* ---------- 9. Menu: sections and dish cards (UI-5, UI-6) ---------- */
+.menu-section {
+    margin-top: var(--fb-space-6);
+}
+
+/* Each category: its own heading with a short green underline, then its own grid (UI-5). */
+.menu-section > h2 {
+    position: relative;
+    margin-bottom: var(--fb-space-4);
+    padding-bottom: var(--fb-space-2);
+    font-size: var(--fb-text-xl);
+}
+
+.menu-section > h2::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: var(--fb-space-6);
+    height: var(--fb-space-1);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-primary-grad);
+}
+
+.dish-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;                  /* a message in one card never moves the card next to it */
+    gap: var(--fb-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dish-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--fb-hairline);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow);
+    transition: transform var(--fb-medium) var(--fb-ease), box-shadow var(--fb-medium) var(--fb-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .dish-card:hover {
+        transform: translateY(var(--fb-lift));
+        box-shadow: var(--fb-shadow-lg);
+    }
+
+    .dish-card:hover .dish-card__media img {
+        transform: scale(var(--fb-zoom));
+    }
+}
+
+/* The warm sand colour shows while a photo loads, so nothing jumps; a soft shade at the bottom
+   of the photo gives it depth. */
+.dish-card__media {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--fb-sand);
+}
+
+.dish-card__media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--fb-photo-shade);
+    pointer-events: none;
+}
+
+.dish-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--fb-medium) var(--fb-ease);
+}
+
+.badge {
+    position: absolute;
+    z-index: 1;
+    top: var(--fb-space-3);
+    left: var(--fb-space-3);
+    box-shadow: var(--fb-shadow-sm);
+    padding: var(--fb-space-1) var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    font-size: var(--fb-text-sm);
+    font-weight: 700;
+}
+
+.badge--sold-out {
+    background: var(--fb-ink);
+    color: var(--fb-surface);
+}
+
+.dish-card.is-sold-out .dish-card__media img {
+    filter: grayscale(1) contrast(0.9);
+    opacity: 0.75;
+}
+
+.dish-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--fb-space-2);
+    padding: var(--fb-space-4) var(--fb-space-4) var(--fb-space-5);
+}
+
+.dish-card__name {
+    font-size: var(--fb-text-lg);
+}
+
+.dish-card__description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    min-height: 2lh;                     /* always 2 lines tall: prices and buttons line up across a row */
+    color: var(--fb-muted);
+    font-size: var(--fb-text-md);
+}
+
+/* Bottom row: price and portion on the left, the "Sold out" bar on the right when sold out (UI-6). */
+.dish-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fb-space-3);
+    margin-top: auto;
+    padding-top: var(--fb-space-3);
+}
+
+.price {
+    font-size: var(--fb-text-lg);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--fb-ink);
+    white-space: nowrap;
+}
+
+.dish-card__price {
+    display: grid;
+    min-width: 0;
+}
+
+/* On a dish card the price is in the darker green, with its portion under it. */
+.dish-card .price {
+    color: var(--fb-primary-dark);
+}
+
+.portion {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+}
+
+/* A sold-out card keeps the same shape as the others: a quiet "Sold out" bar in its footer
+   (UI-6). It is text, not a button. */
+.sold-out-note {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--fb-tap);
+    padding: 0 var(--fb-space-4);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-sand);
+    color: var(--fb-muted);
+    font-weight: 600;
+}
+
+/* ---------- 10. Empty states ---------- */
+.empty-state {
+    display: grid;
+    justify-items: center;
+    gap: var(--fb-space-4);
+    padding: var(--fb-space-7) var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-sm);
+    text-align: center;
+}
+
+.empty-state__art {
+    width: var(--fb-empty-art);
+}
+
+.empty-state__text {
+    padding: 0;
+    background: none;
+    font-family: var(--fb-font-display);
+    font-size: var(--fb-text-lg);
+    font-weight: 700;
+}
+
+/* ---------- 11. Error pages ---------- */
+.error-page {
+    display: grid;
+    align-content: start;                /* keep the lines together; the footer takes the free space */
+    justify-items: center;
+    gap: var(--fb-space-4);
+    padding-top: var(--fb-space-7);
+    text-align: center;
+}
+
+.error-page__art {
+    width: var(--fb-empty-art);
+}
+
+.error-page p {
+    max-width: 40ch;
+    color: var(--fb-muted);
+}
+
+/* ---------- 12. Wider screens (UI-5: 2 columns from 640 px, 3 from 1024 px, 4 from 1200 px) ---------- */
+@media (min-width: 640px) {
+    main {
+        padding: var(--fb-space-5);
+    }
+
+    .dish-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hero__art {
+        max-width: 20rem;
+    }
+
+    .strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .hero {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        padding: var(--fb-space-7);
+    }
+}
+
+@media (min-width: 1024px) {
+    :root {
+        --fb-text-hero: 2.5rem;
+    }
+
+    .dish-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .hero__art {
+        max-width: 26rem;
+    }
+}
+
+@media (min-width: 1200px) {
+    .dish-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* ---------- 12f. Finish: shared depth for cards, empty states and error pages ---------- */
+.empty-state {
+    border: 1px solid var(--fb-hairline);
+}
+
+.empty-state__art,
+.error-page__art {
+    filter: var(--fb-art-shadow);
+}
+
+.error-page h1 {
+    margin-top: var(--fb-space-2);
+}
+
+.notice {
+    border: 1px solid var(--fb-hairline);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+/* ---------- 13. Motion (UI-9) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    /* Nothing lifts or zooms either (UI-9). */
+    .dish-card:hover,
+    .dish-card:hover .dish-card__media img {
+        transform: none;
+    }
+}

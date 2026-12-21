@@ -1,0 +1,213 @@
+package com.freshbite.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.freshbite.menu.Category;
+import com.freshbite.menu.MenuItem;
+import com.freshbite.menu.MenuItemRepository;
+
+/**
+ * USE-1 and USE-3 checks that can be read from the HTML and CSS. How the pages really look in a
+ * browser at 375 px is checked by hand (quickstart step 3; plan.md Complexity Tracking). The error
+ * pages' viewport check is in ErrorPageTest.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@DisplayName("Phone and keyboard use (USE-1, USE-3)")
+class AccessibilityMarkupTest {
+
+    private static final Pattern CSS_RULE = Pattern.compile("([^{}]+)\\{([^}]*)}");
+    private static final Pattern TOKEN = Pattern.compile("(--fb-[a-z0-9-]+)\\s*:\\s*([^;]+);");
+    private static final Pattern TOKEN_USE = Pattern.compile("var\\((--fb-[a-z0-9-]+)\\)");
+    private static final Pattern MIN_HEIGHT = Pattern.compile("min-height\\s*:\\s*(\\d+(?:\\.\\d+)?)px");
+    private static final Pattern WIDTH =
+            Pattern.compile("(?<![a-z-])(min-width|width)\\s*:\\s*(\\d+(?:\\.\\d+)?)(px|rem|em)");
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private MenuItemRepository repository;
+
+    private String menuHtml;
+
+    @BeforeEach
+    void loadPages() throws Exception {
+        repository.deleteAll();
+        repository.save(new MenuItem("Koshari", "Fake description", Category.MAINS,
+                new BigDecimal("65.00"), 30, true));
+        repository.save(new MenuItem("Basbousa", "Fake description", Category.DESSERTS,
+                new BigDecimal("30.00"), 20, true));
+        repository.save(new MenuItem("Hawawshi", "Fake description", Category.SANDWICHES,
+                new BigDecimal("35.00"), 0, true));
+
+        menuHtml = page("/");
+    }
+
+    @Test
+    @DisplayName("The menu fits the phone screen width and is in English")
+    void viewportAndLanguage() {
+        assertThat(menuHtml).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+                .contains("<html lang=\"en\">");
+    }
+
+    @Test
+    @DisplayName("F1: the menu has no input to fill in (no text search)")
+    void menuHasNoInput() {
+        assertThat(menuHtml).doesNotContain("<input");
+    }
+
+    @Test
+    @DisplayName("Chips are real links named by their text (UI-5, USE-3)")
+    void chipsHaveNames() {
+        int start = menuHtml.indexOf("class=\"category-nav\"");
+        String nav = menuHtml.substring(start, menuHtml.indexOf("</nav>", start));
+        Matcher chip = Pattern.compile("<a class=\"chip\" href=\"[^\"#]+\"[^>]*>([^<]+)</a>").matcher(nav);
+        List<String> names = new ArrayList<>();
+        while (chip.find()) {
+            names.add(chip.group(1).strip());
+        }
+        assertThat(names).containsExactly("All", "Mains", "Sandwiches", "Desserts");
+    }
+
+    @Test
+    @DisplayName("The reassurance strip's icons are decoration, hidden from screen readers")
+    void stripIconsAreHidden() {
+        String strip = menuHtml.substring(menuHtml.indexOf("<ul class=\"strip\""));
+        strip = strip.substring(0, strip.indexOf("</ul>"));
+        Matcher icon = Pattern.compile("<span class=\"strip__icon\"[^>]*>").matcher(strip);
+        int count = 0;
+        while (icon.find()) {
+            count++;
+            assertThat(icon.group()).contains("aria-hidden=\"true\"");
+        }
+        assertThat(count).isEqualTo(3);
+        assertThat(strip).doesNotContainPattern("<img(?![^>]*alt=\"\")[^>]*>");
+    }
+
+    @Test
+    @DisplayName("Card photos keep the dish name as alt text; photos after the first row load lazily (UI-11)")
+    void photosAltAndLazy() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            repository.save(new MenuItem("Mains Dish " + i, "Fake description", Category.MAINS,
+                    new BigDecimal("40.00"), 10, true));
+        }
+        String html = page("/");
+
+        Matcher photo = Pattern.compile("<img src=\"[^\"]+\"\\s+alt=\"([^\"]*)\"[^>]*class=\"dish-card__photo\"[^>]*>")
+                .matcher(html);
+        List<String> loading = new ArrayList<>();
+        while (photo.find()) {
+            assertThat(photo.group(1)).as("alt text").isNotBlank();
+            loading.add(photo.group().contains("loading=\"lazy\"") ? "lazy" : "eager");
+        }
+        assertThat(loading).hasSize(8);
+        assertThat(loading.subList(0, 4)).containsOnly("eager");
+        assertThat(loading.subList(4, 8)).containsOnly("lazy");
+    }
+
+    @Test
+    @DisplayName("Every control can be reached with the keyboard: native controls only, no tab order changes")
+    void keyboardReachable() {
+        assertThat(menuHtml).doesNotContainPattern("tabindex=\"[1-9]")
+                .doesNotContain("onclick=")
+                .doesNotContain("role=\"button\"")
+                .doesNotContainPattern("<a(?![^>]*href=)[^>]*>");
+    }
+
+    @Test
+    @DisplayName("Buttons and header links are at least 44 px tall, and inputs at least 48 px (USE-1, UI-10)")
+    void tapTargetsAtLeast44px() throws IOException {
+        String css = stylesheet();
+
+        assertThat(minHeightFor(css, "button")).isGreaterThanOrEqualTo(44);
+        assertThat(minHeightFor(css, "input")).isGreaterThanOrEqualTo(48);
+        assertThat(minHeightFor(css, ".site-header a")).isGreaterThanOrEqualTo(44);
+    }
+
+    @Test
+    @DisplayName("Nothing in the stylesheet is fixed wider than a 375 px phone screen (screen-width conditions of media queries aside)")
+    void noFixedWidthAbove375px() throws IOException {
+        // "@media (min-width: 640px)" is a condition for wider screens (UI-5), not a fixed width.
+        Matcher width = WIDTH.matcher(stylesheet().replaceAll("@media[^{]*\\{", "{"));
+        while (width.find()) {
+            double value = Double.parseDouble(width.group(2));
+            double px = width.group(3).equals("px") ? value : value * 16;
+            assertThat(px).as("%s in site.css", width.group()).isLessThanOrEqualTo(375);
+        }
+    }
+
+    /** The largest min-height (px) in any rule whose selector list includes this selector. */
+    private static double minHeightFor(String css, String selector) {
+        double best = 0;
+        Matcher rule = CSS_RULE.matcher(css.replaceAll("/\\*.*?\\*/", ""));
+        while (rule.find()) {
+            boolean applies = false;
+            for (String part : rule.group(1).split(",")) {
+                if (part.strip().equals(selector)) {
+                    applies = true;
+                }
+            }
+            Matcher minHeight = MIN_HEIGHT.matcher(rule.group(2));
+            if (applies && minHeight.find()) {
+                best = Math.max(best, Double.parseDouble(minHeight.group(1)));
+            }
+        }
+        return best;
+    }
+
+    /**
+     * site.css with every {@code var(--fb-...)} replaced by the value the token has in the first
+     * {@code :root} block, so sizes written as design tokens are checked just like plain values.
+     */
+    private static String stylesheet() throws IOException {
+        String css;
+        try (InputStream in = new ClassPathResource("static/css/site.css").getInputStream()) {
+            css = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        int rootStart = css.indexOf(":root");
+        String root = css.substring(rootStart, css.indexOf('}', rootStart));
+        Map<String, String> tokens = new HashMap<>();
+        Matcher token = TOKEN.matcher(root);
+        while (token.find()) {
+            tokens.put(token.group(1), token.group(2).strip());
+        }
+        Matcher use = TOKEN_USE.matcher(css);
+        StringBuilder resolved = new StringBuilder();
+        while (use.find()) {
+            use.appendReplacement(resolved, Matcher.quoteReplacement(tokens.getOrDefault(use.group(1), use.group())));
+        }
+        use.appendTail(resolved);
+        return resolved.toString();
+    }
+
+    private String page(String path) throws Exception {
+        return mockMvc.perform(get(path))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+}

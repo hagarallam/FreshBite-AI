@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Menu - FreshBite</title>
+</head>
+<body>
+<main id="main" class="page page--menu">
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero__text">
+            <p class="hero__label">Fresh every day</p>
+            <h1 id="hero-title">Egyptian home cooking, <span class="hero__accent">delivered across Dubai</span></h1>
+            <p class="hero__lead">Koshari, molokhia, taameya and more, from our kitchen to your door.</p>
+        </div>
+        <div class="hero__art" aria-hidden="true">
+            <img class="hero__photo" th:src="@{/images/dishes/koshari.jpg}" alt="" width="800" height="800"
+                 fetchpriority="high">
+            <img class="hero__photo hero__photo--small" th:src="@{/images/dishes/basbousa.jpg}" alt=""
+                 width="800" height="800">
+        </div>
+    </section>
+
+    <ul class="strip" aria-label="Why order from FreshBite">
+        <li class="strip__item">
+            <span class="strip__icon" aria-hidden="true"><img th:src="@{/images/icons/delivery.svg}" alt="" width="24" height="24"></span>
+            Delivery within Dubai
+        </li>
+        <li class="strip__item">
+            <span class="strip__icon" aria-hidden="true"><img th:src="@{/images/icons/payment.svg}" alt="" width="24" height="24"></span>
+            Cash on delivery or card
+        </li>
+        <li class="strip__item">
+            <span class="strip__icon" aria-hidden="true"><img th:src="@{/images/icons/fresh.svg}" alt="" width="24" height="24"></span>
+            Cooked fresh every day
+        </li>
+    </ul>
+
+    <div th:if="${menu.empty}" class="empty-state">
+        <img class="empty-state__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="160" height="160">
+        <p class="notice empty-state__text">Our menu is being updated. Please check back soon.</p>
+    </div>
+
+    <div th:unless="${menu.empty}" class="menu-head">
+        <h2 id="menu-title">Our menu</h2>
+        <p class="menu-count" data-menu-count aria-live="polite"
+           th:text="${menu.shownCount == 1 ? '1 dish' : menu.shownCount + ' dishes'}">27 dishes</p>
+    </div>
+
+    <nav th:unless="${menu.empty}" class="category-nav" aria-label="Menu categories">
+        <ul class="category-nav__list">
+            <li><a class="chip" th:href="@{/}" data-category="" th:aria-current="${menu.filter.category == null} ? 'page' : null">All</a></li>
+            <li th:each="section : ${menu.sections}"><a class="chip" th:href="@{/(category=${section.key})}" th:data-category="${section.key}" th:aria-current="${menu.filter.categoryKey == section.key} ? 'page' : null" th:text="${section.name}">Mains</a></li>
+        </ul>
+    </nav>
+
+    <section th:each="section : ${menu.sections}" class="menu-section"
+             th:id="|cat-${section.key}|" th:hidden="${!section.shown}" data-menu-section>
+        <h2 th:text="${section.name}">Mains</h2>
+        <ul class="dish-grid">
+            <li th:each="dish : ${section.dishes}" th:id="|dish-${dish.id}|" th:hidden="${!dish.shown}"
+                th:class="${dish.soldOut} ? 'dish-card is-sold-out' : 'dish-card'" data-dish
+                th:data-category="${dish.categoryKey}">
+                <div class="dish-card__media"
+                     th:with="photo=${@dishPhotos.url(dish.name)},fallback=${@dishPhotos.placeholder(section.name)}">
+                    <img th:src="${photo != '' ? photo : fallback}"
+                         th:alt="${dish.name}" width="800" height="800" class="dish-card__photo"
+                         th:attr="loading=${sectionStat.index == 0 and dishStat.index < 4 ? 'eager' : 'lazy'}">
+                    <span th:if="${dish.soldOut}" class="badge badge--sold-out">Sold out</span>
+                </div>
+                <div class="dish-card__body">
+                    <h3 class="dish-card__name" th:text="${dish.name}">Koshari</h3>
+                    <p class="dish-card__description" th:text="${dish.description}">Description</p>
+                    <div class="dish-card__footer">
+                        <div class="dish-card__price">
+                            <p class="price" th:text="${dish.priceText}">65.00 AED</p>
+                            <p class="portion" th:text="${dish.portionText}">per plate</p>
+                        </div>
+                        <p th:if="${dish.soldOut}" class="sold-out-note" aria-hidden="true">Sold out</p>
+                    </div>
+                </div>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

@@ -14,7 +14,7 @@ import com.freshbite.common.UserMessages;
 /**
  * Sign-up (F6 US1; data-model.md "Field rules"; research.md R8). Every field is checked on the
  * server and every wrong field is reported at once; nothing is saved unless all are right. Name,
- * mobile and address use the shared rules and messages ({@link ContactDetailsRules}).
+ * mobile and address use the checkout rules and messages ({@link ContactDetailsRules}).
  */
 @Service
 public class SignUpService {

@@ -3,9 +3,10 @@ package com.freshbite.common;
 import java.util.Locale;
 
 /**
- * User-facing messages, word for word from docs/REQUIREMENTS.md (F1, F2, F6). See the "Exact messages
- * used by this feature" lists in specs/001-menu-and-cart/data-model.md and
- * specs/004-customer-accounts/data-model.md.
+ * User-facing messages, word for word from docs/REQUIREMENTS.md (F1 to F4, F6; "Order not found."
+ * is the SEC-4 wording). See the "Exact messages used by this feature" lists in
+ * specs/001-menu-and-cart/data-model.md, specs/002-checkout-and-payment/data-model.md and
+ * specs/004-customer-accounts/data-model.md, plus the login-only checkout message in docs/REQUIREMENTS.md F3.
  */
 public final class UserMessages {
 
@@ -17,10 +18,21 @@ public final class UserMessages {
     public static final String CART_EMPTY = "Your cart is empty.";
     public static final String ADDED_TO_CART = "%s added to your cart.";
 
-    // Customer accounts (F6)
+    // Checkout (F3)
     public static final String NAME_INVALID = "Enter your name (2 to 80 characters).";
     public static final String MOBILE_INVALID = "Enter a UAE mobile number, e.g. 0501234567 or +971501234567.";
     public static final String ADDRESS_INVALID = "Enter your delivery address (5 to 300 characters).";
+    public static final String NO_LONGER_AVAILABLE = "%s is no longer available.";
+    public static final String ORDER_NOT_FOUND = "Order not found.";
+    /** Shown on the customer login page when a visitor was sent there from checkout (F3, feature 006). */
+    public static final String LOGIN_TO_ORDER = "Log in to place your order.";
+
+    // Card payment (F4)
+    public static final String PAYMENT_FAILED = "Payment failed. Try another card or choose cash on delivery.";
+    public static final String PAYMENT_NOT_CONFIRMED = "We could not confirm your payment.";
+    public static final String CARD_UNAVAILABLE = "Card payment is unavailable right now. Please choose cash on delivery.";
+
+    // Customer accounts (F6)
     public static final String EMAIL_INVALID = "Enter a valid email address.";
     public static final String EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
     public static final String PASSWORD_WEAK = "Use 10 to 64 characters with at least one letter and one number.";
@@ -44,4 +56,10 @@ public final class UserMessages {
     /** "Sorry, Hawawshi is not available right now." */
     public static String notAvailable(String dishName) {
         return String.format(Locale.ROOT, NOT_AVAILABLE, dishName);
-    }}
+    }
+
+    /** "Om Ali is no longer available." (F3: hidden or sold out when the order is placed) */
+    public static String noLongerAvailable(String dishName) {
+        return String.format(Locale.ROOT, NO_LONGER_AVAILABLE, dishName);
+    }
+}

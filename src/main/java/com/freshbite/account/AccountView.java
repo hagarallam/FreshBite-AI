@@ -1,7 +1,7 @@
 package com.freshbite.account;
 
 /**
- * A customer's own details as shown to them on "My account" (F6). The
+ * A customer's own details as shown to them: "My account" and the filled-in checkout (F6). The
  * mobile is the stored international form; the default address may be null.
  */
 public record AccountView(String email, String name, String mobile, String defaultAddress) {

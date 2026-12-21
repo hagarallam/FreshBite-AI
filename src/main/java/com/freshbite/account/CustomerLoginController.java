@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.freshbite.common.SafeReturnPath;
+import com.freshbite.common.UserMessages;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,6 +20,8 @@ import jakarta.servlet.http.HttpSession;
  */
 @Controller
 public class CustomerLoginController {
+
+    private static final String CHECKOUT = "/checkout";
 
     @GetMapping("/login")
     public Object login(@RequestParam(name = "from", required = false) String from, HttpServletRequest request,
@@ -43,6 +46,9 @@ public class CustomerLoginController {
         model.addAttribute("email", email);
         String returnPath = SafeReturnPath.of(from != null ? from : keptFrom);
         model.addAttribute("from", returnPath);
+        // From checkout the page says why: an order needs an account (US4, C-6).
+        model.addAttribute("fromCheckout", CHECKOUT.equals(returnPath));
+        model.addAttribute("loginToOrder", UserMessages.LOGIN_TO_ORDER);
         return "account/login";
     }
 }

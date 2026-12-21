@@ -105,6 +105,13 @@ class DesignTokensTest {
     }
 
     @Test
+    @DisplayName("The new checkout and status colours are named tokens, each used at least once")
+    void checkoutTokensDefinedAndUsed() {
+        assertThat(tokens).contains("--fb-accent-soft:", "--fb-info-soft:");
+        assertThat(rules).contains("var(--fb-accent-soft)", "var(--fb-info-soft)");
+    }
+
+    @Test
     @DisplayName("The colours are the green ones in UI-1: deep green, darker green, pale green and the orange badge colour")
     void greenColourTokens() {
         assertThat(tokens).contains("--fb-primary: #166534;", "--fb-primary-dark: #14532D;",

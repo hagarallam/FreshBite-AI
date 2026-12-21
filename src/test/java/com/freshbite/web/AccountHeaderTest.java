@@ -3,8 +3,10 @@ package com.freshbite.web;
 import static com.freshbite.account.AccountFixtures.customer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -78,6 +80,17 @@ class AccountHeaderTest {
     }
 
     @Test
+    @DisplayName("A private order link never goes into the Log in link: it falls back to the menu")
+    void privateOrderLinkNeverInTheQuery() throws Exception {
+        String privateLink = "/orders/" + UUID.randomUUID();
+
+        String html = html(get(privateLink));
+
+        assertThat(html).doesNotContain("from=" + privateLink).doesNotContain("from=/orders");
+        assertThat(menu(html)).contains("href=\"/login?from=/\"");
+    }
+
+    @Test
     @DisplayName("A logged-in customer sees My account and a Log out button that posts with its CSRF token")
     void customerLinks() throws Exception {
         CustomerAccount account = new AccountFixtures(accounts, hasher).account("header@example.com");
@@ -90,6 +103,18 @@ class AccountHeaderTest {
                 .doesNotContain("Log in", "Sign up");
         assertThat(html).containsPattern(
                 "(?s)<nav class=\"account-nav__inline\".*?<form[^>]*action=\"/logout\"[^>]*method=\"post\"[^>]*>.*?name=\"_csrf\".*?Log out");
+    }
+
+    @Test
+    @DisplayName("On the 'Order not found.' page a logged-in customer still sees their own account links")
+    void customerLinksOnNotFoundPage() throws Exception {
+        CustomerAccount account = new AccountFixtures(accounts, hasher).account("notfound@example.com");
+
+        String html = mockMvc.perform(get("/orders/" + UUID.randomUUID()).with(customer(account)))
+                .andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(menu(html)).contains("My account", "Log out").doesNotContain("Log in");
     }
 
     @Test

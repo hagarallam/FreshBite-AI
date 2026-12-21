@@ -3,12 +3,14 @@ package com.freshbite.account;
 import static com.freshbite.account.AccountFixtures.customer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -135,9 +137,9 @@ class SignUpPageTest {
         session.setAttribute(CartController.SESSION_CART, cart);
         String before = session.getId();
 
-        mockMvc.perform(signUp().param("from", "/cart").session(session))
+        mockMvc.perform(signUp().param("from", "/checkout").session(session))
                 .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", "/cart"));
+                .andExpect(header().string("Location", "/checkout"));
 
         assertThat(session.getId()).isNotEqualTo(before);
         assertThat(session.getAttribute(CartController.SESSION_CART)).isSameAs(cart);
@@ -146,9 +148,17 @@ class SignUpPageTest {
     @ParameterizedTest(name = "from \"{0}\" goes to the menu")
     @ValueSource(strings = {"https://evil.example", "//evil.example", "/\\evil.example", "/account?x=1#top",
             "/cart#reviews"})
-    @DisplayName("A 'from' page that is not on the list (menu, cart) goes to the menu instead")
+    @DisplayName("A 'from' page that is not on the list (menu, cart, checkout) goes to the menu instead")
     void unsafeFromGoesToMenu(String from) throws Exception {
         mockMvc.perform(signUp().param("from", from).session(session))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/"));
+    }
+
+    @Test
+    @DisplayName("A private order link as 'from' is never used: the customer goes to the menu")
+    void privateOrderLinkNeverUsed() throws Exception {
+        mockMvc.perform(signUp().param("from", "/orders/" + UUID.randomUUID()).session(session))
                 .andExpect(status().isSeeOther())
                 .andExpect(header().string("Location", "/"));
     }
@@ -220,6 +230,15 @@ class SignUpPageTest {
                 .andExpect(header().string("Location", "/account"));
 
         assertThat(accounts.count()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Staff get the friendly 403 page on the sign-up page and cannot sign up")
+    void staffRefused() throws Exception {
+        mockMvc.perform(get("/signup").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+        mockMvc.perform(signUp().with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+
+        assertThat(accounts.count()).isZero();
     }
 
     @Test

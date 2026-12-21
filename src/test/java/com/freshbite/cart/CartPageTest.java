@@ -67,6 +67,43 @@ class CartPageTest {
     }
 
     @Nested
+    @DisplayName("Going to checkout (F3)")
+    class GoingToCheckout {
+
+        @Test
+        @DisplayName("A cart with a dish that can be ordered shows a large \"Checkout\" button (UI-8) and the note Cash on delivery or card.")
+        void checkoutLink() throws Exception {
+            add(koshari, 1);
+
+            String html = page("/cart");
+
+            assertThat(html).containsPattern("<a class=\"btn btn--primary btn--block btn--checkout\" href=\"/checkout\" data-checkout-link\\s*>"
+                    + "Checkout</a>");
+            assertThat(html).contains("Cash on delivery or card.");
+        }
+
+        @Test
+        @DisplayName("A cart whose lines are all marked (nothing can be ordered) hides the checkout link")
+        void noLinkWhenNothingOrderable() throws Exception {
+            add(omAli, 1);
+            omAli.setStock(0);
+            repository.save(omAli);
+
+            String html = page("/cart");
+
+            assertThat(html).containsPattern("href=\"/checkout\" data-checkout-link\\s+hidden(=\"hidden\")?>");
+        }
+
+        @Test
+        @DisplayName("The old disabled button and its text \"opens with the checkout feature\" are gone")
+        void oldTextGone() throws Exception {
+            add(koshari, 1);
+
+            assertThat(page("/cart")).doesNotContain("opens with the checkout feature");
+        }
+    }
+
+    @Nested
     @DisplayName("The cart page look (UI-8, 006 US6)")
     class Look {
 
@@ -120,7 +157,7 @@ class CartPageTest {
         }
 
         @Test
-        @DisplayName("The \"Order summary\" card has the number of items, the total and the note Cash on delivery or card., there is no delivery line and no checkout link yet")
+        @DisplayName("The \"Order summary\" card has the number of items, the total and the \"Checkout\" link, and there is no delivery line")
         void summaryCard() throws Exception {
             String html = cart();
             int start = html.indexOf("<section class=\"summary-card\"");
@@ -128,8 +165,8 @@ class CartPageTest {
             String summary = html.substring(start, html.indexOf("</section>", start));
 
             assertThat(summary).contains(">Order summary</h2>", "data-summary-items>3 items</span>",
-                    "<strong>160.00 AED</strong>", "Cash on delivery or card.");
-            assertThat(html).doesNotContain("/checkout").doesNotContain(">Checkout<");
+                    "<strong>160.00 AED</strong>")
+                    .containsPattern("<a[^>]*href=\"/checkout\"[^>]*>Checkout</a>");
             String main = html.substring(html.indexOf("<main"), html.indexOf("</main>"));
             assertThat(main).doesNotContain("Delivery").doesNotContain("Within Dubai");
         }

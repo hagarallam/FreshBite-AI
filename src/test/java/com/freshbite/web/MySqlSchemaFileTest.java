@@ -12,10 +12,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * The MySQL schema (applied by hand; the app only validates it) has the F6 customer table
- * (specs/004-customer-accounts/data-model.md "MySQL schema additions").
+ * The MySQL schema (applied by hand; the app only validates it) has the F6 customer table and the
+ * customer link on orders (specs/004-customer-accounts/data-model.md "MySQL schema additions").
  */
-@DisplayName("The MySQL schema file has the customer table (F6)")
+@DisplayName("The MySQL schema file has the customer table and the order-to-customer link (F6)")
 class MySqlSchemaFileTest {
 
     private static String schema;
@@ -47,6 +47,22 @@ class MySqlSchemaFileTest {
         String table = statement("create table if not exists customer (");
         assertThat(table).contains("constraint uq_customer_email unique (email)");
         assertThat(table).contains("constraint ck_customer_failed check (failed_attempts between 0 and 4)");
+    }
+
+    @Test
+    @DisplayName("Orders link to the customer with a foreign key and have an index on the customer")
+    void orderLink() {
+        String table = statement("create table if not exists customer_order (");
+        assertThat(table).contains("constraint fk_order_customer foreign key (customer_id) references customer (id)");
+        assertThat(table).contains("index ix_order_customer (customer_id, created_at, id)");
+    }
+
+    @Test
+    @DisplayName("The customer table is created before the order table that refers to it")
+    void order() {
+        assertThat(schema.indexOf("create table if not exists customer ("))
+                .isPositive()
+                .isLessThan(schema.indexOf("create table if not exists customer_order ("));
     }
 
     @Test

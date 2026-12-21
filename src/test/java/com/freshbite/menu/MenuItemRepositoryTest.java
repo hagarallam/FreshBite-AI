@@ -51,6 +51,19 @@ class MenuItemRepositoryTest {
     }
 
     @Test
+    @DisplayName("Locking dishes for an order returns only the asked-for dishes, hidden ones too, in id order")
+    void lockForOrderInIdOrder() {
+        MenuItem first = entityManager.persist(dish("Koshari", Category.MAINS, true));
+        MenuItem second = entityManager.persist(dish("Fatta", Category.MAINS, false));
+        entityManager.persist(dish("Basbousa", Category.DESSERTS, true));
+        entityManager.flush();
+
+        List<MenuItem> locked = repository.findAllByIdInForUpdate(List.of(second.getId(), first.getId()));
+
+        assertThat(locked).extracting(MenuItem::getName).containsExactly("Koshari", "Fatta");
+    }
+
+    @Test
     @DisplayName("A dish made without a portion is served \"per plate\"")
     void portionDefaultsToPlate() {
         MenuItem saved = entityManager.persistFlushFind(dish("Koshari", Category.MAINS, true));

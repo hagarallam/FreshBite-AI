@@ -25,6 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.servlet.FlashMap;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -40,6 +42,9 @@ import com.freshbite.menu.MenuItemRepository;
 @ActiveProfiles("test")
 @DisplayName("Page states and nothing moving by itself (UI-7 to UI-10)")
 class PageStatesTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     @Autowired
     private MockMvc mockMvc;
@@ -169,6 +174,49 @@ class PageStatesTest {
         assertThat(js).doesNotContain("scrollIntoView", "location.hash", "scrollTo(");
     }
 
+    @Test
+    @DisplayName("Checkout states have their markup: empty cart, field errors, a refused line, the busy Place order button")
+    void checkoutStates() throws Exception {
+        CheckoutPages pages = CheckoutPages.load(mockMvc, koshari, accounts);
+
+        assertThat(pages.emptyCheckout()).contains("data-empty-state", "Your cart is empty.", "Browse the menu");
+        assertThat(pages.checkout()).contains("data-checkout-form", "data-form-alert", "data-place-order",
+                "<span class=\"btn__label\">Place order</span>", "data-checkout-line")
+                .doesNotContain("aria-invalid", "field__error");
+        assertThat(pages.checkoutWithErrors()).contains("class=\"field field--invalid\"", "aria-invalid=\"true\"",
+                "class=\"field__error\" role=\"alert\"", "autofocus");
+
+        String css = resource("static/css/site.css");
+        assertThat(rule(css, ".btn--place.is-busy,\n.btn--place[aria-busy=\"true\"]")).contains("cursor: progress;");
+        assertThat(rule(css, ".field input[aria-invalid=\"true\"],\n.field textarea[aria-invalid=\"true\"]"))
+                .contains("border: 2px solid var(--fb-danger);");
+        assertThat(rule(css, ".order-line.is-marked")).contains("var(--fb-danger)");
+        assertThat(resource("static/js/checkout.js")).contains("button.setAttribute('aria-busy', 'true');",
+                "button.setAttribute('aria-disabled', 'true');", "if (busy) {");
+    }
+
+    @Test
+    @DisplayName("Without JavaScript, a dish sold out before Place order marks its line with the message, and the form keeps its values")
+    void checkoutRefusedLine() throws Exception {
+        AccountFixtures.logIn(session, AccountFixtures.buyerAccount(accounts)); // checkout needs a login (C-4)
+        add(omAli, 2);
+        String html = mockMvc.perform(get("/checkout").session(session)).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String token = html.replaceAll("(?s).*name=\"checkoutToken\" value=\"([^\"]+)\".*", "$1");
+        omAli.setStock(0);
+        repository.save(omAli);
+
+        String refused = mockMvc.perform(post("/checkout").session(session).with(csrf())
+                        .param("checkoutToken", token)
+                        .param("address", "Villa 12, Dubai").param("paymentMethod", "CASH"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        assertThat(refused).containsPattern("class=\"order-line is-marked\"[^>]*>")
+                .contains("<p class=\"alert line-status\" data-line-status>Om Ali is no longer available.</p>")
+                .contains(">Villa 12, Dubai</textarea>", ">Delivering to</h2>");
+    }
+
     private void add(MenuItem dish, int times) throws Exception {
         for (int i = 0; i < times; i++) {
             mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
@@ -197,6 +245,7 @@ class PageStatesTest {
 
     /** The body of the first rule whose selector is exactly this one. */
     private static String rule(String css, String selector) {
+        css = css.replace("\r\n", "\n"); // same result on Windows (CRLF) and macOS/Linux (LF) checkouts
         int start = css.indexOf("\n" + selector + " {");
         assertThat(start).as("rule %s", selector).isNotNegative();
         return css.substring(start, css.indexOf('}', start));

@@ -2,6 +2,7 @@ package com.freshbite.account;
 
 import static com.freshbite.account.AccountFixtures.customer;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +23,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.freshbite.support.MutableClockConfig;
 
@@ -49,6 +52,10 @@ class AccountAccessTest {
     void setUp() {
         accounts.deleteAll();
         sara = new AccountFixtures(accounts, hasher).account("sara@example.com");
+    }
+
+    private static RequestPostProcessor staff() {
+        return user("admin").roles("ADMIN");
     }
 
     @Test
@@ -89,18 +96,38 @@ class AccountAccessTest {
     }
 
     @Test
+    @DisplayName("Staff get the friendly 403 page on every account page, the sign-up page and the customer login page")
+    void staffRefused() throws Exception {
+        for (String path : ACCOUNT_PAGES) {
+            mockMvc.perform(get(path).with(staff())).andExpect(status().isForbidden());
+        }
+        mockMvc.perform(get("/signup").with(staff())).andExpect(status().isForbidden());
+        mockMvc.perform(get("/login").with(staff())).andExpect(status().isForbidden());
+        mockMvc.perform(post("/account").with(staff()).with(csrf()).param("name", "Admin"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("An unknown account address gives a customer the 'not found' page (404)")
     void unknownAccountAddress() throws Exception {
         mockMvc.perform(get("/account/secret").with(customer(sara))).andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("The menu and the cart stay open to visitors and customers")
+    @DisplayName("The menu, cart and private order links stay open to visitors, customers and staff; checkout is for customers only (C-4)")
     void publicPagesStayPublic() throws Exception {
-        mockMvc.perform(get("/").with(customer(sara))).andExpect(status().isOk());
-        mockMvc.perform(get("/cart").with(customer(sara))).andExpect(status().isOk());
+        for (RequestPostProcessor who : List.of(customer(sara), staff())) {
+            mockMvc.perform(get("/").with(who)).andExpect(status().isOk());
+            mockMvc.perform(get("/cart").with(who)).andExpect(status().isOk());
+            mockMvc.perform(get("/orders/" + UUID.randomUUID()).with(who)).andExpect(status().isNotFound());
+        }
         mockMvc.perform(get("/")).andExpect(status().isOk());
-        mockMvc.perform(get("/cart")).andExpect(status().isOk());
+        mockMvc.perform(get("/orders/" + UUID.randomUUID())).andExpect(status().isNotFound());
+        // Since C-4 (006 US4): a customer opens checkout, staff get 403, a visitor goes to log in.
+        mockMvc.perform(get("/checkout").with(customer(sara))).andExpect(status().isOk());
+        mockMvc.perform(get("/checkout").with(staff())).andExpect(status().isForbidden());
+        mockMvc.perform(get("/checkout")).andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/login?from=/checkout"));
     }
 
     @Test

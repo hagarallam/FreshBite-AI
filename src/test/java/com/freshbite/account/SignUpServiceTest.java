@@ -267,7 +267,7 @@ class SignUpServiceTest {
     }
 
     @Nested
-    @DisplayName("Name, mobile and default address use the shared rules and messages")
+    @DisplayName("Name, mobile and default address use the checkout rules and messages")
     class ContactDetails {
 
         @ParameterizedTest(name = "name \"{0}\" is refused")

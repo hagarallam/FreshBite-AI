@@ -32,7 +32,7 @@ public record CustomerPrincipal(long id, String stamp) implements Serializable {
         return new CustomerPrincipal(account.getId(), stampOf(account.getPasswordHash()));
     }
 
-    /** The logged-in customer's account id, or null for a visitor. */
+    /** The logged-in customer's account id, or null for a visitor or staff. */
     public static Long currentId() {
         Authentication login = SecurityContextHolder.getContext().getAuthentication();
         return login != null && login.getPrincipal() instanceof CustomerPrincipal principal ? principal.id() : null;

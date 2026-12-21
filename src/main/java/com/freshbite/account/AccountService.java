@@ -12,9 +12,9 @@ import com.freshbite.common.FormErrors;
 import com.freshbite.common.UserMessages;
 
 /**
- * A customer's own details (F6 US3, US4). Name, mobile and default address follow the sign-up
- * rules and messages ({@link ContactDetailsRules}); a save is all or nothing. The email is never
- * changed here (FR-025, FR-027).
+ * A customer's own details (F6 US3, US4). Name, mobile and default address follow the checkout
+ * rules and messages ({@link ContactDetailsRules}); a save is all or nothing. The email and the
+ * orders already placed are never changed here (FR-025, FR-027).
  */
 @Service
 public class AccountService {

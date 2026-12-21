@@ -2,6 +2,8 @@ package com.freshbite.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,13 +15,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import com.freshbite.common.UserMessages;
+import com.freshbite.order.CustomerOrder;
+import com.freshbite.order.CustomerOrderRepository;
+import com.freshbite.order.OrderStatus;
+import com.freshbite.order.PaymentMethod;
 import com.freshbite.support.MutableClockConfig;
 
 /** Updating "My account" (F6 US4; data-model.md "Field rules"). */
 @SpringBootTest
 @ActiveProfiles("test")
 @Import(MutableClockConfig.class)
-@DisplayName("My account: name, mobile and default address are checked like sign-up and saved all or nothing (F6)")
+@DisplayName("My account: name, mobile and default address are checked like checkout and saved all or nothing (F6)")
 class AccountServiceTest {
 
     @Autowired
@@ -29,12 +35,16 @@ class AccountServiceTest {
     private CustomerAccountRepository accounts;
 
     @Autowired
+    private CustomerOrderRepository orders;
+
+    @Autowired
     private CustomerPasswordHasher hasher;
 
     private CustomerAccount sara;
 
     @BeforeEach
     void setUp() {
+        orders.deleteAll();
         accounts.deleteAll();
         sara = new AccountFixtures(accounts, hasher).account("sara@example.com");
     }
@@ -132,10 +142,21 @@ class AccountServiceTest {
     }
 
     @Test
-    @DisplayName("The email never changes")
-    void emailUnchanged() {
+    @DisplayName("The email never changes, and past orders keep the details they were placed with")
+    void emailAndOrdersUnchanged() {
+        CustomerOrder order = new CustomerOrder(UUID.randomUUID().toString(), AccountFixtures.NAME,
+                AccountFixtures.MOBILE, AccountFixtures.ADDRESS, PaymentMethod.CASH, OrderStatus.NEW,
+                MutableClockConfig.START);
+        order.linkToCustomer(sara.getId());
+        order.addLine(1L, "Koshari", new java.math.BigDecimal("65.00"), 1);
+        CustomerOrder saved = orders.saveAndFlush(order);
+
         accountService.update(sara.getId(), form("Sara Ali", "0507654321", "Apartment 804, Dubai Marina"));
 
         assertThat(reload().getEmail()).isEqualTo("sara@example.com");
+        CustomerOrder after = orders.findById(saved.getId()).orElseThrow();
+        assertThat(after.getCustomerName()).isEqualTo(AccountFixtures.NAME);
+        assertThat(after.getMobile()).isEqualTo(AccountFixtures.MOBILE);
+        assertThat(after.getAddress()).isEqualTo(AccountFixtures.ADDRESS);
     }
 }

@@ -23,6 +23,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -37,6 +38,9 @@ import com.freshbite.menu.MenuItemRepository;
 @ActiveProfiles("test")
 @DisplayName("Look and feel (UI-1 to UI-11)")
 class LookAndFeelMarkupTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     @Autowired
     private MockMvc mockMvc;
@@ -290,6 +294,41 @@ class LookAndFeelMarkupTest {
                 "/images/icons/fresh.svg")) {
             mockMvc.perform(get(path)).andExpect(status().isOk());
         }
+    }
+
+    @Test
+    @DisplayName("Checkout and order pages have no inline styles, load checkout.js from this site, and the stylesheet styles their parts")
+    void checkoutPages() throws Exception {
+        MenuItem dish = repository.findAll().get(0);
+        CheckoutPages pages = CheckoutPages.load(mockMvc, dish, accounts);
+
+        for (String html : List.of(pages.emptyCheckout(), pages.checkout(), pages.checkoutWithErrors(), pages.order())) {
+            assertThat(html).doesNotContain("style=\"").doesNotContainPattern("src=\"(https?:)?//");
+        }
+        assertThat(pages.checkout()).contains("<script src=\"/js/checkout.js\" defer></script>");
+        assertThat(menuHtml).doesNotContain("/js/checkout.js");
+        assertThat(cartHtml).doesNotContain("/js/checkout.js");
+        mockMvc.perform(get("/js/checkout.js")).andExpect(status().isOk());
+
+        String css = resource("static/css/site.css");
+        assertThat(css).contains(".checkout-layout {", ".field {", ".field__error {", ".pay-choice {",
+                ".pay-choice:has(input:checked) {", ".status-pill {", ".order-lines {");
+        for (String status : List.of("awaiting-payment", "new", "preparing", "out-for-delivery", "delivered", "cancelled")) {
+            assertThat(css).contains(".status-pill--" + status + " {");
+        }
+        assertThat(css).containsPattern("@media \\(min-width: 1024px\\) \\{(?s:.*)\\.checkout-layout \\{\\s*grid-template-columns");
+    }
+
+    @Test
+    @DisplayName("The checkout script sends Place order in the background with the form's CSRF token and never reloads, scrolls or changes the #anchor")
+    void checkoutScriptStaysInPlace() throws IOException {
+        String js = resource("static/js/checkout.js");
+
+        assertThat(js).contains("new FormData(form)", "'X-Requested-With': 'fetch'", "event.preventDefault()",
+                        "aria-busy", "Placing order", "form.submit()", "Something went wrong. Please try again.",
+                        "updateTotals(answer.cart)")
+                .doesNotContain("location.reload").doesNotContain("scrollTo").doesNotContain("scrollIntoView")
+                .doesNotContain("location.hash");
     }
 
     private String page(String path, MockHttpSession session) throws Exception {

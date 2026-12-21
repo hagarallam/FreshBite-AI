@@ -28,6 +28,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -42,6 +43,9 @@ import com.freshbite.menu.MenuItemRepository;
 @ActiveProfiles("test")
 @DisplayName("Phone and keyboard use (USE-1, USE-3)")
 class AccessibilityMarkupTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     private static final Pattern INPUT = Pattern.compile("<input\\b[^>]*>");
     private static final Pattern BUTTON = Pattern.compile("<button\\b[^>]*>");
@@ -202,6 +206,49 @@ class AccessibilityMarkupTest {
             double px = width.group(3).equals("px") ? value : value * 16;
             assertThat(px).as("%s in site.css", width.group()).isLessThanOrEqualTo(375);
         }
+    }
+
+    @Test
+    @DisplayName("Checkout and order pages: phone width, a label for every field, the payment radios in a fieldset with a legend, phone-friendly keyboards")
+    void checkoutPages() throws Exception {
+        CheckoutPages pages = CheckoutPages.load(mockMvc, repository.findAll().get(0), accounts);
+
+        for (String html : List.of(pages.emptyCheckout(), pages.checkout(), pages.checkoutWithErrors(), pages.order())) {
+            assertThat(html).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+                    .contains("<html lang=\"en\">")
+                    .doesNotContainPattern("tabindex=\"[1-9]")
+                    .doesNotContain("onclick=")
+                    .doesNotContainPattern("<a(?![^>]*href=)[^>]*>");
+        }
+        String checkout = pages.checkout();
+        // Name and mobile are shown from the account, not typed (C-5): only the address is a field.
+        assertThat(checkout).containsPattern("<label class=\"field__label\" for=\"address\">")
+                .containsPattern("<section[^>]*aria-labelledby=\"delivering-to-title\"[^>]*>")
+                .contains("<h2 id=\"delivering-to-title\" class=\"delivering-to__title\">Delivering to</h2>")
+                .doesNotContain("id=\"name\"").doesNotContain("id=\"mobile\"");
+        for (String input : visibleInputs(checkout)) {
+            Matcher id = ID.matcher(input);
+            if (id.find()) {
+                assertThat(checkout).as("label for %s", id.group(1)).contains("for=\"" + id.group(1) + "\"");
+            } else {
+                assertThat(input).as("a radio without an id sits inside its label").contains("type=\"radio\"");
+                assertThat(checkout).contains("<label class=\"pay-choice\">");
+            }
+        }
+        assertThat(checkout).containsPattern("(?s)<fieldset class=\"pay-choices\">\\s*<legend[^>]*>Payment</legend>"
+                + "(?:(?!</fieldset>).)*type=\"radio\"");
+        assertThat(checkout).containsPattern("<textarea id=\"address\"[^>]*autocomplete=\"street-address\"");
+    }
+
+    @Test
+    @DisplayName("Checkout fields are at least 48 px tall and the payment choices are at least 48 px tall cards (UI-10)")
+    void checkoutTapTargets() throws IOException {
+        String css = stylesheet();
+
+        assertThat(minHeightFor(css, ".field textarea")).isGreaterThanOrEqualTo(48);
+        assertThat(minHeightFor(css, ".field input")).isGreaterThanOrEqualTo(48);
+        assertThat(minHeightFor(css, ".pay-choice")).isGreaterThanOrEqualTo(48);
+        assertThat(minHeightFor(css, ".btn--place")).isGreaterThanOrEqualTo(48);
     }
 
     private static List<String> visibleInputs(String html) {

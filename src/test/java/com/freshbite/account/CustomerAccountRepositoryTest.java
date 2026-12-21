@@ -101,11 +101,13 @@ class CustomerAccountRepositoryTest {
     }
 
     @Test
-    @DisplayName("The locking lookup by email returns the account")
+    @DisplayName("The locking lookups by id and by email return the account")
     void lockingLookups() {
         CustomerAccount saved = repository.saveAndFlush(account("lockrow@example.com"));
         entityManager.clear();
 
+        assertThat(repository.findByIdForUpdate(saved.getId())).get()
+                .extracting(CustomerAccount::getEmail).isEqualTo("lockrow@example.com");
         assertThat(repository.findByEmailForUpdate("lockrow@example.com")).get()
                 .extracting(CustomerAccount::getId).isEqualTo(saved.getId());
         assertThat(repository.findByEmailForUpdate("nobody@example.com")).isEmpty();

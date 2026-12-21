@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -31,6 +32,10 @@ import com.freshbite.account.AccountFixtures;
 import com.freshbite.account.CustomerAccount;
 import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.account.CustomerPasswordHasher;
+import com.freshbite.menu.Category;
+import com.freshbite.menu.MenuItem;
+import com.freshbite.menu.MenuItemRepository;
+import com.freshbite.order.CustomerOrderRepository;
 import com.freshbite.support.MutableClockConfig;
 
 /**
@@ -57,12 +62,22 @@ class AccountPagesMarkupTest {
     @Autowired
     private CustomerPasswordHasher hasher;
 
+    @Autowired
+    private MenuItemRepository dishes;
+
+    @Autowired
+    private CustomerOrderRepository orders;
+
     private final Map<String, String> pages = new LinkedHashMap<>();
 
     @BeforeEach
     void loadPages() throws Exception {
+        orders.deleteAll();
+        dishes.deleteAll();
         accounts.deleteAll();
         CustomerAccount sara = new AccountFixtures(accounts, hasher).account("sara@example.com");
+        MenuItem koshari = dishes.save(new MenuItem("Koshari", "Fake description", Category.MAINS,
+                new BigDecimal("65.00"), 5, true));
 
         pages.put("sign-up", html(get("/signup")));
         pages.put("sign-up with errors", html(post("/signup").with(csrf()).param("name", "S")
@@ -75,6 +90,10 @@ class AccountPagesMarkupTest {
         pages.put("my account", html(get("/account").with(customer(sara))));
         pages.put("my account with errors", html(post("/account").with(customer(sara)).with(csrf())
                 .param("name", "S").param("mobile", "1").param("defaultAddress", "Vi")));
+
+        MockHttpSession visitor = new MockHttpSession();
+        mockMvc.perform(post("/cart/add").session(visitor).with(csrf()).param("dishId", koshari.getId().toString()));
+        pages.put("checkout for a customer", html(get("/checkout").session(visitor).with(customer(sara))));
     }
 
     private String html(MockHttpServletRequestBuilder request) throws Exception {
@@ -155,12 +174,12 @@ class AccountPagesMarkupTest {
     }
 
     @Test
-    @DisplayName("The stylesheet styles the account parts with tokens: header menu, account cards, saved line")
+    @DisplayName("The stylesheet styles the account parts with tokens: header menu, account cards, saved line, the login-to-order line")
     void stylesheetHasAccountParts() throws IOException {
         String css = resource("static/css/site.css");
 
         assertThat(css).contains(".account-menu", ".account-menu__toggle", ".account-nav__inline", ".auth-card",
-                ".auth-form", ".account-saved", "--fb-menu-w:", "@media (prefers-reduced-motion: reduce)");
+                ".auth-form", ".account-saved", ".auth-card__lead", "--fb-menu-w:", "@media (prefers-reduced-motion: reduce)");
         assertThat(css).containsPattern(
                 "(?s)@media \\(min-width: 640px\\) \\{[^@]*\\.account-nav__inline \\{[^}]*display: flex;[^@]*"
                         + "\\.account-menu \\{\\s*display: none;");

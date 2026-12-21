@@ -2,7 +2,7 @@
 
 One photo per sample dish, named after the dish in lower case with dashes (`DishPhotos.slug`), for
 example `koshari.jpg`, `molokhia-with-rice.jpg`. Every photo is square, exactly 800 x 800 px and at
-most 150 KB (checked by `SamplePhotosTest`). The menu and the cart pick them up
+most 150 KB (checked by `SamplePhotosTest`). The menu, the cart and checkout pick them up
 automatically (`DishPhotos`). A dish without a photo shows the branded illustration for its
 category from `../placeholders/`.
 

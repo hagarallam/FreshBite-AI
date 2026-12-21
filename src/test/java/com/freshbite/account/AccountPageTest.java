@@ -3,6 +3,7 @@ package com.freshbite.account;
 import static com.freshbite.account.AccountFixtures.customer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -142,9 +143,10 @@ class AccountPageTest {
     }
 
     @Test
-    @DisplayName("A visitor is sent to log in; without the CSRF token the save is refused with 403")
+    @DisplayName("A visitor is sent to log in; staff get 403; without the CSRF token the save is refused with 403")
     void access() throws Exception {
         mockMvc.perform(get("/account")).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(get("/account").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
         mockMvc.perform(post("/account").with(customer(sara))
                         .param("name", "Sara Ali").param("mobile", "0507654321").param("defaultAddress", ""))
                 .andExpect(status().isForbidden());

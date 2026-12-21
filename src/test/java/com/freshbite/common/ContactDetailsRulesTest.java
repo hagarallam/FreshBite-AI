@@ -2,17 +2,23 @@ package com.freshbite.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.freshbite.account.CustomerAccount;
+import com.freshbite.order.CheckoutForm;
+import com.freshbite.order.CheckoutService;
+
 /**
- * The shared name, mobile and address rules (002 FR-005 to FR-007; 004 research.md R8). Sign-up
- * and "My account" both use these, so they give the same answer for the same input.
+ * The shared name, mobile and address rules (002 FR-005 to FR-007; 004 research.md R8). Sign-up,
+ * "My account" and checkout all use these, so they give the same answer for the same input.
  */
-@DisplayName("Name, mobile and address are checked the same way everywhere (F6)")
+@DisplayName("Name, mobile and address are checked the same way everywhere (F3, F6)")
 class ContactDetailsRulesTest {
 
     @Nested
@@ -97,5 +103,16 @@ class ContactDetailsRulesTest {
             assertThat(ContactDetailsRules.optionalAddress("Villa 4, Al Barsha 1").value()).isEqualTo("Villa 4, Al Barsha 1");
             assertThat(ContactDetailsRules.optionalAddress("Vill").valid()).isFalse();
         }
+    }
+
+    @Test
+    @DisplayName("Checkout gives the same address message as these rules for the same wrong input (name and mobile come from the account, C-5)")
+    void checkoutUsesTheSameRules() {
+        CustomerAccount account = new CustomerAccount("Sara Hassan", "sara@example.com", "+971501234567", null,
+                "$2a$12$" + "x".repeat(53), Instant.parse("2026-12-18T08:00:00Z"));
+        CheckoutService.Result result = new CheckoutService().validate(new CheckoutForm("Vill", "CASH"), account);
+
+        assertThat(ContactDetailsRules.address("Vill")).isNull();
+        assertThat(result.errors().field("address")).isEqualTo(UserMessages.ADDRESS_INVALID);
     }
 }

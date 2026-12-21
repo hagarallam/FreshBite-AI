@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class ApplicationPropertiesTest {
 
     @Test
-    @DisplayName("No properties file contains a secret key (SEC-1)")
+    @DisplayName("No properties file contains a Stripe key or webhook secret (SEC-1)")
     void noSecretsInPropertiesFiles() throws IOException {
         for (Path file : propertiesFiles()) {
             assertThat(read(file)).as(file.toString())

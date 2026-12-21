@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * The one clock the application reads the time from (UTC). Account times and the 15-minute login
- * lock use it, so tests can fix the time (research.md R10, R13).
+ * The one clock the application reads the time from (UTC). Order times and the 30-minute rule for
+ * unpaid card orders use it, so tests can fix the time (research.md R10, R13).
  */
 @Configuration
 public class TimeConfig {

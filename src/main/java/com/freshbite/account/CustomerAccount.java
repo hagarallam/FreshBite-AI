@@ -80,6 +80,21 @@ public class CustomerAccount {
         this.defaultAddress = defaultAddress;
     }
 
+    /**
+     * Saves the address checked at checkout as the default address, but only when there is none yet
+     * (US5, data-model.md {@code customer.default_address}). Called inside the order transaction, so a
+     * refused or rolled-back order saves nothing.
+     *
+     * @return whether the address was saved
+     */
+    public boolean setDefaultAddressIfMissing(String checkedAddress) {
+        if (defaultAddress != null && !defaultAddress.isBlank()) {
+            return false;
+        }
+        this.defaultAddress = Objects.requireNonNull(checkedAddress, "checkedAddress");
+        return true;
+    }
+
     /** True while the 15-minute lock is still running at {@code now}. */
     public boolean lockedAt(Instant now) {
         return lockedUntil != null && now.isBefore(lockedUntil);

@@ -21,7 +21,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * The sign-up page (F6 US1; contracts/account-routes.md "GET/POST /signup"). This class only
- * translates HTTP; the rules are in {@link SignUpService}.
+ * translates HTTP; the rules are in {@link SignUpService}. Staff never reach it (403, SecurityConfig).
  */
 @Controller
 @RequestMapping("/signup")

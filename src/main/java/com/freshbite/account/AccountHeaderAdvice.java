@@ -10,7 +10,7 @@ import com.freshbite.common.SafeReturnPath;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * The account links in the header of every page (research.md R14): "Log in" and "Sign up"
+ * The account links in the header of every non-staff page (research.md R14): "Log in" and "Sign up"
  * for visitors, "My account" and "Log out" for a logged-in customer.
  */
 @ControllerAdvice
@@ -22,8 +22,8 @@ public class AccountHeaderAdvice {
     }
 
     /**
-     * Where "Log in" and "Sign up" go back to: this page when it is on the allow-list (menu, cart),
-     * otherwise the menu (research.md R7).
+     * Where "Log in" and "Sign up" go back to: this page when it is on the allow-list (menu, cart,
+     * checkout), otherwise the menu (research.md R7). Never a private order link.
      */
     @ModelAttribute("accountFrom")
     public String accountFrom(HttpServletRequest request) {

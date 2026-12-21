@@ -2,8 +2,10 @@ package com.freshbite.common;
 
 import java.util.regex.Pattern;
 
+import com.freshbite.order.MobileNumbers;
+
 /**
- * The name, mobile and address rules shared by sign-up and "My account" (F6), so the
+ * The name, mobile and address rules shared by checkout (F3), sign-up and "My account" (F6), so the
  * same input always gets the same answer (002 FR-005 to FR-007; 004 research.md R8). Each method
  * returns the cleaned value to store, or {@code null} when the input is wrong. Lengths are counted
  * in characters (code points), so "منى أحمد" counts 8.

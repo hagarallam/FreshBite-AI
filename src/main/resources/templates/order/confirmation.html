@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title th:text="|Order ${order.orderNumber} - FreshBite|">Order FB-0007 - FreshBite</title>
+</head>
+<body>
+<main id="main" class="page page--order" data-order-page>
+    <p th:if="${paymentMessage != null}" class="alert" role="alert" th:text="${paymentMessage}">We could not confirm your payment.</p>
+
+    <section class="order-hero" aria-labelledby="order-heading">
+        <div class="order-hero__text">
+            <h1 id="order-heading" th:text="|Order ${order.orderNumber}|">Order FB-0007</h1>
+            <p th:if="${order.received}" class="order-hero__lead">Thank you! We have your order.</p>
+            <p th:if="${order.awaitingPayment}" class="order-hero__lead">Waiting for your payment.</p>
+            <p th:if="${order.cancelled}" class="order-hero__lead">This order was cancelled.</p>
+        </div>
+        <!-- The plain label only, never the status code (FR-019a). -->
+        <p class="status-pill" th:classappend="|status-pill--${order.statusKey}|" data-order-status
+           th:text="${order.statusLabel}">Received</p>
+    </section>
+
+    <div class="order-layout">
+        <section th:replace="~{order/fragments :: lines(${order})}"></section>
+
+        <section th:replace="~{order/fragments :: facts(${order})}"></section>
+    </div>
+
+    <!-- The private link is the only way back to a guest order (R-8, FR-020). -->
+    <p class="notice notice--private">Keep this link private and safe: anyone who has it can see your delivery details, and it is the only way back to your order.</p>
+
+    <p class="order-actions"><a class="btn btn--quiet" th:href="@{/}">Back to the menu</a></p>
+</main>
+</body>
+</html>

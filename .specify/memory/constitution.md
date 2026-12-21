@@ -1,17 +1,3 @@
-<!--
-Sync Impact Report (scratch notes for review)
-- Version change: 1.0.0 -> 1.1.0 (MINOR: new principle, expanded guidance)
-- Modified principles:
-  - III. Simplicity and a Fixed Stack: "no JavaScript framework" now reads "no JavaScript or CSS
-    framework, no build step, no CDN"; plain JavaScript for interactions is allowed; simplicity
-    is about the code, not a plain-looking page
-- Added principles: VI. Experience and Look and Feel (UI-1 to UI-12 in docs/REQUIREMENTS.md)
-- Added sections: none. Governance: Constitution Check now covers Principles I-VI.
-- Sources: docs/REQUIREMENTS.md section 6 "Look and feel" and section 8; CLAUDE.md "Look and feel"
-- Follow-up: specs/001-menu-and-cart (spec FR-009, research R7, plan, tasks) must be updated to
-  drop the "#dish-{id}" redirect and use background requests (UI-7, UI-8).
--->
-
 # FreshBite Constitution
 
 ## Core Principles
@@ -119,8 +105,9 @@ problems FreshBite exists to fix. These rules keep stock, money and order histor
   tokens) at the top of `static/css/site.css`. No inline styles.
 - Cart actions (add, change quantity, remove) MUST run as background requests (plain JavaScript
   `fetch` with the CSRF token): no page reload, and the page MUST NOT scroll by itself. The
-  visitor sees immediate feedback ("Added ✓", a toast with the exact message). The same forms
-  MUST still work with JavaScript turned off, and every rule is enforced on the server either way.
+  visitor sees immediate feedback (the dish card shows "− [n] +", a toast with the exact
+  message). The same forms MUST still work with JavaScript turned off, and every rule is enforced
+  on the server either way.
 - Redirecting to an `#anchor` to keep the visitor's place is not allowed.
 - Animations last 150-300 ms and are turned off when `prefers-reduced-motion: reduce` is set.
 - A page is done only after it has been checked at 375 px and 1280 px wide against UI-1 to
@@ -174,4 +161,4 @@ every click feels broken.
   Principles I-VI and the "Never break" list in `CLAUDE.md`. Any added complexity or new library
   needs a written reason (SEC-8).
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-18
+**Version**: 1.1.1 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-21

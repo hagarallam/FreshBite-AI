@@ -1,5 +1,7 @@
 package com.freshbite.order;
 
+import java.util.Optional;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.servlet.view.RedirectView;
 
 import com.freshbite.account.AccountService;
+import com.freshbite.account.AccountView;
 import com.freshbite.account.CustomerPrincipal;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartController;
@@ -33,6 +36,8 @@ import jakarta.servlet.http.HttpSession;
 /**
  * The checkout page and "Place order" (contracts/ui-routes.md "GET /checkout", "POST /checkout").
  * This class only translates HTTP; the rules are in {@link CheckoutService} and {@link OrderService}.
+ * Only a logged-in customer gets here (US4, C-4): SecurityConfig sends visitors to the login page,
+ * and {@link OrderService} refuses an order without an account as a second check.
  *
  * <p>Two ways in, same rules: static/js/checkout.js sends the form in the background with
  * {@code X-Requested-With: fetch} and gets {@link CheckoutResponse} JSON; without JavaScript the
@@ -49,6 +54,8 @@ public class CheckoutController {
 
     static final String FETCH_HEADER = "X-Requested-With=fetch";
     static final String PAGE_SCRIPT = "/js/checkout.js";
+    /** Where a visitor goes to log in; the login page then comes back to checkout (US4). */
+    public static final String LOGIN_FOR_CHECKOUT = "/login?from=/checkout";
 
     static final String CARD_HINT_STRIPE = "Pay securely on Stripe's page.";
     static final String CARD_HINT_PRACTICE = "Practice payment page (no real card).";
@@ -68,10 +75,10 @@ public class CheckoutController {
         this.gateway = gateway;
     }
 
-    /** Only these fields are read from the form (FR-013). */
+    /** Only these fields are read from the form (FR-013); a name or mobile sent is never read (C-5). */
     @InitBinder("checkoutForm")
     void allowedFields(WebDataBinder binder) {
-        binder.setAllowedFields("name", "mobile", "address", "paymentMethod", "checkoutToken");
+        binder.setAllowedFields("address", "paymentMethod", "saveAddress", "checkoutToken");
     }
 
     @GetMapping
@@ -91,17 +98,13 @@ public class CheckoutController {
                 model.addAttribute("paymentMessage", UserMessages.PAYMENT_FAILED);
             }
         }
-        // "Cash on delivery" is chosen until the visitor picks another method. A failed payment's own
-        // details win; otherwise a logged-in customer's details are filled in (F6, research.md R9).
-        CheckoutForm form;
-        if (prefill != null) {
-            form = new CheckoutForm(prefill.name(), prefill.mobile(), prefill.address(), PaymentMethod.CASH.name());
-        } else {
-            form = accountService.view(CustomerPrincipal.currentId())
-                    .map(account -> new CheckoutForm(account.name(), account.mobile(), account.defaultAddress(),
-                            PaymentMethod.CASH.name()))
-                    .orElseGet(() -> new CheckoutForm(null, null, null, PaymentMethod.CASH.name()));
-        }
+        // "Cash on delivery" is chosen until the customer picks another method. A failed payment's
+        // address wins; otherwise the account's default address is filled in. Without a default
+        // address, "Save as my default address" starts ticked (US5, research.md R4).
+        Optional<AccountView> account = accountService.view(CustomerPrincipal.currentId());
+        String address = prefill != null ? prefill.address()
+                : account.map(AccountView::defaultAddress).orElse(null);
+        CheckoutForm form = new CheckoutForm(address, PaymentMethod.CASH.name(), noDefaultAddress(account));
         return page(CartController.existingCart(request), form, CheckoutErrors.none(), session, model);
     }
 
@@ -154,6 +157,11 @@ public class CheckoutController {
                 errors.form(unavailable.message());
                 yield pageWithToken(cart, form, errors, model);
             }
+            case PlaceOrderResult.LoginRequired loginRequired -> {
+                // Only reached if the security rule above it was bypassed: same answer (US4, R3).
+                tokens.release(token);
+                yield seeOther(LOGIN_FOR_CHECKOUT);
+            }
         };
     }
 
@@ -194,6 +202,11 @@ public class CheckoutController {
                 yield ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                         .body(CheckoutResponse.unavailable(unavailable.message()));
             }
+            case PlaceOrderResult.LoginRequired loginRequired -> {
+                // checkout.js answers 401 by opening the login page (US4, R3).
+                tokens.release(token);
+                yield ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
         };
     }
 
@@ -220,9 +233,16 @@ public class CheckoutController {
         model.addAttribute("errors", errors);
         model.addAttribute("pageScript", PAGE_SCRIPT);
         model.addAttribute("cardHint", gateway.practice() ? CARD_HINT_PRACTICE : CARD_HINT_STRIPE);
-        // Visitors see "Have an account? Log in" above the form (F3, F6).
-        model.addAttribute("showLoginLine", CustomerPrincipal.currentId() == null);
+        // Name and mobile are shown from the account, never typed here (US5, C-5).
+        Optional<AccountView> account = accountService.view(CustomerPrincipal.currentId());
+        model.addAttribute("deliveringTo", account.orElse(null));
+        model.addAttribute("showSaveAddress", noDefaultAddress(account));
         return "checkout";
+    }
+
+    /** True when the account has no default address yet: only then is the checkbox shown. */
+    private static boolean noDefaultAddress(Optional<AccountView> account) {
+        return account.map(view -> view.defaultAddress() == null || view.defaultAddress().isBlank()).orElse(false);
     }
 
     /** 303 See Other: the browser loads the next page with GET, so a reload never posts again. */

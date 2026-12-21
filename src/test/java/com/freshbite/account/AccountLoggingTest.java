@@ -125,7 +125,7 @@ class AccountLoggingTest {
         CustomerAccount layla = account();
         mockMvc.perform(post("/cart/add").session(session).with(csrf()).with(customer(layla))
                         .param("dishId", koshari.getId().toString()))
-                .andExpect(status().isFound());
+                .andExpect(status().isSeeOther());
         String html = mockMvc.perform(get("/checkout").session(session).with(customer(layla)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         Matcher token = TOKEN.matcher(html);

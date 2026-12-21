@@ -3,10 +3,13 @@ package com.freshbite.account;
 import static com.freshbite.account.AccountFixtures.customer;
 import static com.freshbite.account.AccountOrderFixtures.PLACED;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 
 import org.hamcrest.Matchers;
@@ -23,6 +26,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.freshbite.common.UserMessages;
+import com.freshbite.menu.Category;
+import com.freshbite.menu.MenuItem;
+import com.freshbite.menu.MenuItemRepository;
 import com.freshbite.order.CustomerOrder;
 import com.freshbite.order.CustomerOrderRepository;
 import com.freshbite.order.OrderStatus;
@@ -51,6 +57,9 @@ class AccountOrderPageTest {
 
     @Autowired
     private CustomerPasswordHasher hasher;
+
+    @Autowired
+    private MenuItemRepository dishes;
 
     private AccountOrderFixtures fixtures;
     private CustomerAccount sara;
@@ -107,6 +116,35 @@ class AccountOrderPageTest {
         assertThat(page("/account/orders/" + saras.getOrderNumber()))
                 .contains("Sara Hassan", "+971501234567", "Villa 12, Al Wasl Road, Dubai")
                 .doesNotContain("Sara New Name", "+971559876543", "Business Bay");
+    }
+
+    @Test
+    @DisplayName("An order placed at checkout keeps the mobile it was placed with after she changes her mobile in My account (US5)")
+    void placedOrderKeepsOldMobile() throws Exception {
+        orders.deleteAll();
+        MenuItem koshari = dishes.save(new MenuItem("Koshari", "Fake description of Koshari", Category.MAINS,
+                new BigDecimal("65.00"), 30, true));
+        MockHttpSession browser = new MockHttpSession();
+        mockMvc.perform(post("/cart/add").session(browser).with(csrf()).param("dishId", koshari.getId().toString()))
+                .andExpect(status().isSeeOther());
+        String checkout = mockMvc.perform(get("/checkout").session(browser).with(customer(sara)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String token = checkout.replaceAll("(?s).*name=\"checkoutToken\" value=\"([^\"]+)\".*", "$1");
+        mockMvc.perform(post("/checkout").session(browser).with(csrf()).with(customer(sara))
+                        .param("checkoutToken", token).param("address", "Villa 12, Al Wasl Road, Dubai")
+                        .param("paymentMethod", "CASH"))
+                .andExpect(status().isSeeOther());
+        CustomerOrder placed = orders.findAll().getFirst();
+        assertThat(placed.getMobile()).isEqualTo("+971501234567");
+
+        mockMvc.perform(post("/account").with(customer(sara)).with(csrf())
+                        .param("name", "Sara Hassan").param("mobile", "0559876543")
+                        .param("defaultAddress", "Villa 12, Al Wasl Road, Dubai"))
+                .andExpect(status().isSeeOther());
+
+        assertThat(accounts.findById(sara.getId()).orElseThrow().getMobile()).isEqualTo("+971559876543");
+        assertThat(page("/account/orders/" + placed.getOrderNumber()))
+                .contains("+971501234567").doesNotContain("+971559876543");
     }
 
     @Test

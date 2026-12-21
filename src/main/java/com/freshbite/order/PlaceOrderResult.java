@@ -1,6 +1,6 @@
 package com.freshbite.order;
 
-/** What happened when the visitor pressed "Place order". */
+/** What happened when the customer pressed "Place order". */
 public sealed interface PlaceOrderResult {
 
     /**
@@ -17,5 +17,12 @@ public sealed interface PlaceOrderResult {
 
     /** Card chosen, but the payment provider cannot be reached: nothing was created (FR-029). */
     record CardUnavailable(String message) implements PlaceOrderResult {
+    }
+
+    /**
+     * No customer account: not logged in, or the account no longer exists. Nothing was locked or
+     * written, and the cart is unchanged (US4, C-4; data-model.md {@code PlaceOrderResult.LoginRequired}).
+     */
+    record LoginRequired() implements PlaceOrderResult {
     }
 }

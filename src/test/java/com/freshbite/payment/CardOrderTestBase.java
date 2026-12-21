@@ -12,6 +12,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartService;
 import com.freshbite.menu.Category;
@@ -33,12 +35,15 @@ import com.freshbite.order.PlaceOrderResult;
 @Import(FakeGatewayConfig.class)
 abstract class CardOrderTestBase {
 
-    static final String NAME = "Mona Ahmed";
-    static final String MOBILE = "0501234567";
-    static final String MOBILE_STORED = "+971501234567";
+    @Autowired
+    CustomerAccountRepository accounts;
+
+    /** The buyer's name and mobile: every order takes them from the account (C-5). */
+    static final String NAME = AccountFixtures.NAME;
+    static final String MOBILE_STORED = AccountFixtures.MOBILE;
     static final String ADDRESS = "Villa 12, Al Wasl Road, Dubai";
-    static final CheckoutForm CARD_FORM = new CheckoutForm(NAME, MOBILE, ADDRESS, "CARD");
-    static final CheckoutForm CASH_FORM = new CheckoutForm(NAME, MOBILE, ADDRESS, "CASH");
+    static final CheckoutForm CARD_FORM = new CheckoutForm(ADDRESS, "CARD");
+    static final CheckoutForm CASH_FORM = new CheckoutForm(ADDRESS, "CASH");
     static final String BASE_URL = "http://localhost";
 
     @Autowired
@@ -83,7 +88,7 @@ abstract class CardOrderTestBase {
         assertThat(cartService.addOne(cart, koshari.getId()).ok()).isTrue();
         assertThat(cartService.addOne(cart, koshari.getId()).ok()).isTrue();
         assertThat(cartService.addOne(cart, basbousa.getId()).ok()).isTrue();
-        PlaceOrderResult result = orderService.placeOrder(cart, form, BASE_URL);
+        PlaceOrderResult result = orderService.placeOrder(cart, form, BASE_URL, AccountFixtures.buyer(accounts));
         assertThat(result).isInstanceOf(PlaceOrderResult.Placed.class);
         return order(((PlaceOrderResult.Placed) result).publicId());
     }

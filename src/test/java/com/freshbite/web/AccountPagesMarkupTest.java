@@ -101,7 +101,6 @@ class AccountPagesMarkupTest {
 
         MockHttpSession visitor = new MockHttpSession();
         mockMvc.perform(post("/cart/add").session(visitor).with(csrf()).param("dishId", koshari.getId().toString()));
-        pages.put("checkout for a visitor", html(get("/checkout").session(visitor)));
         pages.put("checkout for a customer", html(get("/checkout").session(visitor).with(customer(sara))));
 
         AccountOrderFixtures saved = new AccountOrderFixtures(orders);
@@ -216,12 +215,12 @@ class AccountPagesMarkupTest {
     }
 
     @Test
-    @DisplayName("The stylesheet styles the account parts with tokens: header menu, account cards, saved line, checkout line, My orders")
+    @DisplayName("The stylesheet styles the account parts with tokens: header menu, account cards, saved line, the login-to-order line, My orders")
     void stylesheetHasAccountParts() throws IOException {
         String css = resource("static/css/site.css");
 
         assertThat(css).contains(".account-menu", ".account-menu__toggle", ".account-nav__inline", ".auth-card",
-                ".auth-form", ".account-saved", ".checkout-login", "--fb-menu-w:", "@media (prefers-reduced-motion: reduce)",
+                ".auth-form", ".account-saved", ".auth-card__lead", "--fb-menu-w:", "@media (prefers-reduced-motion: reduce)",
                 ".order-history", ".order-history__row", ".order-history__pager", ".order-history__pill");
         assertThat(css).containsPattern(
                 "(?s)@media \\(min-width: 768px\\) \\{\\s*\\.order-history \\{[^@]*\\.order-history thead \\{\\s*display: table-header-group;");

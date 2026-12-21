@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -37,12 +39,15 @@ import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
 import com.freshbite.support.MutableClockConfig;
 
-/** Checkout for a logged-in customer, and guest checkout unchanged (F6 US3; research.md R9). */
+/**
+ * Checkout for a logged-in customer (F6 US3; research.md R9). Since C-4 (006 US4) a visitor never
+ * reaches the checkout page or places an order: see also CheckoutLoginRequiredTest.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(MutableClockConfig.class)
-@DisplayName("Checkout is filled in for a logged-in customer and the order is linked to the account; guests still check out (F6)")
+@DisplayName("Checkout is filled in for a logged-in customer and the order is linked to the account; visitors are sent to log in (F6, US4)")
 class CheckoutAccountTest {
 
     private static final Pattern TOKEN = Pattern.compile("name=\"checkoutToken\" value=\"([^\"]+)\"");
@@ -84,7 +89,7 @@ class CheckoutAccountTest {
 
     private void addKoshari() throws Exception {
         mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", koshari.getId().toString()))
-                .andExpect(status().isFound());
+                .andExpect(status().isSeeOther());
     }
 
     private String checkoutPage(RequestPostProcessor... who) throws Exception {
@@ -115,6 +120,15 @@ class CheckoutAccountTest {
         return request.header("X-Requested-With", "fetch").header("Accept", "application/json");
     }
 
+    /** The part of the page from the first {@code start} up to the next {@code end}. */
+    private static String between(String html, String start, String end) {
+        int from = html.indexOf(start);
+        assertThat(from).as(start).isNotNegative();
+        int to = html.indexOf(end, from);
+        assertThat(to).as(end + " after " + start).isGreaterThan(from);
+        return html.substring(from, to);
+    }
+
     private CustomerOrder onlyOrder() {
         assertThat(orders.count()).isEqualTo(1);
         return orders.findAll().getFirst();
@@ -125,43 +139,112 @@ class CheckoutAccountTest {
     class ThePage {
 
         @Test
-        @DisplayName("A logged-in customer finds name, mobile (+971…) and default address filled in, Cash on delivery chosen, and no log-in line")
-        void filledFromAccount() throws Exception {
+        @DisplayName("\"Delivering to\" shows the account's name and mobile with a \"Change in My account\" link; the address is filled in and Cash on delivery chosen (US5)")
+        void deliveringTo() throws Exception {
             addKoshari();
 
             String html = checkoutPage(asSara());
+            String card = between(html, "data-delivering-to", "</section>");
 
-            assertThat(html).containsPattern("<input id=\"name\"[^>]*value=\"Sara Hassan\"")
-                    .containsPattern("<input id=\"mobile\"[^>]*value=\"\\+971501234567\"")
-                    .containsPattern("(?s)<textarea id=\"address\"[^>]*>Villa 12, Al Wasl Road, Dubai</textarea>")
+            assertThat(html).contains(">Delivering to</h2>");
+            assertThat(card).contains(">Sara Hassan<", ">+971501234567<")
+                    .containsPattern("<a[^>]*href=\"/account\"[^>]*>Change in My account</a>");
+            assertThat(html).containsPattern("(?s)<textarea id=\"address\"[^>]*>Villa 12, Al Wasl Road, Dubai</textarea>")
                     .containsPattern("<input type=\"radio\" name=\"paymentMethod\" value=\"CASH\" checked=\"checked\">")
                     .doesNotContain("Have an account?");
         }
 
         @Test
-        @DisplayName("Without a default address the address field stays empty")
+        @DisplayName("There are no name or mobile input boxes on the page (C-5)")
+        void noNameOrMobileInputs() throws Exception {
+            addKoshari();
+
+            String html = checkoutPage(asSara());
+
+            assertThat(html).doesNotContain("name=\"name\"").doesNotContain("name=\"mobile\"")
+                    .doesNotContain("id=\"name\"").doesNotContain("id=\"mobile\"")
+                    .doesNotContainPattern("<label[^>]*for=\"(name|mobile)\"");
+        }
+
+        @Test
+        @DisplayName("With a default address there is no \"Save as my default address\" checkbox")
+        void noCheckboxWithDefaultAddress() throws Exception {
+            addKoshari();
+
+            String html = checkoutPage(asSara());
+
+            assertThat(html).doesNotContain("saveAddress").doesNotContain("Save as my default address");
+        }
+
+        @Test
+        @DisplayName("Without a default address the field is empty and \"Save as my default address\" is shown, ticked, with its label")
         void noDefaultAddress() throws Exception {
             CustomerAccount omar = new AccountFixtures(accounts, hasher).account("omar@example.com", null);
             addKoshari();
 
             String html = checkoutPage(customer(omar));
 
-            assertThat(html).containsPattern("<input id=\"name\"[^>]*value=\"Sara Hassan\"")
-                    .containsPattern("(?s)<textarea id=\"address\"[^>]*></textarea>");
+            assertThat(html).containsPattern("(?s)<textarea id=\"address\"[^>]*></textarea>")
+                    .containsPattern("<input type=\"checkbox\" id=\"saveAddress\" name=\"saveAddress\" value=\"true\" checked=\"checked\">")
+                    .containsPattern("<label[^>]*for=\"saveAddress\"[^>]*>Save as my default address</label>");
         }
 
         @Test
-        @DisplayName("A visitor sees \"Have an account? Log in\", linking to the login page and back to checkout")
-        void visitorLine() throws Exception {
+        @DisplayName("A wrong address shows its message under the field, keeps the typed text and the checkbox choice, and places no order")
+        void addressErrorUnderField() throws Exception {
+            CustomerAccount omar = new AccountFixtures(accounts, hasher).account("omar@example.com", null);
+            addKoshari();
+            String token = token(checkoutPage(customer(omar)));
+
+            // The box was unticked: a plain form then sends no saveAddress at all.
+            String html = mockMvc.perform(post("/checkout").session(session).with(csrf()).with(customer(omar))
+                            .param("checkoutToken", token).param("address", "Vill").param("paymentMethod", "CASH"))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(between(html, "data-field=\"address\"", "</div>"))
+                    .contains(">Vill</textarea>", "aria-invalid=\"true\"",
+                            "<p id=\"address-error\" class=\"field__error\" role=\"alert\">" + UserMessages.ADDRESS_INVALID + "</p>");
+            assertThat(html).containsPattern("<input type=\"checkbox\" id=\"saveAddress\" name=\"saveAddress\" value=\"true\">");
+            assertThat(orders.count()).isZero();
+            assertThat(accounts.findById(omar.getId()).orElseThrow().getDefaultAddress()).isNull();
+        }
+
+        @Test
+        @DisplayName("An older default address of 4 characters is filled in, and \"Place order\" asks for a 5 to 300 character address; no order")
+        void shortOldDefaultAddress() throws Exception {
+            CustomerAccount old = new AccountFixtures(accounts, hasher).account("old@example.com", "Vill");
             addKoshari();
 
-            String html = checkoutPage();
+            String page = checkoutPage(customer(old));
+            assertThat(page).containsPattern("(?s)<textarea id=\"address\"[^>]*>Vill</textarea>")
+                    .doesNotContain("saveAddress");
 
-            assertThat(html).containsPattern(
-                    "Have an account\\?\\s*<a[^>]*href=\"/login\\?from=/checkout\"[^>]*>Log in</a>");
-            assertThat(html.replaceAll("<[^>]+>", "").replaceAll("\\s+", " "))
-                    .contains(UserMessages.HAVE_AN_ACCOUNT);
-            assertThat(html).containsPattern("<input id=\"name\"[^>]*>").doesNotContain("value=\"Sara Hassan\"");
+            String html = mockMvc.perform(post("/checkout").session(session).with(csrf()).with(customer(old))
+                            .param("checkoutToken", token(page)).param("address", "Vill").param("paymentMethod", "CASH"))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(html).contains("Enter your delivery address (5 to 300 characters).");
+            assertThat(orders.count()).isZero();
+        }
+
+        @Test
+        @DisplayName("A visitor never sees the checkout page: 303 to the login page that comes back to checkout (C-4, C-6)")
+        void visitorNeverSeesThePage() throws Exception {
+            addKoshari();
+
+            mockMvc.perform(get("/checkout").session(session))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(header().string("Location", "/login?from=/checkout"));
+        }
+
+        @Test
+        @DisplayName("The old line \"Have an account? Log in\" is gone from the customer's checkout page")
+        void noLoginLine() throws Exception {
+            addKoshari();
+
+            assertThat(checkoutPage(asSara())).doesNotContain("Have an account?").doesNotContain("checkout-login");
         }
 
         @Test
@@ -209,14 +292,63 @@ class CheckoutAccountTest {
         }
 
         @Test
-        @DisplayName("A guest order has no account")
-        void guestNotLinked() throws Exception {
+        @DisplayName("A visitor's order form is refused with 303 to the login page and no order (C-4)")
+        void visitorRefused() throws Exception {
+            addKoshari();   // this session never logs in
+
+            mockMvc.perform(form("an-old-token", "Villa 12, Al Wasl Road, Dubai", "CASH"))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(header().string("Location", "/login?from=/checkout"));
+
+            assertThat(orders.count()).isZero();
+        }
+
+        @Test
+        @DisplayName("A name or mobile sent with the form is ignored: the order stores the account's (C-5)")
+        void sentNameAndMobileIgnored() throws Exception {
             addKoshari();
-            String token = token(checkoutPage());
+            String token = token(checkoutPage(asSara()));
 
-            mockMvc.perform(form(token, "Villa 12, Al Wasl Road, Dubai", "CASH")).andExpect(status().isSeeOther());
+            mockMvc.perform(post("/checkout").session(session).with(csrf()).with(asSara())
+                            .param("checkoutToken", token).param("name", "Someone Else").param("mobile", "0559999999")
+                            .param("address", "Villa 12, Al Wasl Road, Dubai").param("paymentMethod", "CASH"))
+                    .andExpect(status().isSeeOther());
 
-            assertThat(onlyOrder().getCustomerId()).isNull();
+            assertThat(onlyOrder().getCustomerName()).isEqualTo("Sara Hassan");
+            assertThat(onlyOrder().getMobile()).isEqualTo("+971501234567");
+        }
+
+        @Test
+        @DisplayName("Without a default address, a ticked box saves the order's address as the default")
+        void tickedBoxSaves() throws Exception {
+            CustomerAccount omar = new AccountFixtures(accounts, hasher).account("omar@example.com", null);
+            addKoshari();
+            String token = token(checkoutPage(customer(omar)));
+
+            mockMvc.perform(post("/checkout").session(session).with(csrf()).with(customer(omar))
+                            .param("checkoutToken", token).param("address", OFFICE).param("paymentMethod", "CASH")
+                            .param("saveAddress", "true"))
+                    .andExpect(status().isSeeOther());
+
+            assertThat(accounts.findById(omar.getId()).orElseThrow().getDefaultAddress()).isEqualTo(OFFICE);
+            addKoshari();   // the order emptied the cart; the next checkout needs a dish to show its form
+            assertThat(checkoutPage(customer(omar))).containsPattern("(?s)<textarea id=\"address\"[^>]*>" + OFFICE + "</textarea>")
+                    .doesNotContain("saveAddress");
+        }
+
+        @Test
+        @DisplayName("Without a default address, an unticked box (nothing sent) saves nothing")
+        void untickedBoxSavesNothing() throws Exception {
+            CustomerAccount omar = new AccountFixtures(accounts, hasher).account("omar@example.com", null);
+            addKoshari();
+            String token = token(checkoutPage(customer(omar)));
+
+            mockMvc.perform(post("/checkout").session(session).with(csrf()).with(customer(omar))
+                            .param("checkoutToken", token).param("address", OFFICE).param("paymentMethod", "CASH"))
+                    .andExpect(status().isSeeOther());
+
+            assertThat(accounts.findById(omar.getId()).orElseThrow().getDefaultAddress()).isNull();
+            assertThat(onlyOrder().getAddress()).isEqualTo(OFFICE);
         }
 
         @Test
@@ -277,14 +409,15 @@ class CheckoutAccountTest {
         }
 
         @Test
-        @DisplayName("A guest order sent by fetch has no account")
-        void guestNotLinked() throws Exception {
-            addKoshari();
-            String token = token(checkoutPage());
+        @DisplayName("A visitor's order sent by fetch gets 401 with no body and no order (C-4)")
+        void visitorRefused() throws Exception {
+            addKoshari();   // this session never logs in
 
-            mockMvc.perform(fetch(form(token, "Villa 12, Al Wasl Road, Dubai", "CASH"))).andExpect(status().isOk());
+            mockMvc.perform(fetch(form("an-old-token", "Villa 12, Al Wasl Road, Dubai", "CASH")))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().string(""));
 
-            assertThat(onlyOrder().getCustomerId()).isNull();
+            assertThat(orders.count()).isZero();
         }
 
         @Test

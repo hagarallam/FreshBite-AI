@@ -5,9 +5,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -120,6 +122,126 @@ class MenuPageTest {
         String html = menuPage();
 
         assertThat(html).contains("id=\"dish-" + koshari.getId() + "\"", "id=\"dish-" + basbousa.getId() + "\"");
+    }
+
+    @Nested
+    @DisplayName("Categories, each with its own heading and grid (UI-5, change C-3)")
+    class Categories {
+
+        @Test
+        @DisplayName("With \"All\", the headings are Mains, Sandwiches, Desserts, Drinks in that order, each followed by its own grid")
+        void headingsInOrderEachWithAGrid() throws Exception {
+            save("Karkadeh", Category.DRINKS, "12.00", 50, true);
+            save("Basbousa", Category.DESSERTS, "30.00", 20, true);
+            save("Taameya Sandwich", Category.SANDWICHES, "15.00", 40, true);
+            save("Koshari", Category.MAINS, "65.00", 30, true);
+
+            String html = menuPage();
+
+            int previous = -1;
+            for (String name : List.of("Mains", "Sandwiches", "Desserts", "Drinks")) {
+                int heading = html.indexOf("<h2>" + name + "</h2>");
+                assertThat(heading).as(name).isGreaterThan(previous);
+                int grid = html.indexOf("<ul class=\"dish-grid\">", heading);
+                int nextHeading = html.indexOf("<h2>", heading + 1);
+                assertThat(grid).as("%s has its own grid", name).isGreaterThan(heading);
+                if (nextHeading >= 0) {
+                    assertThat(grid).as("%s grid comes before the next heading", name).isLessThan(nextHeading);
+                }
+                previous = heading;
+            }
+        }
+
+        @Test
+        @DisplayName("/?category=desserts shows only the Desserts section and counts only its dishes")
+        void oneCategory() throws Exception {
+            save("Koshari", Category.MAINS, "65.00", 30, true);
+            save("Basbousa", Category.DESSERTS, "30.00", 20, true);
+            save("Om Ali", Category.DESSERTS, "35.00", 5, true);
+
+            String html = menuPage("/?category=desserts");
+
+            assertThat(openTag(html, "id=\"cat-desserts\"")).doesNotContain("hidden");
+            assertThat(openTag(html, "id=\"cat-mains\"")).contains("hidden");
+            assertThat(openTag(html, "data-menu-count") + html.substring(html.indexOf("data-menu-count")))
+                    .containsPattern("data-menu-count[^>]*>2 dishes<");
+        }
+
+        @Test
+        @DisplayName("/?category=desserts&q=om shows only Om Ali")
+        void categoryAndSearch() throws Exception {
+            MenuItem omAli = save("Om Ali", Category.DESSERTS, "35.00", 5, true);
+            MenuItem basbousa = save("Basbousa", Category.DESSERTS, "30.00", 20, true);
+            MenuItem roz = save("Roz Bel Laban", Category.DESSERTS, "25.00", 5, true);
+
+            String html = menuPage("/?category=desserts&q=om");
+
+            assertThat(openTag(html, "id=\"dish-" + omAli.getId() + "\"")).doesNotContain("hidden");
+            assertThat(openTag(html, "id=\"dish-" + basbousa.getId() + "\"")).contains("hidden");
+            assertThat(openTag(html, "id=\"dish-" + roz.getId() + "\"")).contains("hidden");
+        }
+
+        @Test
+        @DisplayName("A category with no matching dish has no visible heading")
+        void noMatchNoHeading() throws Exception {
+            save("Koshari", Category.MAINS, "65.00", 30, true);
+            save("Karkadeh", Category.DRINKS, "12.00", 50, true);
+
+            String html = menuPage("/?q=karkadeh");
+
+            assertThat(openTag(html, "id=\"cat-mains\"")).contains("hidden");
+            assertThat(openTag(html, "id=\"cat-drinks\"")).doesNotContain("hidden");
+        }
+
+        @Test
+        @DisplayName("Every card shows its portion: \"per plate\" by default, \"per glass\" for a drink sold by the glass")
+        void portionOnEveryCard() throws Exception {
+            MenuItem koshari = save("Koshari", Category.MAINS, "65.00", 30, true);
+            MenuItem karkadeh = repository.save(new MenuItem("Karkadeh", "Fake description of Karkadeh",
+                    Category.DRINKS, new BigDecimal("12.00"), 50, true, Portion.GLASS));
+
+            String html = menuPage();
+
+            assertThat(dishElement(html, koshari.getId())).contains("<p class=\"portion\">per plate</p>");
+            assertThat(dishElement(html, karkadeh.getId())).contains("<p class=\"portion\">per glass</p>");
+        }
+
+        @Test
+        @DisplayName("There is one dish count, next to \"Our menu\", and none under each category heading (FR-007)")
+        void oneTotalCount() throws Exception {
+            save("Koshari", Category.MAINS, "65.00", 30, true);
+            save("Basbousa", Category.DESSERTS, "30.00", 20, true);
+
+            String html = menuPage();
+
+            assertThat(html).doesNotContain("menu-section__count");
+            assertThat(html.split("data-menu-count", -1)).hasSize(2);
+            assertThat(html.indexOf("data-menu-count")).isGreaterThan(html.indexOf(">Our menu</h2>"));
+            assertThat(html).containsPattern("data-menu-count[^>]*>2 dishes<");
+        }
+
+        @Test
+        @DisplayName("An empty menu shows no \"Our menu\" heading, no chips and no count")
+        void emptyMenuHasNoMenuHead() throws Exception {
+            save("Fatta", Category.MAINS, "70.00", 8, false);
+
+            String html = menuPage();
+
+            assertThat(html).doesNotContain(">Our menu</h2>", "data-menu-count", "category-nav");
+        }
+    }
+
+    private String menuPage(String path) throws Exception {
+        return mockMvc.perform(get(java.net.URI.create(path)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** The opening tag that holds this attribute text. */
+    private static String openTag(String html, String marker) {
+        int at = html.indexOf(marker);
+        assertThat(at).as("%s is on the page", marker).isNotNegative();
+        return html.substring(html.lastIndexOf('<', at), html.indexOf('>', at) + 1);
     }
 
     private String menuPage() throws Exception {

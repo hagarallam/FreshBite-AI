@@ -31,6 +31,7 @@ import com.freshbite.common.UserMessages;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
+import com.freshbite.menu.Portion;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -70,14 +71,14 @@ class CartPageTest {
     class GoingToCheckout {
 
         @Test
-        @DisplayName("A cart with a dish that can be ordered shows a Go to checkout link and the note Cash on delivery or card.")
+        @DisplayName("A cart with a dish that can be ordered shows a large \"Checkout\" button (UI-8) and the note Cash on delivery or card.")
         void checkoutLink() throws Exception {
             add(koshari, 1);
 
             String html = page("/cart");
 
-            assertThat(html).containsPattern("<a class=\"btn btn--primary btn--block\" href=\"/checkout\" data-checkout-link\\s*>"
-                    + "Go to checkout</a>");
+            assertThat(html).containsPattern("<a class=\"btn btn--primary btn--block btn--checkout\" href=\"/checkout\" data-checkout-link\\s*>"
+                    + "Checkout</a>");
             assertThat(html).contains("Cash on delivery or card.");
         }
 
@@ -103,6 +104,89 @@ class CartPageTest {
     }
 
     @Nested
+    @DisplayName("The cart page look (UI-8, 006 US6)")
+    class Look {
+
+        private String cart() throws Exception {
+            add(koshari, 2);
+            add(basbousa, 1);
+            return page("/cart");
+        }
+
+        private String lineOf(String html, MenuItem dish) {
+            int start = html.indexOf("id=\"line-" + dish.getId() + "\"");
+            assertThat(start).as("line of " + dish.getName()).isNotNegative();
+            return html.substring(start, html.indexOf("</li>", start));
+        }
+
+        @Test
+        @DisplayName("The heading is \"Your cart\" and each line is its own card with a square photo")
+        void headingAndCards() throws Exception {
+            String html = cart();
+
+            assertThat(html).contains("<h1>Your cart</h1>");
+            assertThat(lineOf(html, koshari)).contains("class=\"cart-line__thumb\"", "width=\"96\" height=\"96\"");
+            assertThat(html).containsPattern("<li id=\"line-" + koshari.getId() + "\"\\s+class=\"cart-line\"");
+        }
+
+        @Test
+        @DisplayName("Each line shows the unit price with its portion: \"65.00 AED / plate\", \"25.00 AED / piece\"")
+        void unitPriceWithPortion() throws Exception {
+            MenuItem kunafa = repository.save(new MenuItem("Kunafa", "Fake description of Kunafa", Category.DESSERTS,
+                    new BigDecimal("25.00"), 10, true, Portion.PIECE));
+            add(kunafa, 1);
+            String html = cart();
+
+            assertThat(text(lineOf(html, koshari))).contains("65.00 AED / plate").doesNotContain(" each");
+            assertThat(text(lineOf(html, kunafa))).contains("25.00 AED / piece");
+            assertThat(lineOf(html, koshari)).contains("<p class=\"cart-line__unit\"><span>65.00 AED</span> / plate</p>");
+        }
+
+        @Test
+        @DisplayName("Remove is a bin button named \"Remove Koshari\" in the same remove form (it still works without JavaScript)")
+        void binButton() throws Exception {
+            String line = lineOf(cart(), koshari);
+            int form = line.indexOf("data-cart-form=\"remove\"");
+            String removeForm = line.substring(line.lastIndexOf("<form", form), line.indexOf("</form>", form));
+
+            assertThat(removeForm).contains("action=\"/cart/remove\"", "method=\"post\"", "name=\"_csrf\"",
+                            "name=\"dishId\" value=\"" + koshari.getId() + "\"")
+                    .containsPattern("<button type=\"submit\" class=\"bin-btn\" aria-label=\"Remove Koshari\">")
+                    .containsPattern("<svg[^>]*aria-hidden=\"true\"[^>]*focusable=\"false\"");
+            assertThat(text(removeForm)).doesNotContain("Remove");
+        }
+
+        @Test
+        @DisplayName("The \"Order summary\" card has the number of items, the total and the \"Checkout\" link, and there is no delivery line")
+        void summaryCard() throws Exception {
+            String html = cart();
+            int start = html.indexOf("<section class=\"summary-card\"");
+            assertThat(start).isNotNegative();
+            String summary = html.substring(start, html.indexOf("</section>", start));
+
+            assertThat(summary).contains(">Order summary</h2>", "data-summary-items>3 items</span>",
+                    "<strong>160.00 AED</strong>")
+                    .containsPattern("<a[^>]*href=\"/checkout\"[^>]*>Checkout</a>");
+            String main = html.substring(html.indexOf("<main"), html.indexOf("</main>"));
+            assertThat(main).doesNotContain("Delivery").doesNotContain("Within Dubai");
+        }
+
+        @Test
+        @DisplayName("The empty cart still shows the picture, \"Your cart is empty.\" and a \"Browse the menu\" button")
+        void emptyCart() throws Exception {
+            String html = page("/cart");
+
+            assertThat(html).contains("empty-cart.svg", ">" + UserMessages.CART_EMPTY + "<")
+                    .containsPattern("<a class=\"btn btn--primary\" href=\"/\">Browse the menu</a>")
+                    .doesNotContain("Order summary");
+        }
+
+        private static String text(String html) {
+            return html.replaceAll("<[^>]+>", "").replaceAll("\\s+", " ");
+        }
+    }
+
+    @Nested
     @DisplayName("Happy path")
     class HappyPath {
 
@@ -111,7 +195,7 @@ class CartPageTest {
         void addRedirectsToMenuWithoutMessage() throws Exception {
             mockMvc.perform(post("/cart/add").session(session).with(csrf())
                             .param("dishId", koshari.getId().toString()))
-                    .andExpect(status().isFound())
+                    .andExpect(status().isSeeOther())
                     .andExpect(redirectedUrl("/"))
                     .andExpect(flash().attributeCount(0));
 
@@ -534,12 +618,112 @@ class CartPageTest {
         }
     }
 
+    @Nested
+    @DisplayName("Add without JavaScript keeps the search and category (F1, UI-9)")
+    class AddKeepsTheView {
+
+        @Test
+        @DisplayName("Add with q=basbousa and category=desserts answers 303 to /?q=basbousa&category=desserts")
+        void keepsSearchAndCategory() throws Exception {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .param("dishId", basbousa.getId().toString())
+                            .param("q", "basbousa").param("category", "desserts"))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(redirectedUrl("/?q=basbousa&category=desserts"))
+                    .andExpect(flash().attributeCount(0));
+
+            assertThat(cartLines()).containsExactly(Map.entry(basbousa.getId(), 1));
+        }
+
+        @Test
+        @DisplayName("Only the search text is kept when no category is chosen, and it is trimmed")
+        void searchOnly() throws Exception {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .param("dishId", koshari.getId().toString())
+                            .param("q", "  kosh ").param("category", ""))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(redirectedUrl("/?q=kosh"));
+        }
+
+        @Test
+        @DisplayName("Empty search and category give a plain /")
+        void emptyGivesPlainMenu() throws Exception {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .param("dishId", koshari.getId().toString())
+                            .param("q", "   ").param("category", ""))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(redirectedUrl("/"));
+        }
+
+        @Test
+        @DisplayName("Spaces, quotes, # and & in the search text are encoded; the address never holds an #anchor")
+        void encoded() throws Exception {
+            String location = mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .param("dishId", koshari.getId().toString())
+                            .param("q", "om ali #1 & \"more\" +").param("category", "desserts"))
+                    .andExpect(status().isSeeOther())
+                    .andReturn().getResponse().getRedirectedUrl();
+
+            assertThat(location).doesNotContain("#").doesNotContain(" ").doesNotContain("\"")
+                    .startsWith("/?q=").endsWith("&category=desserts");
+            assertThat(java.net.URLDecoder.decode(location.substring("/?q=".length(), location.indexOf('&')),
+                    StandardCharsets.UTF_8)).isEqualTo("om ali #1 & \"more\" +");
+        }
+
+        @Test
+        @DisplayName("Text over 100 characters is dropped from the address; the category stays")
+        void overLongDropped() throws Exception {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .param("dishId", koshari.getId().toString())
+                            .param("q", "x".repeat(101)).param("category", "mains"))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(redirectedUrl("/?category=mains"));
+        }
+
+        @Test
+        @DisplayName("An unknown category is dropped from the address; the search stays")
+        void unknownCategoryDropped() throws Exception {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .param("dishId", koshari.getId().toString())
+                            .param("q", "kosh").param("category", "PIZZA"))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(redirectedUrl("/?q=kosh"));
+        }
+
+        @Test
+        @DisplayName("A refused add keeps the view too and still flashes its message")
+        void refusedKeepsView() throws Exception {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .param("dishId", hawawshi.getId().toString())
+                            .param("q", "haw").param("category", "sandwiches"))
+                    .andExpect(status().isSeeOther())
+                    .andExpect(redirectedUrl("/?q=haw&category=sandwiches"))
+                    .andExpect(flash().attribute("cartError", "Sorry, Hawawshi is not available right now."));
+        }
+
+        @Test
+        @DisplayName("The background (fetch) add ignores q and category and answers JSON, not a redirect")
+        void fetchIgnoresBoth() throws Exception {
+            mockMvc.perform(post("/cart/add").session(session).with(csrf())
+                            .header("X-Requested-With", "fetch").accept("application/json")
+                            .param("dishId", koshari.getId().toString())
+                            .param("q", "kosh").param("category", "mains"))
+                    .andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                            .doesNotExist("Location"))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                            .contentTypeCompatibleWith("application/json"));
+
+            assertThat(cartLines()).containsExactly(Map.entry(koshari.getId(), 1));
+        }
+    }
+
     // ---- helpers ----
 
     private void add(MenuItem dish, int times) throws Exception {
         for (int i = 0; i < times; i++) {
             mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
-                    .andExpect(status().isFound())
+                    .andExpect(status().isSeeOther())
                     .andExpect(flash().attributeCount(0));
         }
     }

@@ -23,6 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartService;
 import com.freshbite.common.DishNotFoundException;
@@ -44,6 +46,9 @@ import com.freshbite.order.PlaceOrderResult;
 @ActiveProfiles("test")
 @DisplayName("Staff dish edits: price, stock and visible, all or nothing (F5)")
 class AdminMenuServiceTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     @Autowired
     private AdminMenuService service;
@@ -203,7 +208,8 @@ class AdminMenuServiceTest {
         Cart cart = new Cart();
         cartService.addOne(cart, koshari.getId());
         cartService.addOne(cart, koshari.getId());
-        assertThat(orderService.placeOrder(cart, new CheckoutForm("Omar Said", "0551234567", "Flat 4, Dubai", "CASH")))
+        assertThat(orderService.placeOrder(cart, new CheckoutForm("Flat 4, Dubai", "CASH"),
+                null, AccountFixtures.buyer(accounts)))
                 .isInstanceOf(PlaceOrderResult.Placed.class);
         assertThat(fx.stock(koshari)).isEqualTo(3);
 
@@ -256,14 +262,15 @@ class AdminMenuServiceTest {
         MenuItem omAli = fx.dish("Om Ali", "35.00", 1);
         Cart cart = new Cart();
         cartService.addOne(cart, omAli.getId());
-        CheckoutForm form = new CheckoutForm("Omar Said", "0551234567", "Flat 4, Dubai", "CASH");
+        CheckoutForm form = new CheckoutForm("Flat 4, Dubai", "CASH");
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
             CountDownLatch start = new CountDownLatch(1);
+            Long buyer = AccountFixtures.buyer(accounts);
             List<Callable<Object>> tasks = List.of(
                     () -> service.update(omAli.getId(), "35.00", "1", "VISIBLE"),
-                    () -> orderService.placeOrder(cart, form));
+                    () -> orderService.placeOrder(cart, form, null, buyer));
             List<Future<Object>> futures = new ArrayList<>();
             for (Callable<Object> task : tasks) {
                 futures.add(pool.submit(() -> {

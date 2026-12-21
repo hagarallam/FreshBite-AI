@@ -76,8 +76,12 @@ public class PaymentService {
     public record CancelResult(CancelOutcome outcome, String publicId, Map<Long, Integer> lines, Prefill prefill) {
     }
 
-    /** Name, mobile and address to fill in again after a failed payment (contracts "GET /checkout"). */
-    public record Prefill(String name, String mobile, String address) implements Serializable {
+    /**
+     * The address to fill in again after a failed payment (contracts "GET /checkout"). Name and
+     * mobile are shown from the account, so only the address is carried (US5, data-model.md
+     * {@code PaymentService.Prefill}).
+     */
+    public record Prefill(String address) implements Serializable {
         @Serial
         private static final long serialVersionUID = 1L;
     }
@@ -212,7 +216,7 @@ public class PaymentService {
             }
             Map<Long, Integer> lines = orderService.cancel(order);
             return new CancelResult(CancelOutcome.CANCELLED, order.getPublicId(), lines,
-                    new Prefill(order.getCustomerName(), order.getMobile(), order.getAddress()));
+                    new Prefill(order.getAddress()));
         });
     }
 }

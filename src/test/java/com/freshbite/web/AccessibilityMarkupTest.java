@@ -28,6 +28,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -42,6 +43,9 @@ import com.freshbite.menu.MenuItemRepository;
 @ActiveProfiles("test")
 @DisplayName("Phone and keyboard use (USE-1, USE-3)")
 class AccessibilityMarkupTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     private static final Pattern INPUT = Pattern.compile("<input\\b[^>]*>");
     private static final Pattern BUTTON = Pattern.compile("<button\\b[^>]*>");
@@ -75,7 +79,7 @@ class AccessibilityMarkupTest {
         MockHttpSession session = new MockHttpSession();
         for (MenuItem dish : List.of(koshari, basbousa)) {
             mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
-                    .andExpect(status().isFound());
+                    .andExpect(status().isSeeOther());
         }
         menuHtml = page("/", session);
         cartHtml = page("/cart", session);
@@ -101,7 +105,10 @@ class AccessibilityMarkupTest {
             assertThat(id.find()).as("input has an id: %s", input).isTrue();
             assertThat(cartHtml).as("label for %s", id.group(1)).contains("<label for=\"" + id.group(1) + "\">");
         }
-        assertThat(visibleInputs(menuHtml)).as("the menu has no visible inputs").isEmpty();
+        // F1: the menu's only visible input is the search box, with its "Search dishes" label.
+        assertThat(visibleInputs(menuHtml)).as("the menu's only visible input is the search box")
+                .singleElement().asString().contains("id=\"menu-search\"");
+        assertThat(menuHtml).containsPattern("<label [^>]*for=\"menu-search\"[^>]*>Search dishes</label>");
     }
 
     @Test
@@ -118,6 +125,56 @@ class AccessibilityMarkupTest {
             }
             assertThat(count).isPositive();
         }
+    }
+
+    @Test
+    @DisplayName("Chips are real links named by their text, and every Add is a real button named \"Add [dish]\" (UI-5, USE-3)")
+    void chipsAndAddButtonsHaveNames() {
+        int start = menuHtml.indexOf("class=\"category-nav\"");
+        String nav = menuHtml.substring(start, menuHtml.indexOf("</nav>", start));
+        Matcher chip = Pattern.compile("<a class=\"chip\" href=\"[^\"#]+\"[^>]*>([^<]+)</a>").matcher(nav);
+        List<String> names = new ArrayList<>();
+        while (chip.find()) {
+            names.add(chip.group(1).strip());
+        }
+        assertThat(names).containsExactly("All", "Mains", "Sandwiches", "Desserts");
+        assertThat(menuHtml).containsPattern("<button type=\"submit\" class=\"btn btn--primary btn--add\"\\s+aria-label=\"Add Koshari\">");
+    }
+
+    @Test
+    @DisplayName("The reassurance strip's icons are decoration, hidden from screen readers")
+    void stripIconsAreHidden() {
+        String strip = menuHtml.substring(menuHtml.indexOf("<ul class=\"strip\""));
+        strip = strip.substring(0, strip.indexOf("</ul>"));
+        Matcher icon = Pattern.compile("<span class=\"strip__icon\"[^>]*>").matcher(strip);
+        int count = 0;
+        while (icon.find()) {
+            count++;
+            assertThat(icon.group()).contains("aria-hidden=\"true\"");
+        }
+        assertThat(count).isEqualTo(3);
+        assertThat(strip).doesNotContainPattern("<img(?![^>]*alt=\"\")[^>]*>");
+    }
+
+    @Test
+    @DisplayName("Card photos keep the dish name as alt text; photos after the first row load lazily (UI-11)")
+    void photosAltAndLazy() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            repository.save(new MenuItem("Mains Dish " + i, "Fake description", Category.MAINS,
+                    new BigDecimal("40.00"), 10, true));
+        }
+        String html = page("/", new MockHttpSession());
+
+        Matcher photo = Pattern.compile("<img src=\"[^\"]+\"\\s+alt=\"([^\"]*)\"[^>]*class=\"dish-card__photo\"[^>]*>")
+                .matcher(html);
+        List<String> loading = new ArrayList<>();
+        while (photo.find()) {
+            assertThat(photo.group(1)).as("alt text").isNotBlank();
+            loading.add(photo.group().contains("loading=\"lazy\"") ? "lazy" : "eager");
+        }
+        assertThat(loading).hasSize(8);
+        assertThat(loading.subList(0, 4)).containsOnly("eager");
+        assertThat(loading.subList(4, 8)).containsOnly("lazy");
     }
 
     @Test
@@ -156,7 +213,7 @@ class AccessibilityMarkupTest {
     @Test
     @DisplayName("Checkout and order pages: phone width, a label for every field, the payment radios in a fieldset with a legend, phone-friendly keyboards")
     void checkoutPages() throws Exception {
-        CheckoutPages pages = CheckoutPages.load(mockMvc, repository.findAll().get(0));
+        CheckoutPages pages = CheckoutPages.load(mockMvc, repository.findAll().get(0), accounts);
 
         for (String html : List.of(pages.emptyCheckout(), pages.checkout(), pages.checkoutWithErrors(), pages.order())) {
             assertThat(html).contains("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
@@ -166,9 +223,11 @@ class AccessibilityMarkupTest {
                     .doesNotContainPattern("<a(?![^>]*href=)[^>]*>");
         }
         String checkout = pages.checkout();
-        for (String field : List.of("name", "mobile", "address")) {
-            assertThat(checkout).as(field).containsPattern("<label class=\"field__label\" for=\"" + field + "\">");
-        }
+        // Name and mobile are shown from the account, not typed (C-5): only the address is a field.
+        assertThat(checkout).containsPattern("<label class=\"field__label\" for=\"address\">")
+                .containsPattern("<section[^>]*aria-labelledby=\"delivering-to-title\"[^>]*>")
+                .contains("<h2 id=\"delivering-to-title\" class=\"delivering-to__title\">Delivering to</h2>")
+                .doesNotContain("id=\"name\"").doesNotContain("id=\"mobile\"");
         for (String input : visibleInputs(checkout)) {
             Matcher id = ID.matcher(input);
             if (id.find()) {
@@ -180,9 +239,7 @@ class AccessibilityMarkupTest {
         }
         assertThat(checkout).containsPattern("(?s)<fieldset class=\"pay-choices\">\\s*<legend[^>]*>Payment</legend>"
                 + "(?:(?!</fieldset>).)*type=\"radio\"");
-        assertThat(checkout).containsPattern("<input id=\"name\"[^>]*autocomplete=\"name\"")
-                .containsPattern("<input id=\"mobile\"[^>]*type=\"tel\"[^>]*autocomplete=\"tel\"[^>]*inputmode=\"tel\"")
-                .containsPattern("<textarea id=\"address\"[^>]*autocomplete=\"street-address\"");
+        assertThat(checkout).containsPattern("<textarea id=\"address\"[^>]*autocomplete=\"street-address\"");
     }
 
     @Test

@@ -1,42 +1,32 @@
 package com.freshbite.order;
 
 /**
- * What the visitor typed on the checkout page, exactly as typed, so the page can show it again
+ * What the customer typed on the checkout page, exactly as typed, so the page can show it again
  * after an error (F3). Only these fields are read from the request; prices, totals and quantities
  * are never taken from the browser (FR-013, data-model.md "Form object: CheckoutForm").
+ *
+ * <p>Since C-5 (006 US5) there is no name or mobile: they come from the customer's account, and a
+ * name or mobile sent by the browser is never bound. {@code saveAddress} is true only when the
+ * "Save as my default address" box was ticked; an unticked box sends nothing, which leaves it false.
  */
 public class CheckoutForm {
 
-    private String name;
-    private String mobile;
     private String address;
     private String paymentMethod;
+    private boolean saveAddress;
     private String checkoutToken;
 
     public CheckoutForm() {
     }
 
-    public CheckoutForm(String name, String mobile, String address, String paymentMethod) {
-        this.name = name;
-        this.mobile = mobile;
+    public CheckoutForm(String address, String paymentMethod) {
+        this(address, paymentMethod, false);
+    }
+
+    public CheckoutForm(String address, String paymentMethod, boolean saveAddress) {
         this.address = address;
         this.paymentMethod = paymentMethod;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getMobile() {
-        return mobile;
-    }
-
-    public void setMobile(String mobile) {
-        this.mobile = mobile;
+        this.saveAddress = saveAddress;
     }
 
     public String getAddress() {
@@ -53,6 +43,14 @@ public class CheckoutForm {
 
     public void setPaymentMethod(String paymentMethod) {
         this.paymentMethod = paymentMethod;
+    }
+
+    public boolean isSaveAddress() {
+        return saveAddress;
+    }
+
+    public void setSaveAddress(boolean saveAddress) {
+        this.saveAddress = saveAddress;
     }
 
     public String getCheckoutToken() {

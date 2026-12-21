@@ -44,7 +44,9 @@ import com.freshbite.admin.StaffLoginFailureHandler;
  * <li>{@code staffChain} for {@code /admin} and {@code /admin/**}: the F5 staff rules, unchanged
  * (specs/003-staff-admin/research.md R2, R3).</li>
  * <li>{@code siteChain} for every other address: the public pages listed one by one, the customer
- * account pages for {@code ROLE_CUSTOMER}, and everything else denied (deny by default).</li>
+ * account pages and checkout for {@code ROLE_CUSTOMER}, and everything else denied (deny by
+ * default). Since C-4 (specs/006-menu-search-and-login-checkout/research.md R3) a visitor who opens
+ * or sends checkout goes to the login page, which comes back to checkout; staff get 403.</li>
  * </ol>
  * Both keep the login in the session, so one browser session holds one login: a customer is refused
  * on staff pages and staff are refused on customer pages. CSRF protection stays on for every form
@@ -60,6 +62,9 @@ public class SecurityConfig {
             PATHS.matcher("/admin/**"));
     private static final RequestMatcher ACCOUNT_AREA = new OrRequestMatcher(PATHS.matcher("/account"),
             PATHS.matcher("/account/**"));
+    private static final RequestMatcher CHECKOUT = PATHS.matcher("/checkout");
+    /** The login page that comes back to checkout afterwards (US4). */
+    private static final String CUSTOMER_LOGIN_FOR_CHECKOUT = "/login?from=/checkout";
     private static final String STAFF_LOGIN_PAGE = "/admin/login";
     private static final String CUSTOMER_LOGIN_PAGE = "/login";
 
@@ -165,10 +170,13 @@ public class SecurityConfig {
                 AuthorityAuthorizationManager.hasRole("ADMIN"));
 
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/", "/cart", "/checkout", "/orders/*",
+                .requestMatchers(HttpMethod.GET, "/", "/cart", "/orders/*",
                         "/payment/return", "/payment/cancel", "/payment/simulated/*").permitAll()
-                .requestMatchers(HttpMethod.POST, "/cart/add", "/cart/update", "/cart/remove", "/checkout",
+                .requestMatchers(HttpMethod.POST, "/cart/add", "/cart/update", "/cart/remove",
                         "/payment/simulated/*/pay", "/payment/simulated/*/cancel", "/payment/webhook").permitAll()
+                // Only a customer orders (US4, C-4): GET and POST /checkout. Staff fall to the 403 page.
+                .requestMatchers(HttpMethod.GET, "/checkout").hasRole("CUSTOMER")
+                .requestMatchers(HttpMethod.POST, "/checkout").hasRole("CUSTOMER")
                 .requestMatchers("/css/**", "/js/**", "/fonts/**", "/images/**", "/favicon.ico", "/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/signup", CUSTOMER_LOGIN_PAGE).access(notStaff)
                 .requestMatchers(HttpMethod.POST, "/signup").access(notStaff)
@@ -210,14 +218,19 @@ public class SecurityConfig {
     }
 
     /**
-     * Not logged in on a closed site address: a background request gets 401 with no body; an
-     * account page sends the visitor to the customer login; anything else keeps the friendly 403 page.
+     * Not logged in on a closed site address: a background request gets 401 with no body (checkout.js
+     * then opens the login page); checkout, opened or sent as a plain form, goes with 303 to the login
+     * page that comes back to checkout (US4); an account page sends the visitor to the customer login;
+     * anything else keeps the friendly 403 page.
      */
     private static AuthenticationEntryPoint siteEntryPoint() {
         AuthenticationEntryPoint customerLogin = new LoginUrlAuthenticationEntryPoint(CUSTOMER_LOGIN_PAGE);
         return (request, response, exception) -> {
             if (FETCH.matches(request)) {
                 response.setStatus(HttpStatus.UNAUTHORIZED.value());
+            } else if (CHECKOUT.matches(request)) {
+                response.setStatus(HttpStatus.SEE_OTHER.value());
+                response.setHeader("Location", request.getContextPath() + CUSTOMER_LOGIN_FOR_CHECKOUT);
             } else if (ACCOUNT_AREA.matches(request)) {
                 customerLogin.commence(request, response, exception);
             } else {

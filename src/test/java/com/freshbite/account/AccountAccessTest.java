@@ -133,16 +133,20 @@ class AccountAccessTest {
     }
 
     @Test
-    @DisplayName("The menu, cart, checkout and private order links stay open to visitors, customers and staff")
+    @DisplayName("The menu, cart and private order links stay open to visitors, customers and staff; checkout is for customers only (C-4)")
     void publicPagesStayPublic() throws Exception {
         for (RequestPostProcessor who : List.of(customer(sara), staff())) {
             mockMvc.perform(get("/").with(who)).andExpect(status().isOk());
             mockMvc.perform(get("/cart").with(who)).andExpect(status().isOk());
-            mockMvc.perform(get("/checkout").with(who)).andExpect(status().isOk());
             mockMvc.perform(get("/orders/" + UUID.randomUUID()).with(who)).andExpect(status().isNotFound());
         }
         mockMvc.perform(get("/")).andExpect(status().isOk());
         mockMvc.perform(get("/orders/" + UUID.randomUUID())).andExpect(status().isNotFound());
+        // Since C-4 (006 US4): a customer opens checkout, staff get 403, a visitor goes to log in.
+        mockMvc.perform(get("/checkout").with(customer(sara))).andExpect(status().isOk());
+        mockMvc.perform(get("/checkout").with(staff())).andExpect(status().isForbidden());
+        mockMvc.perform(get("/checkout")).andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/login?from=/checkout"));
     }
 
     @Test

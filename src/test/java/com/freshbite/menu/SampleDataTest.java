@@ -99,6 +99,45 @@ class SampleDataTest {
     }
 
     @Test
+    @DisplayName("The sample menu has at least 24 visible dishes and at least 5 in each category (F1, UI-11)")
+    void richMenu() {
+        List<MenuItem> visible = repository.findAll().stream().filter(MenuItem::isActive).toList();
+
+        assertThat(visible).hasSizeGreaterThanOrEqualTo(24);
+        for (Category category : Category.values()) {
+            assertThat(visible).as(category.displayName()).filteredOn(item -> item.getCategory() == category)
+                    .hasSizeGreaterThanOrEqualTo(5);
+        }
+        assertThat(repository.findAll()).extracting(MenuItem::getName).doesNotHaveDuplicates();
+    }
+
+    @Test
+    @DisplayName("Every sample dish has a portion, and drinks are sold by the glass (data-model.md MenuItem.portion)")
+    void everyDishHasAPortion() {
+        List<MenuItem> all = repository.findAll();
+
+        assertThat(all).allMatch(item -> item.getPortion() != null);
+        assertThat(all).filteredOn(item -> item.getCategory() == Category.DRINKS)
+                .allMatch(item -> item.getPortion() == Portion.GLASS);
+        assertThat(all).filteredOn(item -> item.getCategory() == Category.SANDWICHES)
+                .allMatch(item -> item.getPortion() == Portion.SANDWICH);
+        assertThat(all).anyMatch(item -> item.getName().equals("Koshari") && item.getPortion() == Portion.PLATE);
+        assertThat(all).anyMatch(item -> item.getName().equals("Basbousa") && item.getPortion() == Portion.PIECE);
+        assertThat(all).anyMatch(item -> item.getName().equals("Om Ali") && item.getPortion() == Portion.BOWL);
+    }
+
+    @Test
+    @DisplayName("Every sample order line still points at an existing dish (F8)")
+    @Transactional
+    void sampleOrderLinesResolve() {
+        List<OrderLine> lines = orders.findAll().stream().flatMap(o -> o.getLines().stream()).toList();
+        List<String> names = repository.findAll().stream().map(MenuItem::getName).toList();
+
+        assertThat(lines).isNotEmpty();
+        assertThat(lines).allMatch(line -> line.getMenuItemId() > 0 && names.contains(line.getItemName()));
+    }
+
+    @Test
     @DisplayName("The sample data has Koshari at 65.00 and Basbousa at 30.00 for the F1 and F2 examples")
     void hasExampleDishes() {
         List<MenuItem> all = repository.findAll();

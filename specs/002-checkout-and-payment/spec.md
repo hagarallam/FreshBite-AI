@@ -6,6 +6,13 @@
 
 **Status**: Draft
 
+> **Changed by 006** (specs/006-menu-search-and-login-checkout, approved C-4 and C-5, 2026-12-21):
+> guest checkout is removed. Only a logged-in customer opens checkout or places an order; a visitor
+> is sent to `/login?from=/checkout` and comes back with the cart, and staff get the 403 page.
+> Checkout no longer asks for name or mobile: they come from the account and are shown under
+> "Delivering to". The address and payment rules below still apply. Where this spec says
+> "visitor" places an order, read "logged-in customer".
+
 **Input**: User description: "FreshBite checkout and card payment: features F3 and F4 in
 docs/REQUIREMENTS.md.
 A visitor with a non-empty cart enters name, UAE mobile number and delivery address, chooses

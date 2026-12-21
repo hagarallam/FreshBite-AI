@@ -6,6 +6,12 @@
 
 **Status**: Draft
 
+> **Changed by 006** (specs/006-menu-search-and-login-checkout, approved C-4 and C-6, 2026-12-21):
+> FR-024a is removed. Visitors never reach checkout, so the line "Have an account? Log in" is gone;
+> instead the login page opened from checkout shows "Log in to place your order." and "New here?
+> Create an account". Checkout takes name and mobile from the account and may save the address as
+> the default address when the account has none ("Save as my default address").
+
 **Input**: User description: "FreshBite customer accounts and order history: features F6 and F7 in
 docs/REQUIREMENTS.md.
 A visitor can sign up with name, email, UAE mobile, password and an optional default address,

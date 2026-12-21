@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.freshbite.common.ContactDetailsRules;
 import com.freshbite.common.UserMessages;
 
 @DisplayName("UAE mobile numbers (R-2)")
@@ -38,11 +39,12 @@ class MobileNumbersTest {
     }
 
     @Test
-    @DisplayName("A wrong mobile number gets the exact message from F3")
+    @DisplayName("A wrong mobile number is refused by the shared rule, whose message is exactly the F3/F6 text")
     void exactMessage() {
-        CheckoutService.Result result = new CheckoutService()
-                .validate(new CheckoutForm("Mona", "0531234567", "Villa 12, Dubai", "CASH"));
-        assertThat(result.errors().field("mobile")).isEqualTo(UserMessages.MOBILE_INVALID)
+        // Since C-5 the mobile is typed only at sign-up and in "My account" (their tests check the
+        // message on the field); checkout takes it from the account.
+        assertThat(ContactDetailsRules.mobile("0531234567")).isNull();
+        assertThat(UserMessages.MOBILE_INVALID)
                 .isEqualTo("Enter a UAE mobile number, e.g. 0501234567 or +971501234567.");
     }
 

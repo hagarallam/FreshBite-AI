@@ -26,8 +26,8 @@ Version 1 is a website where:
 
 | Person | May do | May NOT do |
 |---|---|---|
-| **Visitor / guest** (not logged in) | See the menu. Use a cart. Order as a guest with name, mobile and address. Pay cash on delivery or by card. See **their own** order through the private link they get after ordering. Create an account. | See anyone else's order. Change prices or totals. Order a sold-out or hidden item. Order fewer than 1 or more than 20 of one item. Open staff pages. |
-| **Customer** (has an account, logged in) | Everything a guest can do, plus checkout with details already filled in, and see **their own** order history. | See another customer's orders or account. Open staff pages. |
+| **Visitor / guest** (not logged in) | See and search the menu. Use a cart. Create an account or log in to order. See **their own** order placed as a guest before login was required, through its private link. | Place an order without logging in. See anyone else's order. Change prices or totals. Open staff pages. |
+| **Customer** (has an account, logged in) | Everything a visitor can do, plus place an order (name and mobile taken from the account, address filled in), pay cash on delivery or by card, see **their own** order through its private link, and see **their own** order history. | See another customer's orders or account. Change prices or totals. Order a sold-out or hidden item. Order fewer than 1 or more than 20 of one item. Open staff pages. |
 | **Staff** (role ADMIN, logs in on the staff login) | See all orders, newest first. Move an order along the allowed status path. Cancel an order that is not delivered. Edit item price, stock and visible/hidden. Reset a customer's password (F6). See sales reports and download them as CSV. | See or store card numbers. Skip a status step. Change a delivered or cancelled order. See customers' passwords. |
 
 ---
@@ -37,7 +37,7 @@ Version 1 is a website where:
 ### 3.1 In version 1
 | # | Feature |
 |---|---|
-| **F1** | Menu by category |
+| **F1** | Menu by category, with search |
 | **F2** | Cart |
 | **F3** | Checkout and order confirmation |
 | **F4** | Card payment (Stripe hosted page, AED) |
@@ -77,20 +77,31 @@ Version 1 is a website where:
 ## 5. Features
 
 ### F1 Menu
-**What the user can do:** anyone can see the dishes grouped by category (Mains, Sandwiches, Desserts, Drinks), with a photo, name, short description and price, and jump to a category.
+**What the user can do:** anyone can see the dishes, each with a photo, name, short description, price and portion ("per plate"), show only one category (Mains, Sandwiches, Desserts, Drinks) or "All", and search the dishes by typing part of a name or an ingredient.
 
 **Rules**
-- Only visible (active) items are shown.
-- An item with stock 0 shows "Sold out" and has no Add button.
+- Only visible (active) items are shown, in the menu and in search results.
+- An item with stock 0 shows "Sold out" and has no Add button, in the menu and in search results.
 - Prices follow R-1.
-- The page looks and behaves as UI-1 to UI-6 and UI-9 to UI-12 describe: welcome banner, category links, dish cards with photos in a responsive grid.
+- The search box is labelled "Search dishes" and shows the hint "Search koshari, basbousa, karkadeh…".
+- Search matches dishes whose name or description contains the typed text, ignoring capital letters and spaces before and after. Part of a word matches ("kosh" finds Koshari). Only spaces counts as empty: every dish is shown.
+- Search text is at most **100 characters** after trimming, checked on the server. Special characters are plain text.
+- The chips "All", "Mains", "Sandwiches", "Desserts", "Drinks" filter the dishes in place; "All" is selected when the page opens. Search and the chosen chip apply together. An unknown category is treated as "All".
+- The menu section shows how many dishes are shown: "1 dish" or "[n] dishes".
+- With JavaScript on, search and chips update the dishes as the visitor types or taps, without reloading or moving the page. With JavaScript off, the same search box and chips load the menu again with the search text kept in the box, and pressing Add brings the visitor back to the menu with the same search text and category (no `#anchor`, no scrolling).
+- The sample menu has at least **24** visible dishes, at least 5 in each category, each with its own photo (UI-11).
+- The page looks and behaves as UI-1 to UI-6 and UI-9 to UI-12 describe: welcome banner with search, reassurance strip, category chips, dish cards with photos in a responsive grid.
 
 **When it goes wrong**
-- No visible items at all → "Our menu is being updated. Please check back soon."
+| Situation | Message |
+|---|---|
+| No visible items at all | "Our menu is being updated. Please check back soon." (shown instead of any search message) |
+| No dish matches the search | `No dishes match "[text]".` with a "Clear search" button that clears the search and selects "All" |
+| Search text longer than 100 characters | "Use up to 100 characters." Every dish is shown. |
 
-**Example:** Koshari, Mains, `65.00 AED`, stock 30 → shown with an Add button. Hawawshi, stock 0 → "Sold out".
+**Example:** Koshari, Mains, `65.00 AED`, stock 30 → shown with an Add button. Hawawshi, stock 0 → "Sold out". Typing "kosh" → only Koshari, "1 dish". Typing "pizza" → `No dishes match "pizza".` Searching "fatta" (hidden) → no match.
 
-**Not included:** search, filters, photos uploaded by staff (sample images are fine).
+**Not included:** photos uploaded by staff (sample images are fine), search suggestions, spelling variants ("taamiya" for "taameya"), sorting, search in other languages.
 
 ---
 
@@ -121,12 +132,15 @@ Version 1 is a website where:
 ---
 
 ### F3 Checkout and order confirmation
-**What the user can do:** enter name, mobile and delivery address, choose cash on delivery or card, place the order, and see a confirmation page with the order number, items, total and status.
+**What the user can do:** a logged-in customer (F6) checks their name and mobile, confirms or changes the delivery address, chooses cash on delivery or card, places the order, and sees a confirmation page with the order number, items, total and status.
 
 **Rules**
-- Name 2–80 characters. Mobile per R-2. Address 5–300 characters. All checked on the server; what the user typed is kept after an error.
-- A logged-in customer (F6) gets name, mobile and address filled in from the account and may change them for this order.
-- A visitor who is not logged in sees "Have an account? Log in" above the checkout form. After logging in they come back to checkout with the cart kept and the form filled in. Guests can ignore it; nobody has to log in to order.
+- **Placing an order needs a logged-in customer account**, checked on the server. Visitors can still see the menu and use the cart without one.
+- A visitor who presses "Checkout", opens checkout or sends the place-order form is sent to the customer login page, which then shows "Log in to place your order." and the link "New here? Create an account". No order is created and stock and cart are unchanged. After logging in or signing up (and after a forced "Choose a new password" step, F6) they come back to checkout with the cart kept.
+- The checkout form does **not** ask for name or mobile. They are shown from the account under "Delivering to" with a "Change in My account" link.
+- The address field is filled with the account's default address when there is one and may be changed for this order; changing it does not change the saved default address. When the account has no default address, checkout shows the checkbox "Save as my default address", ticked by default; if it is ticked and the order is placed, the typed address becomes the default address (nothing is saved if the order is not placed). Address 5–300 characters, checked on the server; what the customer typed is kept after an error.
+- When the order is placed, the server takes name and mobile from the account at that moment and ignores any name or mobile sent by the browser. The order is linked to the account and keeps its own copy of name, mobile and address, so later account changes don't change it.
+- Staff (logged in on the staff login) can't open checkout or place customer orders: they get the "access denied" (403) page, and no order is created.
 - Placing an order is **all or nothing**: create the order, reduce the stock and empty the cart succeed together, or nothing changes.
 - If two customers order the last portion at the same moment, exactly one order succeeds.
 - Totals are recalculated from the database (R-1), and prices are copied into the order (R-5).
@@ -135,13 +149,15 @@ Version 1 is a website where:
 **When it goes wrong**
 | Situation | Message |
 |---|---|
+| Not logged in, opens checkout or places an order | Sent to the customer login page with "Log in to place your order." No order is created, stock and cart unchanged. |
+| Session ended while on checkout, then "Place order" | Same as above; after logging in, back to checkout with the cart kept. |
 | Empty cart | "Your cart is empty." |
-| Name invalid | "Enter your name (2 to 80 characters)." |
-| Mobile invalid | "Enter a UAE mobile number, e.g. 0501234567 or +971501234567." |
-| Address invalid | "Enter your delivery address (5 to 300 characters)." |
+| Name invalid (sign-up and My account, F6) | "Enter your name (2 to 80 characters)." |
+| Mobile invalid (sign-up and My account, F6) | "Enter a UAE mobile number, e.g. 0501234567 or +971501234567." |
+| Address invalid (also an empty address when the account has no default address) | "Enter your delivery address (5 to 300 characters)." |
 | Item sold out since it was added | "[item] is no longer available." No order is created, stock unchanged. |
 
-**Example:** "Mona Ahmed", `0501234567`, "12 Al Wasl Rd, Dubai", cash → confirmation page, order `FB-0007`, status NEW, total `160.00 AED`.
+**Example:** Mona Ahmed is logged in (mobile `0501234567`, default address "12 Al Wasl Rd, Dubai"). At checkout she sees her name and mobile, the address already filled in, chooses cash and presses "Place order" without typing anything → confirmation page, order `FB-0007`, status NEW, total `160.00 AED`, listed in her "My orders".
 
 **Not included:** delivery fee, delivery time slots, delivery outside Dubai.
 
@@ -201,7 +217,7 @@ Version 1 is a website where:
 ---
 
 ### F6 Customer accounts
-**What the user can do:** a visitor can create an account, log in and log out. A logged-in customer can update their name, mobile and default address. Guest checkout stays available. A customer who forgot their password phones the kitchen, and staff reset it.
+**What the user can do:** a visitor can create an account, log in and log out. A logged-in customer can update their name, mobile and default address. An account is needed to place an order (F3); browsing the menu and using the cart don't need one. A customer who forgot their password phones the kitchen, and staff reset it.
 
 **Rules**
 - Sign-up fields: name (2–80), email (valid format, unique, stored in lower case), mobile (R-2), password, default address (optional, 5–300).
@@ -232,7 +248,7 @@ After staff answer "Yes" to the reset question: "Temporary password for sara@exa
 
 The page where a customer chooses a new password is titled "Choose a new password".
 
-**Example:** sign up as `sara@example.com`, `0551234567`, password `Fresh2026bite` → logged in, checkout form already filled.
+**Example:** sign up as `sara@example.com`, `0551234567`, password `Fresh2026bite` → logged in; checkout shows her name and mobile, and fills in her default address if she saved one.
 
 **Not included:** password reset by email, login with Google/Apple, deleting the account from the website (done by staff on request in v1).
 
@@ -318,18 +334,18 @@ The page where a customer chooses a new password is titled "Choose a new passwor
 **Direction:** a warm, modern Egyptian street-food kitchen. Think of a good food-delivery app, not a form. Big appetising photos, generous white space, rounded cards, one bold accent colour, calm motion. Every page (customer and staff) uses the same design tokens.
 
 - **UI-1 Colours.** All colours are CSS variables defined once at the top of `static/css/site.css`:
-  `--fb-primary #C2410C` (spiced orange: buttons, links, badges) · `--fb-primary-dark #9A3412` (hover) · `--fb-accent #E9A23B` (saffron: highlights only, never text on white) · `--fb-ink #1C1917` (text) · `--fb-muted #57534E` (secondary text) · `--fb-cream #FFF8F0` (page background) · `--fb-surface #FFFFFF` (cards) · `--fb-sand #F1E4D3` (borders, chips) · `--fb-success #2F7D32` · `--fb-danger #B42318`.
+  `--fb-primary #166534` (deep green: buttons, links, selected chips, prices, focus outline) · `--fb-primary-dark #14532D` (hover) · `--fb-primary-soft #E8F3EC` (pale green: soft backgrounds such as the "Fresh every day" label and icon circles) · `--fb-accent #F97316` (orange: the cart-count badge only, with `--fb-ink` text; never text on white) · `--fb-ink #1C1917` (text) · `--fb-muted #57534E` (secondary text) · `--fb-cream #FFF8F0` (page background) · `--fb-surface #FFFFFF` (cards) · `--fb-sand #F1E4D3` (borders, chips) · `--fb-success #2F7D32` · `--fb-danger #B42318`.
   Text contrast is at least 4.5:1 (normal text) and 3:1 (text 24 px and larger).
 - **UI-2 Type.** Headings use a display font (an open-licence font such as *Fraunces* or *Poppins*, the `.woff2` file served from `static/fonts/`, never from a third-party CDN), body text uses the system font stack. Body 16 px, line height 1.5; page title 32–40 px on desktop and 28 px on phones. Prices use tabular figures and bold weight. If the font file is missing, the fallback stack still looks right.
 - **UI-3 Spacing and shape.** Spacing uses only the scale 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 px (CSS variables). Cards have 16 px rounded corners and a soft shadow; buttons are pill-shaped (fully rounded) and at least 44 px tall. No inline `style=""` attributes.
 - **UI-4 Header and footer.** A sticky header (stays at the top while scrolling) shows the logo "FreshBite", and a cart button with an item-count badge and the total. A simple footer shows "FreshBite · Egyptian kitchen · Delivery within Dubai" and "Cash on delivery or card".
-- **UI-5 Menu layout.** The menu page opens with a welcome banner: the heading "Egyptian home cooking, delivered across Dubai", one short supporting line, and a warm background (photo or gradient). Below it, category chips (Mains, Sandwiches, Desserts, Drinks) that scroll smoothly to their section, with the section heading not hidden behind the sticky header. Dish cards sit in a grid: **1 column below 640 px, 2 columns from 640 px, 3 columns from 1024 px**; content no wider than 1200 px.
-- **UI-6 Dish card.** Photo on top (4:3, cropped to fill, rounded top corners), then name, description (at most 2 lines, then "…"), price, and a full-width Add button. On devices with a mouse, the card lifts by 2–4 px with a stronger shadow on hover (150–250 ms). A sold-out card shows its photo in greyscale with a "Sold out" badge on the photo, and no Add button.
+- **UI-5 Menu layout.** The menu page opens with a welcome banner: a small "Fresh every day" label, the heading "Egyptian home cooking, delivered across Dubai" (part of it in the primary green), one short supporting line, the F1 search box (pill-shaped, at least 48 px tall), and a large dish photo behind or beside the text, softened so the text keeps the UI-1 contrast. Below it, a reassurance strip with three points, each with a small icon in a pale-green circle: "Delivery within Dubai", "Cash on delivery or card", "Cooked fresh every day". Then the heading "Our menu" with the dish count ("[n] dishes") and the chips "All", "Mains", "Sandwiches", "Desserts", "Drinks", which filter the dishes in place (F1) and never scroll the page; below 640 px the chips scroll sideways inside their own row. With "All" selected, each category (Mains, Sandwiches, Desserts, Drinks, in that order) has its own heading followed by its own grid of dish cards; a chosen chip shows only that category's heading and grid, and a category with no matching dishes is left out (no empty heading). Dish cards sit in a grid: **1 column below 640 px, 2 columns from 640 px, 3 columns from 1024 px, 4 columns from 1200 px**; content no wider than 1280 px.
+- **UI-6 Dish card.** Photo on top (square, cropped to fill, rounded top corners), then name, description (at most 2 lines, then "…"), and a bottom row with the price and its portion ("per plate", "per sandwich", "per piece", "per glass", "per bowl") on the left and a pill "+ Add" button (at least 44 px tall) on the right. On devices with a mouse, the card lifts by 2–4 px with a stronger shadow and the photo zooms in slightly on hover (150–300 ms). A sold-out card shows its photo in greyscale with a "Sold out" badge on the photo, and no Add button.
 - **UI-7 Add without reload.** Pressing Add sends the request in the background (plain JavaScript `fetch`, with the CSRF token). The page **does not reload and does not scroll**. While waiting, the button shows "Adding…" and can't be pressed twice. On success the button shows "Added ✓" for 1.5 seconds, the header count and total update with a short pulse (at most 400 ms), and a toast at the bottom of the screen says "[item] added to your cart." with a "View cart" link, for 3 seconds. A refusal shows the exact F2 message in the same place in the danger colour, and the cart is unchanged. With JavaScript turned off, the same form posts normally and the visitor lands back on the menu.
-- **UI-8 Cart page.** From 1024 px: two columns, cart lines on the left and an order-summary card on the right that stays in view while scrolling (total, number of items, and a primary button to checkout once F3 exists). Below 1024 px the summary sits under the lines. Each line has a small photo, name, unit price, a quantity stepper `− [n] +` (each part at least 44 px), the line total and a Remove link. Changing the quantity or removing a line updates the line, total and header without reloading or moving the page; a removed line fades out in 200 ms. The empty cart shows a friendly icon, "Your cart is empty." and a "Browse the menu" button.
-- **UI-9 Motion.** Transitions last 150–300 ms (ease-out). Nothing moves by itself except the toast and the header pulse. **The page never scrolls by itself**, except when the visitor taps a category chip. With the system setting "reduce motion" on (`prefers-reduced-motion: reduce`), all animations are turned off.
+- **UI-8 Cart page.** The heading "Your cart". From 1024 px: two columns, cart lines on the left and an "Order summary" card on the right that stays in view while scrolling (number of items, total, and a large primary "Checkout" button; no delivery fee line). Below 1024 px the summary sits under the lines. Each line is its own rounded card with a small photo, name, unit price ("65.00 AED / plate"), a quantity stepper `− [n] +` (round buttons, each at least 44 px), the line total and a bin-icon Remove button with the accessible name "Remove [item]". Changing the quantity or removing a line updates the line, total and header without reloading or moving the page; a removed line fades out in 200 ms. The empty cart shows a friendly icon, "Your cart is empty." and a "Browse the menu" button.
+- **UI-9 Motion.** Transitions last 150–300 ms (ease-out). Nothing moves by itself except the toast and the header pulse. **The page never scrolls by itself**, not even when the visitor taps a category chip or types in the search box. With the system setting "reduce motion" on (`prefers-reduced-motion: reduce`), all animations are turned off.
 - **UI-10 States and forms.** Every button and link has hover, pressed, keyboard-focus (3 px visible outline) and disabled styles. Form labels sit above inputs; inputs are at least 48 px tall; an error message appears under its field in the danger colour, the field gets a red border, and the first wrong field receives focus. Staff pages use the same tokens with a denser table layout and coloured status pills (NEW, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED, AWAITING_PAYMENT).
-- **UI-11 Photos.** Every sample dish has a photo in `static/images/dishes/` (`.webp` or `.jpg`, at most 150 KB, about 800×600), with the dish name as `alt` text. Photos below the first row load lazily. Sample photos come only from a free-licence source, are saved in the project (never hot-linked), and their source and licence are listed in `static/images/dishes/CREDITS.md`. A dish without a photo shows a branded placeholder (warm gradient with the dish's first letter or a simple food icon), never a broken-image icon.
+- **UI-11 Photos.** Every sample dish has a photo in `static/images/dishes/` (`.webp` or `.jpg`, at most 150 KB, about 800×800), with the dish name as `alt` text. Photos below the first row load lazily. All photos share one style: the dish centred on a plain light background, soft natural light, shot from above or at a slight angle. Photos are supplied or generated for the owner (or come from a free-licence source), are used only with the owner's written OK, are saved in the project (never hot-linked), and each one's source, maker or licence, and the date of the owner's OK are listed in `static/images/dishes/CREDITS.md`. A dish without a photo shows a branded placeholder (warm gradient with the dish's first letter or a simple food icon), never a broken-image icon.
 - **UI-12 Visual check.** Before a page is called done, it is looked at in a real browser at **375 px and 1280 px** wide and checked against UI-1 to UI-11, and Chrome Lighthouse gives it an Accessibility score of at least 90. Each page has screenshots at both widths saved in `docs/screenshots/` so the product owner can compare versions.
 
 ### Performance
@@ -343,9 +359,9 @@ The page where a customer chooses a new password is titled "Choose a new passwor
 
 | Table | Main fields | Notes |
 |---|---|---|
-| `menu_item` | name, description, category, price (AED), stock, active | price 0.01–10,000; stock 0–10,000 |
+| `menu_item` | name, description, category, price (AED), portion (plate, sandwich, piece, glass, bowl), stock, active | price 0.01–10,000; stock 0–10,000 |
 | `customer` | name, email (unique, lower case), mobile, default address, password hash, failed attempts, locked until, must choose new password, temporary password expires at, created at | F6 |
-| `customer_order` | public id (UUID), order number, customer (optional link to `customer`), name, mobile, address, status, payment method, paid, Stripe session id, total (AED), created at | guest orders have no customer link |
+| `customer_order` | public id (UUID), order number, customer (link to `customer`), name, mobile, address, status, payment method, paid, Stripe session id, total (AED), created at | every new order has a customer link (F3); only guest orders placed before login was required have none |
 | `order_line` | order, item id, item name, unit price, quantity | prices copied (R-5) |
 
 Staff is a single account from environment variables in v1 (no staff table).

@@ -110,11 +110,12 @@ class AdminAccessTest {
     }
 
     @Test
-    @DisplayName("The public pages still open without logging in, and other closed addresses still get 403")
+    @DisplayName("The public pages still open without logging in, checkout sends a visitor to log in (C-4), and other closed addresses still get 403")
     void publicPagesUnchanged() throws Exception {
         mockMvc.perform(get("/")).andExpect(status().isOk());
         mockMvc.perform(get("/cart")).andExpect(status().isOk());
-        mockMvc.perform(get("/checkout")).andExpect(status().isOk());
+        mockMvc.perform(get("/checkout")).andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/login?from=/checkout"));
         mockMvc.perform(get("/admin/login")).andExpect(status().isOk());
         mockMvc.perform(get("/secret")).andExpect(status().isForbidden());
     }

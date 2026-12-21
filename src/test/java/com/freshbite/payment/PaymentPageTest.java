@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.servlet.FlashMap;
 
+import com.freshbite.account.AccountFixtures;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartController;
 import com.freshbite.order.CustomerOrder;
@@ -37,11 +38,14 @@ class PaymentPageTest extends CardOrderTestBase {
     @Autowired
     private MockMvc mockMvc;
 
+    /** The address typed for the card orders here: not the buyer's default, so a refill can be told apart. */
+    private static final String ORDER_ADDRESS = "Office 5, Bay Square, Business Bay, Dubai";
+
     private MockHttpSession session;
 
     @BeforeEach
     void setUp() {
-        session = new MockHttpSession();
+        session = AccountFixtures.buyerSession(accounts); // checkout needs a login (C-4)
     }
 
     @Nested
@@ -91,7 +95,7 @@ class PaymentPageTest extends CardOrderTestBase {
 
             assertThat(body).contains("<h1>Payment not confirmed</h1>", NOT_CONFIRMED, "Back to the menu",
                     "name=\"robots\" content=\"noindex\"");
-            assertThat(body).doesNotContain(order.getOrderNumber(), order.getPublicId(), NAME, ADDRESS, "160.00");
+            assertThat(body).doesNotContain(order.getOrderNumber(), order.getPublicId(), NAME, ORDER_ADDRESS, "160.00");
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
         }
 
@@ -135,7 +139,7 @@ class PaymentPageTest extends CardOrderTestBase {
     class CancelPage {
 
         @Test
-        @DisplayName("303 to /checkout: \"Payment failed…\", name, mobile and address filled in, the cart refilled, the order cancelled")
+        @DisplayName("303 to /checkout: \"Payment failed…\", the order's address filled in (name and mobile shown from the account), the cart refilled, the order cancelled")
         void cancelled() throws Exception {
             CustomerOrder order = placeCardOrderInBrowser();
 
@@ -147,8 +151,8 @@ class PaymentPageTest extends CardOrderTestBase {
             assertThat(cartLines(session)).isEqualTo(Map.of(koshari.getId(), 2, basbousa.getId(), 1));
             String checkout = page("/checkout", session, result.getFlashMap());
             assertThat(checkout).contains(FAILED, "role=\"alert\"");
-            assertThat(checkout).contains("value=\"" + NAME + "\"", "value=\"" + MOBILE_STORED + "\"",
-                    ">" + ADDRESS + "</textarea>");
+            assertThat(checkout).contains(">" + ORDER_ADDRESS + "</textarea>", ">" + NAME + "<", ">" + MOBILE_STORED + "<")
+                    .doesNotContain("name=\"name\"", "name=\"mobile\"");
             assertThat(checkout).contains("Total: <strong>160.00 AED</strong>");
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.CANCELLED);
             assertThat(stockOf(koshari)).isEqualTo(30);
@@ -159,7 +163,10 @@ class PaymentPageTest extends CardOrderTestBase {
         @DisplayName("A cancel from another browser: the order is cancelled, but that browser's cart is untouched and no details are shown")
         void otherBrowser() throws Exception {
             CustomerOrder order = placeCardOrderInBrowser();
+            // Another customer's browser (only customers open checkout since C-4), with other details.
             MockHttpSession stranger = new MockHttpSession();
+            AccountFixtures.logIn(stranger, AccountFixtures.quickAccount(accounts, "stranger@example.com",
+                    "Omar Said", "Flat 4, Marina Walk, Dubai"));
 
             MvcResult result = mockMvc.perform(get("/payment/cancel").param("order", order.getPublicId()).session(stranger))
                     .andExpect(status().isSeeOther())
@@ -169,7 +176,7 @@ class PaymentPageTest extends CardOrderTestBase {
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.CANCELLED);
             assertThat(cartLines(stranger)).isEmpty();
             String checkout = page("/checkout", stranger, result.getFlashMap());
-            assertThat(checkout).contains(FAILED, "Your cart is empty.").doesNotContain(NAME, ADDRESS);
+            assertThat(checkout).contains(FAILED, "Your cart is empty.").doesNotContain(NAME, ORDER_ADDRESS);
         }
 
         @Test
@@ -234,6 +241,23 @@ class PaymentPageTest extends CardOrderTestBase {
         }
     }
 
+    @Test
+    @DisplayName("After a cancelled card payment only the order's address comes back; the account's default address is not changed (US5)")
+    void refillAddressOnly() throws Exception {
+        CustomerOrder order = placeCardOrderInBrowser();
+        MvcResult result = mockMvc.perform(get("/payment/cancel").param("order", order.getPublicId()).session(session))
+                .andExpect(status().isSeeOther())
+                .andReturn();
+
+        String checkout = page("/checkout", session, result.getFlashMap());
+
+        assertThat(checkout).containsPattern("(?s)<textarea id=\"address\"[^>]*>" + ORDER_ADDRESS + "</textarea>")
+                .doesNotContain(">" + AccountFixtures.ADDRESS + "</textarea>")
+                .doesNotContain("name=\"name\"", "name=\"mobile\"");
+        assertThat(accounts.findByEmail(AccountFixtures.BUYER_EMAIL).orElseThrow().getDefaultAddress())
+                .isEqualTo(AccountFixtures.ADDRESS);
+    }
+
     @Nested
     @DisplayName("Browser Back to the checkout")
     class Back {
@@ -245,7 +269,7 @@ class PaymentPageTest extends CardOrderTestBase {
 
             String checkout = page("/checkout", session, null);
 
-            assertThat(checkout).contains(FAILED, "value=\"" + NAME + "\"");
+            assertThat(checkout).contains(FAILED, ">" + ORDER_ADDRESS + "</textarea>");
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.CANCELLED);
             assertThat(cartLines(session)).isEqualTo(Map.of(koshari.getId(), 2, basbousa.getId(), 1));
             assertThat(gateway.expired()).containsExactly(order.getStripeSessionId());
@@ -303,7 +327,7 @@ class PaymentPageTest extends CardOrderTestBase {
                     .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
             assertThat(body).contains("Card payment is unavailable right now. Please choose cash on delivery.",
-                    "role=\"alert\"", "value=\"" + NAME + "\"");
+                    "role=\"alert\"", ">" + ORDER_ADDRESS + "</textarea>");
             assertThat(orders.count()).isZero();
             assertThat(stockOf(koshari)).isEqualTo(30);
             assertThat(cartLines(session)).isEqualTo(Map.of(koshari.getId(), 2, basbousa.getId(), 1));
@@ -364,7 +388,7 @@ class PaymentPageTest extends CardOrderTestBase {
     private void add(com.freshbite.menu.MenuItem dish, int times, MockHttpSession browser) throws Exception {
         for (int i = 0; i < times; i++) {
             mockMvc.perform(post("/cart/add").session(browser).with(csrf()).param("dishId", dish.getId().toString()))
-                    .andExpect(status().isFound());
+                    .andExpect(status().isSeeOther());
         }
     }
 
@@ -372,9 +396,7 @@ class PaymentPageTest extends CardOrderTestBase {
             String token, MockHttpSession browser) {
         return post("/checkout").session(browser).with(csrf())
                 .param("checkoutToken", token)
-                .param("name", NAME)
-                .param("mobile", MOBILE)
-                .param("address", ADDRESS)
+                .param("address", ORDER_ADDRESS)
                 .param("paymentMethod", method);
     }
 

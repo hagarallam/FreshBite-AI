@@ -2,12 +2,15 @@ package com.freshbite.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.freshbite.account.CustomerAccount;
 import com.freshbite.order.CheckoutForm;
 import com.freshbite.order.CheckoutService;
 
@@ -103,12 +106,13 @@ class ContactDetailsRulesTest {
     }
 
     @Test
-    @DisplayName("Checkout gives the same messages as these rules for the same wrong input")
+    @DisplayName("Checkout gives the same address message as these rules for the same wrong input (name and mobile come from the account, C-5)")
     void checkoutUsesTheSameRules() {
-        CheckoutService.Result result = new CheckoutService()
-                .validate(new CheckoutForm("A1", "0511234567", "Vill", "CASH"));
-        assertThat(result.errors().field("name")).isEqualTo(UserMessages.NAME_INVALID);
-        assertThat(result.errors().field("mobile")).isEqualTo(UserMessages.MOBILE_INVALID);
+        CustomerAccount account = new CustomerAccount("Sara Hassan", "sara@example.com", "+971501234567", null,
+                "$2a$12$" + "x".repeat(53), Instant.parse("2026-12-18T08:00:00Z"));
+        CheckoutService.Result result = new CheckoutService().validate(new CheckoutForm("Vill", "CASH"), account);
+
+        assertThat(ContactDetailsRules.address("Vill")).isNull();
         assertThat(result.errors().field("address")).isEqualTo(UserMessages.ADDRESS_INVALID);
     }
 }

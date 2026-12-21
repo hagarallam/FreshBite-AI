@@ -1,0 +1,9 @@
+# Same line endings for everyone: the Maven wrapper script must have LF to run on macOS and Linux.
+* text=auto
+mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary

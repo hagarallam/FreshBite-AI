@@ -1,0 +1,25 @@
+# Build output
+target/
+*.class
+*.jar
+
+# IDE folders
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+nbproject/
+
+# Secrets and local settings (never in git)
+.env
+.env*
+*.local.*
+
+# Logs and local files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

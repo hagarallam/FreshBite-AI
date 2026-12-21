@@ -1,0 +1,153 @@
+package com.freshbite.account;
+
+import java.time.Instant;
+import java.util.Objects;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
+/**
+ * A customer account (F6; specs/004-customer-accounts/data-model.md "CustomerAccount"). The
+ * password is kept only as a bcrypt hash (SEC-2). The wrong-password count and the lock live in the
+ * row, so a restart does not clear them (FR-015). Times are stored in UTC.
+ */
+@Entity
+@Table(name = "customer", uniqueConstraints = @UniqueConstraint(name = "uq_customer_email", columnNames = "email"))
+public class CustomerAccount {
+
+    public static final int EMAIL_MAX = 254;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "name", nullable = false, length = 80)
+    private String name;
+
+    /** Stripped and lower case; never changed from the website. */
+    @Column(name = "email", nullable = false, length = EMAIL_MAX, updatable = false)
+    private String email;
+
+    /** Always the international form +9715X + 7 digits (R-2). */
+    @Column(name = "mobile", nullable = false, length = 13)
+    private String mobile;
+
+    /** Optional: null when the customer gave none. */
+    @Column(name = "default_address", length = 300)
+    private String defaultAddress;
+
+    @Column(name = "password_hash", nullable = false, length = 60)
+    private String passwordHash;
+
+    /** Wrong passwords in a row, 0-4 (research.md R3). */
+    @Column(name = "failed_attempts", nullable = false)
+    private int failedAttempts;
+
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    protected CustomerAccount() {
+        // for JPA
+    }
+
+    public CustomerAccount(String name, String email, String mobile, String defaultAddress, String passwordHash,
+            Instant createdAt) {
+        this.name = Objects.requireNonNull(name, "name");
+        this.email = Objects.requireNonNull(email, "email");
+        this.mobile = Objects.requireNonNull(mobile, "mobile");
+        this.defaultAddress = defaultAddress;
+        this.passwordHash = Objects.requireNonNull(passwordHash, "passwordHash");
+        this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
+    }
+
+    /** Name, mobile and default address from "My account" (FR-025). The email never changes. */
+    public void updateDetails(String name, String mobile, String defaultAddress) {
+        this.name = Objects.requireNonNull(name, "name");
+        this.mobile = Objects.requireNonNull(mobile, "mobile");
+        this.defaultAddress = defaultAddress;
+    }
+
+    /** True while the 15-minute lock is still running at {@code now}. */
+    public boolean lockedAt(Instant now) {
+        return lockedUntil != null && now.isBefore(lockedUntil);
+    }
+
+    /** A lock that has run out: the count starts again at 0 (FR-015). */
+    public void clearExpiredLock(Instant now) {
+        if (lockedUntil != null && !now.isBefore(lockedUntil)) {
+            lockedUntil = null;
+            failedAttempts = 0;
+        }
+    }
+
+    /** One more wrong password; the 5th in a row locks the account until {@code lockEnd}. */
+    public boolean recordFailure(int maxFailures, Instant lockEnd) {
+        failedAttempts++;
+        if (failedAttempts < maxFailures) {
+            return false;
+        }
+        failedAttempts = 0;
+        lockedUntil = lockEnd;
+        return true;
+    }
+
+    /** A correct login: the count starts again at 0. */
+    public void recordSuccess() {
+        failedAttempts = 0;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getMobile() {
+        return mobile;
+    }
+
+    public String getDefaultAddress() {
+        return defaultAddress;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public int getFailedAttempts() {
+        return failedAttempts;
+    }
+
+    public Instant getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    /** Only the internal number: never the email, mobile, address or hash (PRI-3, research.md R16). */
+    @Override
+    public String toString() {
+        return "CustomerAccount[" + id + "]";
+    }
+}

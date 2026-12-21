@@ -20,9 +20,6 @@
     --fb-success-soft: #E8F5E9;
     --fb-danger: #B42318;
     --fb-danger-soft: #FEF3F2;
-    --fb-accent-soft: #FBF3D5;   /* "Waiting for payment" pill and notes: pale wheat, not orange */
-    --fb-info-soft: #E8F0FB;     /* "On the way" pill, text in --fb-focus */
-    --fb-focus: #1A5FB4;
     --fb-border-strong: #8A847E;
     --fb-cream-glass: rgba(255, 248, 240, 0.94);
     --fb-surface-glass: rgba(255, 255, 255, 0.75);
@@ -109,7 +106,12 @@
     /* Layout */
     --fb-content: 80rem;   /* 1280 px (UI-5) */
     --fb-header-h: 64px;
-    --fb-table-row-h: 56px;  /* one table row (docs/DESIGN.md) */
+
+    /* Login card */
+    --fb-staff-card: 26rem;                 /* the login card */
+
+    /* Customer accounts (F6) */
+    --fb-menu-w: 14rem;                     /* the "Account" menu on phones */
 }
 
 /* Display font for headings (UI-2): Fraunces, SIL Open Font License (static/fonts/OFL.txt), served
@@ -382,6 +384,15 @@ main {
     padding: var(--fb-space-4);
 }
 
+.eyebrow {
+    margin-bottom: var(--fb-space-2);
+    color: var(--fb-primary);
+    font-size: var(--fb-text-sm);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
 /* ---------- 5. Buttons and controls (UI-3, UI-10) ---------- */
 button,
 input,
@@ -467,6 +478,10 @@ button[aria-disabled="true"],
     width: var(--fb-icon-sm);
     height: var(--fb-icon-sm);
     flex: none;
+}
+
+.btn--block {
+    width: 100%;
 }
 
 .btn--quiet {
@@ -1302,6 +1317,53 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
     color: var(--fb-muted);
 }
 
+/* ---------- 11b. Form fields (UI-10) ---------- */
+/* A label above each box, a hint and an error under it (UI-10). */
+.field {
+    display: grid;
+    gap: var(--fb-space-1);
+}
+
+.field__label {
+    font-weight: 600;
+}
+
+.field__hint {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+}
+
+.field input,
+.field textarea {
+    width: 100%;
+    min-height: var(--fb-input-h);
+    font-size: var(--fb-text-md);
+    transition: border-color var(--fb-fast) var(--fb-ease), box-shadow var(--fb-fast) var(--fb-ease);
+}
+
+.field textarea {
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.field input:hover,
+.field textarea:hover {
+    border-color: var(--fb-ink);
+}
+
+/* The wrong field gets a red border (UI-10). */
+.field input[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+    border: 2px solid var(--fb-danger);
+    box-shadow: 0 0 0 3px var(--fb-ring-danger);
+}
+
+.field__error {
+    color: var(--fb-danger);
+    font-size: var(--fb-text-sm);
+    font-weight: 600;
+}
+
 /* ---------- 12. Wider screens (UI-5: 2 columns from 640 px, 3 from 1024 px, 4 from 1200 px) ---------- */
 @media (min-width: 640px) {
     main {
@@ -1371,6 +1433,248 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
     }
 }
 
+/* ---------- 12c. Customer account links in the header (F6, research.md R14) ---------- */
+/* Phones: one "Account" disclosure under the cart button (works with JavaScript off).
+   From 640 px: the links sit inline and the disclosure is hidden. The header may wrap rather than
+   ever scroll sideways (USE-1). */
+.site-header__inner {
+    flex-wrap: wrap;
+}
+
+/* Phones: the first row keeps the brand and the cart button (as on every page before F6); the
+   "Account" disclosure sits at the right of a second row. */
+.site-header .cart-button {
+    order: 2;
+}
+
+.account-nav {
+    position: relative;
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    justify-content: flex-end;
+    order: 3;
+    margin-left: auto;
+}
+
+.account-nav__inline {
+    display: none;
+}
+
+.account-menu {
+    position: relative;
+}
+
+.account-menu__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fb-space-1);
+    min-height: var(--fb-tap);
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-sand);
+    color: var(--fb-ink);
+    font-weight: 600;
+    font-size: var(--fb-text-sm);
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--fb-fast) var(--fb-ease);
+}
+
+.account-menu__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.account-menu__toggle::after {
+    content: "";
+    width: var(--fb-dot);
+    height: var(--fb-dot);
+    margin-left: var(--fb-space-1);
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform var(--fb-fast) var(--fb-ease);
+}
+
+.account-menu[open] > .account-menu__toggle {
+    background: var(--fb-primary-soft);
+}
+
+.account-menu[open] > .account-menu__toggle::after {
+    transform: translateY(2px) rotate(-135deg);
+}
+
+.account-menu__toggle:hover {
+    background: var(--fb-primary-soft);
+}
+
+.account-menu__panel {
+    position: absolute;
+    top: calc(100% + var(--fb-space-2));
+    right: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    min-width: var(--fb-menu-w);
+    max-width: calc(100vw - var(--fb-space-6));
+    padding: var(--fb-space-2);
+    border: 1px solid var(--fb-sand);
+    border-radius: var(--fb-radius);
+    background: var(--fb-surface);
+    box-shadow: var(--fb-shadow-lg);
+}
+
+.site-header .account-menu__link,
+.account-menu__logout .account-menu__link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: var(--fb-tap);
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border: 0;
+    border-radius: var(--fb-radius-sm);
+    background: transparent;
+    color: var(--fb-ink);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.site-header .account-menu__link:hover,
+.account-menu__logout .account-menu__link:hover {
+    background: var(--fb-primary-soft);
+    color: var(--fb-ink);
+}
+
+.account-menu__logout {
+    margin: 0;
+}
+
+.site-header .account-nav__link {
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border-radius: var(--fb-radius-pill);
+    color: var(--fb-ink);
+    font-weight: 600;
+    transition: background-color var(--fb-fast) var(--fb-ease);
+}
+
+.site-header .account-nav__link:hover {
+    background: var(--fb-primary-soft);
+    color: var(--fb-ink);
+}
+
+.site-header .account-nav__link--strong {
+    color: var(--fb-primary-dark);
+}
+
+.account-nav__logout {
+    margin: 0;
+}
+
+.account-nav__logout .btn {
+    padding: var(--fb-space-2) var(--fb-space-4);
+}
+
+@media (min-width: 640px) {
+    .site-header .cart-button,
+    .account-nav {
+        order: 0;
+    }
+
+    .account-nav {
+        flex-basis: auto;
+    }
+
+    .account-nav__inline {
+        display: flex;
+        align-items: center;
+        gap: var(--fb-space-1);
+    }
+
+    .account-menu {
+        display: none;
+    }
+}
+
+/* ---------- 12d. Customer account pages (F6): sign-up, login, account forms ---------- */
+.auth-card {
+    width: 100%;
+    max-width: var(--fb-staff-card);
+    margin: var(--fb-space-5) auto;
+}
+
+.auth-card__title {
+    font-size: var(--fb-text-xl);
+}
+
+.auth-form {
+    display: grid;
+    gap: var(--fb-space-4);
+}
+
+.auth-form .field input,
+.auth-form .field textarea {
+    width: 100%;
+    min-height: var(--fb-input-h);
+}
+
+.auth-card__switch {
+    margin: var(--fb-space-5) 0 0;
+    padding-top: var(--fb-space-4);
+    border-top: 1px solid var(--fb-sand);
+    color: var(--fb-muted);
+    text-align: center;
+}
+
+.auth-card__switch a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fb-tap);
+    padding: 0 var(--fb-space-2);
+    color: var(--fb-primary-dark);
+    font-weight: 600;
+}
+
+@media (min-width: 640px) {
+    .auth-card {
+        margin: var(--fb-space-7) auto;
+    }
+}
+
+/* My account (F6 US4): the email as text, and a message line that always keeps its space (UI-9). */
+.account-email {
+    display: grid;
+    gap: var(--fb-space-1);
+    margin: 0 0 var(--fb-space-4);
+}
+
+.account-email dt {
+    color: var(--fb-muted);
+    font-size: var(--fb-text-sm);
+    font-weight: 600;
+}
+
+.account-email dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.account-saved {
+    min-height: var(--fb-tap);
+    margin: 0;
+    padding: var(--fb-space-2) var(--fb-space-3);
+    border-radius: var(--fb-radius-sm);
+    color: var(--fb-success);
+    font-weight: 600;
+}
+
+.account-saved:not(:empty) {
+    background: var(--fb-success-soft);
+}
+
 /* ---------- 12f. Finish: shared depth for cards, empty states and error pages ---------- */
 .cart-line,
 .summary-card,
@@ -1380,6 +1684,10 @@ html:not(.js) .stepper__input[aria-invalid="true"] {
 
 .summary-card {
     box-shadow: var(--fb-shadow-lg);
+}
+
+.summary-card .btn {
+    min-height: var(--fb-input-h);
 }
 
 .empty-state__art,

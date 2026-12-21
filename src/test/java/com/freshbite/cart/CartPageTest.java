@@ -120,7 +120,7 @@ class CartPageTest {
         }
 
         @Test
-        @DisplayName("The \"Order summary\" card has the number of items, the total and the note, no Checkout link yet (F3 comes later), and there is no delivery line")
+        @DisplayName("The \"Order summary\" card has the number of items, the total and the note Cash on delivery or card., there is no delivery line and no checkout link yet")
         void summaryCard() throws Exception {
             String html = cart();
             int start = html.indexOf("<section class=\"summary-card\"");

@@ -11,8 +11,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** The MySQL schema (applied by hand; the app only validates it): the dish table of F1. */
-@DisplayName("The MySQL schema file has the dish table")
+/**
+ * The MySQL schema (applied by hand; the app only validates it) has the F6 customer table
+ * (specs/004-customer-accounts/data-model.md "MySQL schema additions").
+ */
+@DisplayName("The MySQL schema file has the customer table (F6)")
 class MySqlSchemaFileTest {
 
     private static String schema;
@@ -26,10 +29,24 @@ class MySqlSchemaFileTest {
     }
 
     @Test
-    @DisplayName("The schema has only the dish table (menu and cart, F1 and F2)")
-    void onlyTheDishTable() {
-        assertThat(schema.split("create table", -1)).hasSize(2);
-        assertThat(schema).contains("create table if not exists menu_item (");
+    @DisplayName("The customer table has every column of the data model")
+    void customerColumns() {
+        String table = statement("create table if not exists customer (");
+        for (String column : new String[] {"id ", "name ", "email ", "mobile ", "default_address ", "password_hash ",
+                "failed_attempts ", "locked_until ", "created_at "}) {
+            assertThat(table).contains("    " + column);
+        }
+        assertThat(table).contains("email                     varchar(254)  not null");
+        assertThat(table).contains("default_address           varchar(300)  null");
+        assertThat(table).contains("password_hash             varchar(60)   not null");
+    }
+
+    @Test
+    @DisplayName("Emails are unique and the wrong-password count stays between 0 and 4")
+    void customerConstraints() {
+        String table = statement("create table if not exists customer (");
+        assertThat(table).contains("constraint uq_customer_email unique (email)");
+        assertThat(table).contains("constraint ck_customer_failed check (failed_attempts between 0 and 4)");
     }
 
     @Test

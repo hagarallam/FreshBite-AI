@@ -281,7 +281,7 @@ class LookAndFeelMarkupTest {
     }
 
     @Test
-    @DisplayName("Every visitor can load the stylesheet, cart script, font, dish photos and illustrations")
+    @DisplayName("Visitors who are not logged in can load the stylesheet, cart script, font, dish photos and illustrations")
     void staticFilesArePublic() throws Exception {
         for (String path : List.of("/css/site.css", "/js/cart.js", "/fonts/fraunces-latin.woff2",
                 "/images/dishes/koshari.jpg", "/images/placeholders/mains.svg", "/images/logo-mark.svg",

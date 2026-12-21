@@ -1,0 +1,104 @@
+package com.freshbite.web;
+
+import static com.freshbite.account.AccountFixtures.customer;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+import java.nio.charset.StandardCharsets;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccount;
+import com.freshbite.account.CustomerAccountRepository;
+import com.freshbite.account.CustomerPasswordHasher;
+import com.freshbite.support.MutableClockConfig;
+
+/** The account links in the header (F6, research.md R7 and R14). */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(MutableClockConfig.class)
+@DisplayName("The header shows account links: Log in and Sign up for visitors, My account and Log out for customers (F6)")
+class AccountHeaderTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private CustomerAccountRepository accounts;
+
+    @Autowired
+    private CustomerPasswordHasher hasher;
+
+    @AfterEach
+    void clear() {
+        accounts.deleteAll();
+    }
+
+    private String html(MockHttpServletRequestBuilder request) throws Exception {
+        return mockMvc.perform(request).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private static String menu(String html) {
+        int from = html.indexOf("<details class=\"account-menu\">");
+        assertThat(from).as("the Account disclosure").isNotNegative();
+        return html.substring(from, html.indexOf("</details>", from));
+    }
+
+    @Test
+    @DisplayName("A visitor sees Log in and Sign up, both inside an 'Account' disclosure that works without JavaScript")
+    void visitorLinks() throws Exception {
+        String html = html(get("/"));
+
+        String menu = menu(html);
+        assertThat(menu).containsPattern("<summary[^>]*>Account</summary>")
+                .containsPattern("<a[^>]*href=\"/login\\?from=/\"[^>]*>Log in</a>")
+                .containsPattern("<a[^>]*href=\"/signup\\?from=/\"[^>]*>Sign up</a>")
+                .doesNotContain("My account", "Log out");
+        assertThat(html).containsPattern("<a[^>]*href=\"/login\\?from=/\"[^>]*>Log in</a>")
+                .doesNotContain("action=\"/logout\"");
+    }
+
+    @Test
+    @DisplayName("On the cart page the Log in and Sign up links bring the visitor back to the cart")
+    void linksComeBackToTheCart() throws Exception {
+        String html = html(get("/cart"));
+
+        assertThat(menu(html)).contains("href=\"/login?from=/cart\"").contains("href=\"/signup?from=/cart\"");
+    }
+
+    @Test
+    @DisplayName("A logged-in customer sees My account and a Log out button that posts with its CSRF token")
+    void customerLinks() throws Exception {
+        CustomerAccount account = new AccountFixtures(accounts, hasher).account("header@example.com");
+
+        String html = html(get("/").with(customer(account)));
+
+        String menu = menu(html);
+        assertThat(menu).containsPattern("<a[^>]*href=\"/account\"[^>]*>My account</a>")
+                .containsPattern("(?s)<form[^>]*action=\"/logout\"[^>]*method=\"post\"[^>]*>.*?name=\"_csrf\".*?Log out")
+                .doesNotContain("Log in", "Sign up");
+        assertThat(html).containsPattern(
+                "(?s)<nav class=\"account-nav__inline\".*?<form[^>]*action=\"/logout\"[^>]*method=\"post\"[^>]*>.*?name=\"_csrf\".*?Log out");
+    }
+
+    @Test
+    @DisplayName("The customer header keeps the cart button")
+    void customerHeaderKeepsCart() throws Exception {
+        CustomerAccount account = new AccountFixtures(accounts, hasher).account("cart@example.com");
+
+        String html = html(get("/").with(customer(account)));
+
+        assertThat(html).contains("data-cart-button");
+    }
+}

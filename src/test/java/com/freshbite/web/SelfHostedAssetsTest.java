@@ -109,7 +109,8 @@ class SelfHostedAssetsTest {
             }
         }
 
-        assertThat(checked).contains("site.css", "cart.js", "menu.js", "layout.html", "menu.html", "cart.html");
+        assertThat(checked).contains("site.css", "cart.js", "layout.html", "menu.html", "cart.html",
+                "account.js", "login.html", "signup.html", "account.html");
     }
 
     private static List<String> sampleDishNames() throws IOException {
@@ -121,7 +122,7 @@ class SelfHostedAssetsTest {
         return names;
     }
 
-    /** Only the dish rows: from "INSERT INTO menu_item" to the ";" that ends that statement */
+    /** Only the dish rows: from "INSERT INTO menu_item" to the ";" that ends that statement. */
     private static String menuItemInsert(String sql) {
         int start = sql.indexOf("INSERT INTO menu_item");
         assertThat(start).as("menu_item insert in data.sql").isNotNegative();

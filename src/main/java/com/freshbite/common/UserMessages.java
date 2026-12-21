@@ -3,8 +3,9 @@ package com.freshbite.common;
 import java.util.Locale;
 
 /**
- * User-facing messages, word for word from docs/REQUIREMENTS.md (F1 and F2). See the "Exact
- * messages used by this feature" list in specs/001-menu-and-cart/data-model.md.
+ * User-facing messages, word for word from docs/REQUIREMENTS.md (F1, F2, F6). See the "Exact messages
+ * used by this feature" lists in specs/001-menu-and-cart/data-model.md and
+ * specs/004-customer-accounts/data-model.md.
  */
 public final class UserMessages {
 
@@ -15,6 +16,17 @@ public final class UserMessages {
     public static final String NOT_AVAILABLE = "Sorry, %s is not available right now.";
     public static final String CART_EMPTY = "Your cart is empty.";
     public static final String ADDED_TO_CART = "%s added to your cart.";
+
+    // Customer accounts (F6)
+    public static final String NAME_INVALID = "Enter your name (2 to 80 characters).";
+    public static final String MOBILE_INVALID = "Enter a UAE mobile number, e.g. 0501234567 or +971501234567.";
+    public static final String ADDRESS_INVALID = "Enter your delivery address (5 to 300 characters).";
+    public static final String EMAIL_INVALID = "Enter a valid email address.";
+    public static final String EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
+    public static final String PASSWORD_WEAK = "Use 10 to 64 characters with at least one letter and one number.";
+    public static final String CUSTOMER_LOGIN_WRONG = "Wrong email or password.";
+    public static final String CUSTOMER_LOGIN_LOCKED = "Too many attempts. Try again in 15 minutes.";
+    public static final String DETAILS_SAVED = "Your details are saved.";
 
     private UserMessages() {
     }
@@ -32,5 +44,4 @@ public final class UserMessages {
     /** "Sorry, Hawawshi is not available right now." */
     public static String notAvailable(String dishName) {
         return String.format(Locale.ROOT, NOT_AVAILABLE, dishName);
-    }
-}
+    }}

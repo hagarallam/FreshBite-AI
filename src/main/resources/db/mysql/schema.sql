@@ -24,3 +24,20 @@ CREATE TABLE IF NOT EXISTS menu_item (
 --     ADD CONSTRAINT chk_menu_item_portion CHECK (portion IN ('PLATE', 'SANDWICH', 'PIECE', 'GLASS', 'BOWL'));
 -- Roll back (REL-3, only together with the previous release):
 -- ALTER TABLE menu_item DROP CHECK chk_menu_item_portion, DROP COLUMN portion;
+
+-- Customer accounts (F6). Matches specs/004-customer-accounts/data-model.md "MySQL schema additions".
+CREATE TABLE IF NOT EXISTS customer (
+    id                        BIGINT        NOT NULL AUTO_INCREMENT,
+    name                      VARCHAR(80)   NOT NULL,
+    email                     VARCHAR(254)  NOT NULL,
+    mobile                    VARCHAR(13)   NOT NULL,
+    default_address           VARCHAR(300)  NULL,
+    password_hash             VARCHAR(60)   NOT NULL,
+    failed_attempts           INT           NOT NULL DEFAULT 0,
+    locked_until              DATETIME(6)   NULL,
+    created_at                DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_customer_email UNIQUE (email),
+    CONSTRAINT ck_customer_failed CHECK (failed_attempts BETWEEN 0 AND 4)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+

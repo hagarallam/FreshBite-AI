@@ -29,7 +29,7 @@ The requirements are in `docs/REQUIREMENTS.md`: read them first. They win over a
 - Warm, modern Egyptian street-food look: big dish photos, rounded cards, one bold accent colour.
 - Colours, type, spacing, radii and shadows only from the CSS variables in `static/css/site.css`.
 - Add to cart, quantity changes and remove use `fetch` + CSRF token: no page reload, no scroll
-  jump; show "Added ✓" and a toast. The same forms must still work with JavaScript off.
+  jump; the dish card shows "− [n] +" and a toast. The same forms must still work with JavaScript off.
 - Never redirect to an `#anchor` to "keep the place": the page must not move by itself.
 - Before "done" on a page: check it at 375 px and 1280 px (browser tool if you have one,
   otherwise tell me exactly what to look at) and save screenshots in `docs/screenshots/`.

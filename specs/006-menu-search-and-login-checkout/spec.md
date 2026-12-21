@@ -7,6 +7,13 @@ created, work continues on the current branch until you choose otherwise)
 
 **Status**: Ready for implementation (clarified 2026-12-20; requirement changes C-1 to C-8 approved and written into `docs/REQUIREMENTS.md`)
 
+> **Changed by 007** (specs/007-menu-card-quantity-stepper, approved C-1, C-2, 2026-12-21): after a
+> successful Add the dish card shows "− [n] +" in place of "+ Add"; there is no "Added ✓" any more.
+> The toast "[item] added to your cart." still appears for the first Add only. `+` and `−` change
+> the cart from the card (`−` at 1 removes the dish), `+` is greyed out at the stock left or 20, and
+> without JavaScript the same buttons are forms that return to the same filtered menu. Where this
+> spec says "Added ✓" below, read "− 1 +".
+
 **Input**: User description: "make the UI advanced like this website, allow search bar, add more
 items, make images more fancy like this website https://lovable.dev/preview/jRmTZvFZJFgPnSi1Nf3NXYrXqTxKIsHs
 also add more items. make checkout require logging so checkout does not need user name as these

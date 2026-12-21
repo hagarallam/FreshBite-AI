@@ -9,6 +9,9 @@ package com.freshbite.cart;
  * @param category      the dish's category name, e.g. "Mains" (chooses the placeholder picture, UI-11)
  * @param portionUnit   how one portion is served, e.g. "plate", for "65.00 AED / plate" (UI-8,
  *                      data-model.md {@code MenuItem.portion})
+ * @param maxQuantity   how many this line may hold now: min(20, stock), 0 when hidden or sold out
+ *                      (007 data-model.md {@code CartLineView.maxQuantity}); the menu card greys
+ *                      out + at this number
  */
 public record CartLineView(
         long dishId,
@@ -20,5 +23,6 @@ public record CartLineView(
         String message,
         boolean counted,
         String category,
-        String portionUnit) {
+        String portionUnit,
+        int maxQuantity) {
 }

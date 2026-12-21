@@ -498,4 +498,65 @@ class CartServiceTest {
             assertThat(view.totalText()).isEqualTo("65.00 AED");
         }
     }
+
+    @Nested
+    @DisplayName("How far + may go on the dish card (007, FR-006): maxQuantity of each line")
+    class MaxQuantity {
+
+        private CartLineView lineOf(MenuItem dish) {
+            return cartService.view(cart).lines().stream().filter(l -> l.dishId() == dish.getId()).findFirst()
+                    .orElseThrow();
+        }
+
+        @Test
+        @DisplayName("Plenty of stock (30): at most 20, the F2 limit")
+        void cappedAt20() {
+            cartService.addOne(cart, koshari.getId());
+
+            assertThat(lineOf(koshari).maxQuantity()).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("Exactly 20 left: 20")
+        void twentyLeft() {
+            cartService.addOne(cart, basbousa.getId());
+
+            assertThat(lineOf(basbousa).maxQuantity()).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("Only 3 left: 3, so + is greyed out at 3")
+        void stockBelow20() {
+            MenuItem kunafa = dish("Kunafa", "25.00", 3, true);
+            cartService.addOne(cart, kunafa.getId());
+
+            assertThat(lineOf(kunafa).maxQuantity()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("A line above the stock left (8 in the cart, 5 left): 5, the stock")
+        void lineAboveStock() {
+            cartService.refill(cart, Map.of(omAli.getId(), 8));
+
+            CartLineView line = lineOf(omAli);
+            assertThat(line.status()).isEqualTo(LineStatus.NOT_ENOUGH_STOCK);
+            assertThat(line.maxQuantity()).isEqualTo(5);
+        }
+
+        @Test
+        @DisplayName("Sold out (stock 0): 0")
+        void soldOut() {
+            cartService.refill(cart, Map.of(hawawshi.getId(), 2));
+
+            assertThat(lineOf(hawawshi).maxQuantity()).isZero();
+        }
+
+        @Test
+        @DisplayName("Hidden by staff: 0")
+        void hidden() {
+            cartService.refill(cart, Map.of(fatta.getId(), 1));
+
+            assertThat(lineOf(fatta).maxQuantity()).isZero();
+        }
+    }
 }

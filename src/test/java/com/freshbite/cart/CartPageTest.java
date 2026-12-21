@@ -564,6 +564,25 @@ class CartPageTest {
         }
 
         @Test
+        @DisplayName("Add, change and remove answers carry how far + may go (007, FR-006): 20 for Koshari, 3 when only 3 are left, and no line after remove")
+        void answersCarryMaxQuantity() throws Exception {
+            MenuItem kunafa = save("Kunafa", Category.DESSERTS, "40.00", 3, true);
+
+            assertThat(body(background("/cart/add", koshari, null).andExpect(status().isOk())))
+                    .contains("\"maxQuantity\":20");
+            assertThat(body(background("/cart/add", kunafa, null).andExpect(status().isOk())))
+                    .contains("\"quantity\":1", "\"maxQuantity\":3");
+            assertThat(body(background("/cart/update", kunafa, "2").andExpect(status().isOk())))
+                    .contains("\"quantity\":2", "\"maxQuantity\":3");
+            assertThat(body(background("/cart/remove", kunafa, null).andExpect(status().isOk())))
+                    .contains("\"line\":null").doesNotContain("maxQuantity");
+        }
+
+        private String body(org.springframework.test.web.servlet.ResultActions result) throws Exception {
+            return result.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        }
+
+        @Test
         @DisplayName("Prices and totals sent in the background are ignored")
         void pricesIgnoredInBackground() throws Exception {
             String json = mockMvc.perform(post("/cart/add").session(session).with(csrf())

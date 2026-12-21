@@ -10,16 +10,23 @@
     'use strict';
 
     var TOAST_MS = 3000;
-    var ADDED_MS = 1500;
     var QUANTITY_DELAY_MS = 350;
     var FALLBACK_ERROR = 'Something went wrong. Please try again.';
+    // Where the dish card's + and − send the whole new quantity (007, research R2).
+    var CART_URLS = { add: '/cart/add', update: '/cart/update', remove: '/cart/remove' };
 
     // ---------- talking to the server ----------
 
     function send(form) {
-        return fetch(form.action, {
+        return post(form.action, new FormData(form));   // includes dishId and the hidden _csrf token
+    }
+
+    // An answer that is not JSON (for example the 403 page when the session has run out and the
+    // anti-forgery token is refused) counts as a failed request.
+    function post(url, body) {
+        return fetch(url, {
             method: 'POST',
-            body: new FormData(form),            // includes dishId and the hidden _csrf token
+            body: body,
             headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' },
             credentials: 'same-origin'
         }).then(function (response) {
@@ -123,10 +130,173 @@
         }
     }
 
-    // ---------- menu: Add ----------
+    // ---------- menu: the dish card's quantity control (007) ----------
 
-    // Timers that turn "Added ✓" back into "Add", one per button.
-    var addedTimers = new WeakMap();
+    // Draws "− [n] +" from the server's numbers. + is greyed (aria-disabled, so it keeps focus)
+    // at the most this dish may have: the stock left or 20 (FR-006).
+    function renderCardStepper(stepper, quantity, max) {
+        stepper.setAttribute('data-quantity', String(quantity));
+        stepper.setAttribute('data-max', String(max));
+        stepper.querySelector('[data-card-number]').textContent = quantity;
+        var plus = stepper.querySelector('[data-step="1"] button');
+        plus.disabled = false;
+        if (quantity >= max) {
+            plus.setAttribute('aria-disabled', 'true');
+        } else {
+            plus.removeAttribute('aria-disabled');
+        }
+    }
+
+    // After a successful Add the card swaps "+ Add" for "− 1 +"; focus moves to the new + because
+    // the pressed button is gone (FR-010), and the page does not move (UI-9).
+    function showCardStepper(card, form, line) {
+        var stepper = card.querySelector('[data-card-stepper]');
+        if (!stepper || !line) {
+            return;
+        }
+        var state = cardState(stepper);
+        state.confirmed = line.quantity;
+        state.max = line.maxQuantity;
+        state.queue = [];
+        renderCardStepper(stepper, line.quantity, line.maxQuantity);
+        form.hidden = true;
+        stepper.hidden = false;
+        stepper.querySelector('[data-step="1"] button').focus({ preventScroll: true });
+    }
+
+    // ---------- menu: + and − on the dish card (007, research R2) ----------
+
+    // One state per card: confirmed (the quantity in the last server answer, or as drawn), max,
+    // queue (taps not yet sent, +1 or −1, in order) and sending (the tap on its way, 0 when none).
+    var cardStates = new WeakMap();
+
+    function cardState(stepper) {
+        var state = cardStates.get(stepper);
+        if (!state) {
+            state = {
+                confirmed: parseInt(stepper.getAttribute('data-quantity'), 10) || 0,
+                max: parseInt(stepper.getAttribute('data-max'), 10) || 0,
+                queue: [],
+                sending: 0
+            };
+            cardStates.set(stepper, state);
+        }
+        return state;
+    }
+
+    // What the card shows: the confirmed quantity plus every tap not yet answered.
+    function shownQuantity(state) {
+        var shown = state.confirmed + state.sending;
+        for (var i = 0; i < state.queue.length; i++) {
+            shown += state.queue[i];
+        }
+        return shown;
+    }
+
+    // Shows "+ Add" at 0, otherwise "− [n] +". When the button that had focus is hidden by the
+    // swap, focus goes to the control that took its place (FR-010), and the page does not move.
+    function drawCard(stepper, quantity, max) {
+        var card = stepper.closest('[data-dish]');
+        var addForm = card.querySelector('[data-cart-form="add"]');
+        var hadFocus = card.contains(document.activeElement);
+        if (quantity > 0) {
+            renderCardStepper(stepper, quantity, max);
+        }
+        stepper.hidden = quantity <= 0;
+        addForm.hidden = quantity > 0;
+        var active = document.activeElement;
+        if (hadFocus && (!card.contains(active) || active.closest('[hidden]'))) {
+            var next = quantity > 0 ? stepper.querySelector('[data-step="1"] button') : addForm.querySelector('button');
+            next.focus({ preventScroll: true });
+        }
+    }
+
+    function handleCardStep(form) {
+        var stepper = form.closest('[data-card-stepper]');
+        var state = cardState(stepper);
+        var step = parseInt(form.getAttribute('data-step'), 10);
+        var shown = shownQuantity(state);
+        if (step > 0 && shown >= state.max) {
+            return;                               // greyed +: the stock left or 20 is reached (FR-006)
+        }
+        if (step < 0 && shown <= 0) {
+            return;
+        }
+        state.queue.push(step);
+        clearInlineAlert(stepper.closest('[data-dish]'));
+        drawCard(stepper, shownQuantity(state), state.max);
+        sendNextStep(stepper);
+    }
+
+    // Screen readers hear the new number once per saved change, e.g. "Koshari in cart: 3" (UI-6).
+    function announce(stepper, quantity) {
+        var region = document.querySelector('[data-cart-announce]');
+        if (!region) {
+            return;
+        }
+        region.textContent = stepper.getAttribute('data-dish-name') + ' in cart: ' + quantity;
+    }
+
+    // Sends the oldest waiting tap, once the one before it has been answered. The request carries
+    // the whole new quantity, so a repeated request can never count twice.
+    function sendNextStep(stepper) {
+        var state = cardState(stepper);
+        if (state.sending !== 0 || state.queue.length === 0) {
+            return;
+        }
+        var step = state.queue.shift();
+        var target = state.confirmed + step;
+        var card = stepper.closest('[data-dish]');
+        var body = new FormData(stepper.querySelector('form'));   // dishId and the _csrf token
+        body.delete('quantity');
+        var url;
+        if (state.confirmed === 0) {
+            url = CART_URLS.add;                  // update only changes a dish already in the cart
+        } else if (target <= 0) {
+            url = CART_URLS.remove;
+        } else {
+            url = CART_URLS.update;
+            body.set('quantity', String(target));
+        }
+        state.sending = step;
+
+        post(url, body).then(function (answer) {
+            state.sending = 0;
+            state.confirmed = answer.line ? answer.line.quantity : 0;
+            if (answer.line) {
+                state.max = answer.line.maxQuantity;
+            }
+            if (answer.ok) {
+                updateHeader(answer.summary);
+                announce(stepper, state.confirmed);
+                drawCard(stepper, shownQuantity(state), state.max);
+                sendNextStep(stepper);
+            } else {
+                state.queue = [];                 // the waiting taps are dropped (FR-014)
+                drawCard(stepper, state.confirmed, state.max);
+                showInlineAlert(card, stepper.closest('.dish-card__footer'), answer.message);
+            }
+        }).catch(function () {
+            state.sending = 0;
+            state.queue = [];
+            drawCard(stepper, state.confirmed, state.max);
+            toast(FALLBACK_ERROR, true, false);
+        });
+    }
+
+    // The server draws + as disabled at the limit; with the script it becomes aria-disabled
+    // instead, so it can keep keyboard focus.
+    function initCardSteppers() {
+        var steppers = document.querySelectorAll('[data-card-stepper]');
+        for (var i = 0; i < steppers.length; i++) {
+            var state = cardState(steppers[i]);
+            if (state.confirmed > 0) {
+                renderCardStepper(steppers[i], state.confirmed, state.max);
+            }
+        }
+    }
+
+    // ---------- menu: Add ----------
 
     function handleAdd(form) {
         var button = form.querySelector('button');
@@ -135,30 +305,32 @@
         if (button.getAttribute('aria-disabled') === 'true') {
             return;                               // already waiting: never add twice
         }
+        var stepper = card.querySelector('[data-card-stepper]');
+        var state = stepper ? cardState(stepper) : null;
+        if (state && (state.sending !== 0 || state.queue.length > 0)) {
+            // "+ Add" came back after − while that change is still on its way: wait in the same
+            // queue, so the server gets the remove first and then the add.
+            state.queue.push(1);
+            drawCard(stepper, shownQuantity(state), Math.max(state.max, 1));
+            sendNextStep(stepper);
+            return;
+        }
         // aria-disabled (not the disabled property) keeps keyboard focus on the button while
         // waiting; the check above is what stops a second press.
-        clearTimeout(addedTimers.get(button));
         button.setAttribute('aria-disabled', 'true');
-        button.classList.remove('is-added');
         button.classList.add('is-busy');
         label.textContent = 'Adding…';
 
         send(form).then(function (answer) {
             button.classList.remove('is-busy');
+            label.textContent = 'Add';
+            button.removeAttribute('aria-disabled');   // ready again if the card goes back to "+ Add"
             if (answer.ok) {
                 clearInlineAlert(card);
-                label.textContent = 'Added ✓';
-                button.classList.add('is-added');
-                button.removeAttribute('aria-disabled');   // a quick second tap adds one more
+                showCardStepper(card, form, answer.line);
                 updateHeader(answer.summary);
                 toast(answer.confirmation, false, true);
-                addedTimers.set(button, setTimeout(function () {
-                    label.textContent = 'Add';
-                    button.classList.remove('is-added');
-                }, ADDED_MS));
             } else {
-                label.textContent = 'Add';
-                button.removeAttribute('aria-disabled');
                 showInlineAlert(card, form.closest('.dish-card__footer'), answer.message);  // under the button
                 toast(answer.message, true, false);
             }
@@ -290,13 +462,15 @@
             handleUpdate(form);
         } else if (kind === 'remove') {
             handleRemove(form);
+        } else if (kind === 'card-step') {
+            handleCardStep(form);
         }
     });
 
     document.addEventListener('click', function (event) {
         var step = event.target.closest('[data-step]');
-        if (!step) {
-            return;
+        if (!step || step.closest('[data-card-stepper]')) {
+            return;                               // the dish card's buttons are forms of their own
         }
         var form = step.closest('form');
         var input = form.querySelector('[data-quantity]');
@@ -314,4 +488,10 @@
             scheduleUpdate(event.target.form);
         }
     });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initCardSteppers);
+    } else {
+        initCardSteppers();
+    }
 })();

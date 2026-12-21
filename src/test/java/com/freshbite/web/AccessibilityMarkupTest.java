@@ -2,6 +2,7 @@ package com.freshbite.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -139,6 +140,34 @@ class AccessibilityMarkupTest {
         }
         assertThat(names).containsExactly("All", "Mains", "Sandwiches", "Desserts");
         assertThat(menuHtml).containsPattern("<button type=\"submit\" class=\"btn btn--primary btn--add\"\\s+aria-label=\"Add Koshari\">");
+    }
+
+    @Test
+    @DisplayName("The dish card's − and + are named \"Decrease/Increase quantity of Koshari\", the signs are hidden from screen readers and the count reads \"Koshari in cart: 1\" (007)")
+    void cardStepperNames() {
+        assertThat(menuHtml).contains("aria-label=\"Decrease quantity of Koshari\"",
+                "aria-label=\"Increase quantity of Koshari\"",
+                "<span class=\"visually-hidden\">Koshari in cart: </span>")
+                .containsPattern("<span\\s+aria-hidden=\"true\">−</span></button>")
+                .containsPattern("<span\\s+aria-hidden=\"true\">\\+</span></button>");
+    }
+
+    @Test
+    @DisplayName("Customer pages have one polite announcement region for card changes; staff pages have none (007)")
+    void oneAnnouncementRegion() throws Exception {
+        Matcher region = Pattern.compile("<p class=\"visually-hidden\" aria-live=\"polite\" data-cart-announce></p>")
+                .matcher(menuHtml);
+        int count = 0;
+        while (region.find()) {
+            count++;
+        }
+        assertThat(count).isEqualTo(1);
+        assertThat(menuHtml.split("data-cart-announce", -1)).hasSize(2);
+
+        String staff = mockMvc.perform(get("/admin/orders").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(staff).doesNotContain("data-cart-announce");
     }
 
     @Test

@@ -76,7 +76,7 @@ Save the screenshots `menu-card-stepper` (375 and 1280 px) in `docs/screenshots/
 
 | Check | Date | Result |
 |---|---|---|
-| `mvnw verify` summary line | | |
-| Section 2 step 4 (quick taps end at 5) | | |
-| Screen reader (section 3 step 4) | | |
-| Lighthouse Accessibility on the menu ≥ 90 (SC-006) | | |
+| `mvnw verify` summary line | 2026-12-21 | `Tests run: 1315, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS (baseline 1263; 52 new tests) |
+| Section 2 step 4 (quick taps end at 5) | 2026-12-21 | Pass in headless Chrome at 375 and 1280 px: card 5, header `5 items · 325.00 AED`, still 5 after reload |
+| Screen reader (section 3 step 4) | | Not done yet (no screen reader here). Names and announcement text are checked by tests |
+| Lighthouse Accessibility on the menu ≥ 90 (SC-006) | | Not measured yet |

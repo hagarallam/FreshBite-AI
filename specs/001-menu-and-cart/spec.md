@@ -15,6 +15,13 @@
 > The cart shows "65.00 AED / plate", a bin icon to remove a line, and an "Order summary" card
 > with a "Checkout" button. The cart, quantity and stock rules below still apply.
 
+> **Changed by 007** (specs/007-menu-card-quantity-stepper, approved C-1, C-2, 2026-12-21): after a
+> successful Add the dish card shows "− [n] +" in place of "+ Add"; there is no "Added ✓" any more.
+> The toast "[item] added to your cart." still appears for the first Add only. `+` and `−` change
+> the cart from the card (`−` at 1 removes the dish), `+` is greyed out at the stock left or 20, and
+> without JavaScript the same buttons are forms that return to the same filtered menu. Where this
+> spec says "Added ✓" below, read "− 1 +".
+
 **Input**: User description: "FreshBite menu and cart: features F1 and F2 in docs/REQUIREMENTS.md.
 Anyone sees visible dishes grouped by category with name, description and price in AED;
 sold-out dishes show "Sold out" with no Add button; hidden dishes don't appear.

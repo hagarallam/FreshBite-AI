@@ -101,5 +101,7 @@
     </div>
 </footer>
 <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+<!-- "[item] in cart: [n]" after each saved + or − on a dish card (007); customer pages only, like cart.js. -->
+<p th:unless="${staffPage}" class="visually-hidden" aria-live="polite" data-cart-announce></p>
 </body>
 </html>

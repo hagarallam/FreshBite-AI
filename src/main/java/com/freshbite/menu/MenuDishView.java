@@ -9,7 +9,12 @@ package com.freshbite.menu;
  * @param categoryKey the dish's category key, e.g. "mains", for {@code data-category}
  * @param searchText  lower-case "name description", for {@code data-search}
  * @param shown       true when the dish matches the filter; otherwise the card is hidden
+ * @param cartQuantity how many are in the visitor's cart; 0 shows "+ Add", 1 or more shows
+ *                     "− [n] +" (007 data-model.md {@code MenuDishView.cartQuantity})
+ * @param maxQuantity  how far + may go, copied from the cart; 0 when not in the cart
+ *                     (007 data-model.md {@code MenuDishView.maxQuantity})
  */
 public record MenuDishView(long id, String name, String description, String priceText, boolean soldOut,
-        String portionText, String categoryKey, String searchText, boolean shown) {
+        String portionText, String categoryKey, String searchText, boolean shown, int cartQuantity,
+        int maxQuantity) {
 }

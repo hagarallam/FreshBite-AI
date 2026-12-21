@@ -23,6 +23,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -35,6 +37,9 @@ import com.freshbite.order.OrderStatus;
 @ActiveProfiles("test")
 @DisplayName("Practice payment page, used when no Stripe key is set (F4, research.md R11)")
 class SimulatedPaymentPageTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     private static final Pattern TOKEN = Pattern.compile("name=\"checkoutToken\" value=\"([^\"]+)\"");
 
@@ -60,7 +65,7 @@ class SimulatedPaymentPageTest {
         dishes.deleteAll();
         koshari = save("Koshari", "65.00", 30);
         basbousa = save("Basbousa", "30.00", 20);
-        session = new MockHttpSession();
+        session = AccountFixtures.buyerSession(accounts); // checkout needs a login (C-4)
     }
 
     @Test
@@ -83,8 +88,10 @@ class SimulatedPaymentPageTest {
         assertThat(html.replaceAll("<[^>]+>", "")).contains("Pay for order " + order.getOrderNumber());
         assertThat(html).contains("Practice payment: no real money is taken.", "160.00 AED", "Pay 160.00 AED (practice)",
                 "Cancel payment", "name=\"robots\" content=\"noindex\"");
-        assertThat(Pattern.compile("<input").matcher(html).results().count()).isEqualTo(2);
-        assertThat(Pattern.compile("<input type=\"hidden\" name=\"_csrf\"").matcher(html).results().count())
+        // Only the page itself: the logged-in header has its own Log out forms (checkout needs a login, C-4).
+        String main = html.substring(html.indexOf("<main"), html.indexOf("</main>"));
+        assertThat(Pattern.compile("<input").matcher(main).results().count()).isEqualTo(2);
+        assertThat(Pattern.compile("<input type=\"hidden\" name=\"_csrf\"").matcher(main).results().count())
                 .isEqualTo(2);
         assertThat(html).doesNotContainPattern("<textarea|<select");
     }
@@ -199,7 +206,7 @@ class SimulatedPaymentPageTest {
 
     private void add(MenuItem dish) throws Exception {
         mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
-                .andExpect(status().isFound());
+                .andExpect(status().isSeeOther());
     }
 
     private String page(String path) throws Exception {

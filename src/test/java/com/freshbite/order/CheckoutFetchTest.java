@@ -26,6 +26,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartController;
 import com.freshbite.menu.Category;
@@ -37,6 +39,9 @@ import com.freshbite.menu.MenuItemRepository;
 @ActiveProfiles("test")
 @DisplayName("Checkout with JavaScript: Place order sent in the background, JSON answers (F3)")
 class CheckoutFetchTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     private static final Pattern TOKEN = Pattern.compile("name=\"checkoutToken\" value=\"([^\"]+)\"");
 
@@ -64,7 +69,7 @@ class CheckoutFetchTest {
         koshari = save("Koshari", "65.00", 30);
         basbousa = save("Basbousa", "30.00", 20);
         omAli = save("Om Ali", "35.00", 5);
-        session = new MockHttpSession();
+        session = AccountFixtures.buyerSession(accounts); // checkout needs a login (C-4)
     }
 
     @Test
@@ -115,18 +120,17 @@ class CheckoutFetchTest {
     }
 
     @Test
-    @DisplayName("Wrong fields answer 422 with the exact message for each field, and no order")
+    @DisplayName("A wrong address answers 422 with the exact message for the address (no name or mobile fields), and no order")
     void fieldErrors() throws Exception {
         add(koshari, 1);
 
-        String body = send(form(token(), "1", "0531234567", "Vill"))
+        String body = send(form(token(), "Vill"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.ok").value(false))
-                .andExpect(jsonPath("$.fieldErrors.name").value("Enter your name (2 to 80 characters)."))
-                .andExpect(jsonPath("$.fieldErrors.mobile")
-                        .value("Enter a UAE mobile number, e.g. 0501234567 or +971501234567."))
+                .andExpect(jsonPath("$.fieldErrors.name").doesNotExist())
+                .andExpect(jsonPath("$.fieldErrors.mobile").doesNotExist())
                 .andExpect(jsonPath("$.fieldErrors.address").value("Enter your delivery address (5 to 300 characters)."))
-                .andExpect(jsonPath("$.message").value("Enter your name (2 to 80 characters)."))
+                .andExpect(jsonPath("$.message").value("Enter your delivery address (5 to 300 characters)."))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(body).doesNotContain("\"redirect\":\"/orders");
@@ -220,7 +224,7 @@ class CheckoutFetchTest {
         add(koshari, 1);
         String token = token();
         StringBuilder bodies = new StringBuilder();
-        bodies.append(send(form(token, "1", "1", "1")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+        bodies.append(send(form(token, "1")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
         setStock(koshari, 0);
         bodies.append(send(validForm(token)).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
         bodies.append(send(validForm("x")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
@@ -257,24 +261,22 @@ class CheckoutFetchTest {
     }
 
     private MockHttpServletRequestBuilder validForm(String token) {
-        return form(token, "Mona Ahmed", "0501234567", "Villa 12, Al Wasl Road, Dubai");
+        return form(token, "Villa 12, Al Wasl Road, Dubai");
     }
 
-    private MockHttpServletRequestBuilder form(String token, String name, String mobile, String address) {
-        return form(token, name, mobile, address, "CASH");
+    private MockHttpServletRequestBuilder form(String token, String address) {
+        return form(token, address, "CASH");
     }
 
     /** The valid details with Card chosen (F4). */
     private MockHttpServletRequestBuilder cardForm(String token) {
-        return form(token, "Mona Ahmed", "0501234567", "Villa 12, Al Wasl Road, Dubai", "CARD");
+        return form(token, "Villa 12, Al Wasl Road, Dubai", "CARD");
     }
 
-    private MockHttpServletRequestBuilder form(String token, String name, String mobile, String address,
-            String paymentMethod) {
+    /** Name and mobile are not sent: they come from the account (C-5). */
+    private MockHttpServletRequestBuilder form(String token, String address, String paymentMethod) {
         return post("/checkout").session(session).with(csrf())
                 .param("checkoutToken", token)
-                .param("name", name)
-                .param("mobile", mobile)
                 .param("address", address)
                 .param("paymentMethod", paymentMethod);
     }
@@ -293,7 +295,7 @@ class CheckoutFetchTest {
     private void add(MenuItem dish, int times) throws Exception {
         for (int i = 0; i < times; i++) {
             mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
-                    .andExpect(status().isFound());
+                    .andExpect(status().isSeeOther());
         }
     }
 

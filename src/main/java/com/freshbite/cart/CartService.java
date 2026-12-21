@@ -135,7 +135,8 @@ public class CartService {
                     status,
                     messageFor(status, dish),
                     counted,
-                    dish.getCategory().displayName()));
+                    dish.getCategory().displayName(),
+                    dish.getPortion().unit()));
         }
         return new CartView(views, itemCount, total, AedFormat.format(total), views.isEmpty());
     }

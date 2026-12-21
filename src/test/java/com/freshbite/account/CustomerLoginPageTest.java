@@ -96,7 +96,7 @@ class CustomerLoginPageTest {
     @Test
     @DisplayName("The login page has labelled Email and Password fields with the right autocomplete hints and a link to sign up")
     void markup() throws Exception {
-        String html = mockMvc.perform(get("/login").param("from", "/checkout"))
+        String html = mockMvc.perform(get("/login").param("from", "/cart"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -107,10 +107,60 @@ class CustomerLoginPageTest {
                 .containsPattern("<input[^>]*id=\"email\"[^>]*type=\"email\"[^>]*autocomplete=\"email\"")
                 .containsPattern("<input[^>]*id=\"password\"[^>]*type=\"password\"[^>]*autocomplete=\"current-password\"")
                 .containsPattern("<form[^>]*action=\"/login\"[^>]*method=\"post\"")
-                .containsPattern("<input type=\"hidden\" name=\"from\" value=\"/checkout\">")
+                .containsPattern("<input type=\"hidden\" name=\"from\" value=\"/cart\">")
                 .containsPattern("<button[^>]*type=\"submit\"[^>]*>Log in</button>")
                 .contains("New here?")
-                .containsPattern("<a[^>]*href=\"/signup\\?from=/checkout\"[^>]*>Sign up</a>");
+                .containsPattern("<a[^>]*href=\"/signup\\?from=/cart\"[^>]*>Sign up</a>");
+    }
+
+    @Test
+    @DisplayName("From checkout the page says \"Log in to place your order.\" and offers \"New here? Create an account\", which keeps the way back to checkout (US4)")
+    void fromCheckout() throws Exception {
+        String html = mockMvc.perform(get("/login").param("from", "/checkout"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(html).contains("<p class=\"auth-card__lead\">" + UserMessages.LOGIN_TO_ORDER + "</p>")
+                .containsPattern("<input type=\"hidden\" name=\"from\" value=\"/checkout\">")
+                .containsPattern("New here\\?\\s*<a[^>]*href=\"/signup\\?from=/checkout\"[^>]*>Create an account</a>");
+        // The header keeps its own "Sign up" link; the login card has only "Create an account".
+        assertThat(html.substring(html.indexOf("<main"))).doesNotContain(">Sign up</a>");
+        assertThat(html.indexOf(UserMessages.LOGIN_TO_ORDER)).as("message above the form")
+                .isLessThan(html.indexOf("<form class=\"auth-form\""));
+        assertThat(html.replaceAll("<[^>]+>", "").replaceAll("\\s+", " ")).contains("New here? Create an account");
+    }
+
+    @Test
+    @DisplayName("Without 'from', or from the cart, the page shows neither the checkout message nor \"Create an account\" (US4)")
+    void notFromCheckout() throws Exception {
+        for (String from : new String[] {null, "/cart"}) {
+            var request = get("/login");
+            if (from != null) {
+                request = request.param("from", from);
+            }
+            String html = mockMvc.perform(request).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+            assertThat(html).as("from " + from).doesNotContain(UserMessages.LOGIN_TO_ORDER)
+                    .doesNotContain("Create an account").doesNotContain("auth-card__lead")
+                    .containsPattern("New here\\?\\s*<a[^>]*href=\"/signup\\?from=[^\"]*\"[^>]*>Sign up</a>");
+        }
+    }
+
+    @Test
+    @DisplayName("A 'from' address on another site shows the plain login page, and logging in goes to the menu (US4)")
+    void evilFromFallsBackToMenu() throws Exception {
+        String html = mockMvc.perform(get("/login").param("from", "https://evil.example"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(html).doesNotContain("evil.example").doesNotContain(UserMessages.LOGIN_TO_ORDER)
+                .contains("<input type=\"hidden\" name=\"from\" value=\"/\">");
+        mockMvc.perform(post("/login").session(session).with(csrf())
+                        .param("email", "sara@example.com").param("password", AccountFixtures.PASSWORD)
+                        .param("from", "https://evil.example"))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/"));
     }
 
     @Test

@@ -15,6 +15,8 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.context.ActiveProfiles;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartService;
 import com.freshbite.menu.Category;
@@ -29,8 +31,12 @@ import com.freshbite.payment.SimulatedPaymentGateway;
 @DisplayName("Logs name the order, never the customer (FR-036, PRI-3)")
 class OrderLoggingTest {
 
+    @Autowired
+    private CustomerAccountRepository accounts;
+
+    /** Made-up details of the account these orders belong to; the order copies them (C-5). */
     private static final String NAME = "Mona Fakename";
-    private static final String MOBILE = "0509876543";
+    private static final String MOBILE = "+971509876543";
     private static final String ADDRESS = "Villa 77, Fake Street, Al Barsha, Dubai";
 
     @Autowired
@@ -52,11 +58,13 @@ class OrderLoggingTest {
     private SimulatedPaymentGateway practiceGateway;
 
     private MenuItem koshari;
+    private Long mona;
 
     @BeforeEach
     void setUp() {
         orders.deleteAll();
         dishes.deleteAll();
+        mona = AccountFixtures.quickAccount(accounts, "mona.logging@example.com", NAME, MOBILE, ADDRESS).getId();
         koshari = dishes.save(new MenuItem("Koshari", "Fake description", Category.MAINS, new BigDecimal("65.00"), 30,
                 true));
     }
@@ -68,7 +76,8 @@ class OrderLoggingTest {
         cartService.addOne(cart, koshari.getId());
 
         PlaceOrderResult.Placed placed = (PlaceOrderResult.Placed) orderService.placeOrder(cart,
-                new CheckoutForm(NAME, MOBILE, ADDRESS, "CASH"));
+                new CheckoutForm(ADDRESS, "CASH"), null, mona);
+        assertThat(orders.findByPublicId(placed.publicId()).orElseThrow().getCustomerName()).isEqualTo(NAME);
 
         assertThat(output.getAll()).contains(placed.orderNumber())
                 .doesNotContain(NAME, "Fakename", MOBILE, "509876543", ADDRESS, "Fake Street", placed.publicId());
@@ -80,9 +89,10 @@ class OrderLoggingTest {
         Cart cart = new Cart();
         cartService.addOne(cart, koshari.getId());
 
-        orderService.placeOrder(cart, new CheckoutForm(NAME, "0531234567", ADDRESS, "CASH"));
+        PlaceOrderResult refused = orderService.placeOrder(cart, new CheckoutForm("Fake", "CASH", true), null, mona);
 
-        assertThat(output.getAll()).doesNotContain(NAME, "Fakename", "0531234567", ADDRESS, "Fake Street");
+        assertThat(refused).isInstanceOf(PlaceOrderResult.Refused.class);
+        assertThat(output.getAll()).doesNotContain(NAME, "Fakename", MOBILE, "509876543", ADDRESS, "Fake Street");
     }
 
     @Test
@@ -108,7 +118,7 @@ class OrderLoggingTest {
     private PlaceOrderResult.Placed placeCard() {
         Cart cart = new Cart();
         cartService.addOne(cart, koshari.getId());
-        return (PlaceOrderResult.Placed) orderService.placeOrder(cart, new CheckoutForm(NAME, MOBILE, ADDRESS, "CARD"),
-                "http://localhost");
+        return (PlaceOrderResult.Placed) orderService.placeOrder(cart, new CheckoutForm(ADDRESS, "CARD"),
+                "http://localhost", mona);
     }
 }

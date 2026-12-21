@@ -115,7 +115,7 @@ class StaffSessionTimeoutTest {
         MenuItem koshari = dishes.save(new MenuItem("Koshari", "Fake", Category.MAINS, new BigDecimal("65.00"), 30, true));
         MockHttpSession customer = new MockHttpSession();
         mockMvc.perform(post("/cart/add").session(customer).with(csrf()).param("dishId", koshari.getId().toString()))
-                .andExpect(status().isFound());
+                .andExpect(status().isSeeOther());
 
         clock.advance(Duration.ofMinutes(45));
         mockMvc.perform(get("/cart").session(customer)).andExpect(status().isOk());

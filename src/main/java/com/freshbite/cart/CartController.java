@@ -1,5 +1,7 @@
 package com.freshbite.cart;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
@@ -13,9 +15,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.view.RedirectView;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import com.freshbite.common.DishNotFoundException;
 import com.freshbite.common.UserMessages;
+import com.freshbite.menu.MenuFilter;
+import com.freshbite.menu.MenuService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -46,9 +52,11 @@ public class CartController {
     private static final Pattern DISH_ID = Pattern.compile("[0-9]{1,18}");
 
     private final CartService cartService;
+    private final MenuService menuService;
 
-    public CartController(CartService cartService) {
+    public CartController(CartService cartService, MenuService menuService) {
         this.cartService = cartService;
+        this.menuService = menuService;
     }
 
     @GetMapping
@@ -57,13 +65,40 @@ public class CartController {
         return "cart";
     }
 
+    /**
+     * Without JavaScript: adds one and goes back to the menu with the same checked search text and
+     * category (research.md R2), with 303 and never an {@code #anchor}. Only values that
+     * {@link MenuService#filter(String, String)} accepts go into the address.
+     */
     @PostMapping("/add")
-    public String add(@RequestParam(name = "dishId", required = false) String dishId, HttpSession session,
+    public RedirectView add(@RequestParam(name = "dishId", required = false) String dishId,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "category", required = false) String category, HttpSession session,
             RedirectAttributes redirect) {
         long id = parseDishId(dishId);
         CartResult result = cartService.addOne(cartOf(session), id);
         flashIfRefused(result, redirect);
-        return "redirect:/";
+        return seeOther(menuAddress(menuService.filter(q, category)));
+    }
+
+    /** {@code /}, plus {@code q} and {@code category} when set, form-encoded like a browser does. */
+    private static String menuAddress(MenuFilter filter) {
+        UriComponentsBuilder address = UriComponentsBuilder.fromPath("/");
+        if (!filter.query().isEmpty()) {
+            address.queryParam("q", URLEncoder.encode(filter.query(), StandardCharsets.UTF_8));
+        }
+        if (filter.category() != null) {
+            address.queryParam("category", filter.categoryKey());
+        }
+        return address.build(true).toUriString();
+    }
+
+    private static RedirectView seeOther(String address) {
+        RedirectView view = new RedirectView(address, true);
+        view.setStatusCode(HttpStatus.SEE_OTHER);
+        view.setExposeModelAttributes(false);
+        view.setExpandUriTemplateVariables(false);
+        return view;
     }
 
     @PostMapping(path = "/add", headers = FETCH_HEADER, produces = MediaType.APPLICATION_JSON_VALUE)

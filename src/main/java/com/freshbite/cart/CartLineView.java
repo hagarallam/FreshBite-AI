@@ -7,6 +7,8 @@ package com.freshbite.cart;
  * @param message       the FR-023 message for a marked line; null when the line is OK
  * @param counted       true when the line counts in the total and the header (status OK)
  * @param category      the dish's category name, e.g. "Mains" (chooses the placeholder picture, UI-11)
+ * @param portionUnit   how one portion is served, e.g. "plate", for "65.00 AED / plate" (UI-8,
+ *                      data-model.md {@code MenuItem.portion})
  */
 public record CartLineView(
         long dishId,
@@ -17,5 +19,6 @@ public record CartLineView(
         LineStatus status,
         String message,
         boolean counted,
-        String category) {
+        String category,
+        String portionUnit) {
 }

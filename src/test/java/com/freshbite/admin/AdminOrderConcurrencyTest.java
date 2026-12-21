@@ -18,6 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartService;
 import com.freshbite.menu.MenuItem;
@@ -34,6 +36,9 @@ import com.freshbite.order.PlaceOrderResult;
 @ActiveProfiles("test")
 @DisplayName("Staff changes at the same moment act once, and never deadlock with a customer's order (F5)")
 class AdminOrderConcurrencyTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     @Autowired
     private AdminOrderService service;
@@ -117,9 +122,11 @@ class AdminOrderConcurrencyTest {
         assertThat(cartService.addOne(cart, basbousa.getId()).ok()).isTrue();
         assertThat(cartService.addOne(cart, koshari.getId()).ok()).isTrue();
         assertThat(cartService.addOne(cart, koshari.getId()).ok()).isTrue();
-        CheckoutForm form = new CheckoutForm("Omar Said", "0551234567", "Flat 4, Jumeirah, Dubai", "CASH");
+        CheckoutForm form = new CheckoutForm("Flat 4, Jumeirah, Dubai", "CASH");
 
-        List<Object> results = together(List.of(() -> service.cancel(n), () -> orderService.placeOrder(cart, form)));
+        Long buyer = AccountFixtures.buyer(accounts);
+        List<Object> results = together(List.of(() -> service.cancel(n),
+                () -> orderService.placeOrder(cart, form, null, buyer)));
 
         assertThat(results.get(0)).isInstanceOf(StatusChangeResult.Changed.class);
         assertThat(results.get(1)).isInstanceOf(PlaceOrderResult.Placed.class);

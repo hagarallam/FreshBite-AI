@@ -2,6 +2,7 @@ package com.freshbite.menu;
 
 import java.math.BigDecimal;
 
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -51,18 +52,34 @@ public class MenuItem {
     @Column(name = "active", nullable = false)
     private boolean active;
 
+    /**
+     * How one portion is served ("per plate"), stored by name in a VARCHAR(10); PLATE when not given
+     * (specs/006-menu-search-and-login-checkout/data-model.md {@code MenuItem.portion}).
+     */
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @ColumnDefault("'PLATE'")
+    @Column(name = "portion", nullable = false, length = 10)
+    private Portion portion = Portion.PLATE;
+
     protected MenuItem() {
         // for JPA
     }
 
     public MenuItem(String name, String description, Category category, BigDecimal price, int stock,
             boolean active) {
+        this(name, description, category, price, stock, active, Portion.PLATE);
+    }
+
+    public MenuItem(String name, String description, Category category, BigDecimal price, int stock,
+            boolean active, Portion portion) {
         this.name = name;
         this.description = description;
         this.category = category;
         this.price = price;
         this.stock = stock;
         this.active = active;
+        this.portion = portion == null ? Portion.PLATE : portion;
     }
 
     public Long getId() {
@@ -91,6 +108,10 @@ public class MenuItem {
 
     public boolean isActive() {
         return active;
+    }
+
+    public Portion getPortion() {
+        return portion;
     }
 
     public void setPrice(BigDecimal price) {

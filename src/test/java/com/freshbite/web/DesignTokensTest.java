@@ -111,6 +111,89 @@ class DesignTokensTest {
         assertThat(rules).contains("var(--fb-accent-soft)", "var(--fb-info-soft)");
     }
 
+    @Test
+    @DisplayName("The colours are the green ones in UI-1: deep green, darker green, pale green and the orange badge colour")
+    void greenColourTokens() {
+        assertThat(tokens).contains("--fb-primary: #166534;", "--fb-primary-dark: #14532D;",
+                "--fb-primary-soft: #E8F3EC;", "--fb-accent: #F97316;", "--fb-ink: #1C1917;",
+                "--fb-cream: #FFF8F0;", "--fb-surface: #FFFFFF;");
+    }
+
+    @Test
+    @DisplayName("Text on the green colours and on the orange badge keeps at least 4.5:1 contrast (UI-1)")
+    void greenContrast() {
+        assertThat(contrast("#FFFFFF", "#166534")).as("white on primary").isGreaterThanOrEqualTo(4.5);
+        assertThat(contrast("#FFFFFF", "#14532D")).as("white on primary-dark").isGreaterThanOrEqualTo(4.5);
+        assertThat(contrast("#166534", "#FFF8F0")).as("primary on cream").isGreaterThanOrEqualTo(4.5);
+        assertThat(contrast("#166534", "#E8F3EC")).as("primary on primary-soft").isGreaterThanOrEqualTo(4.5);
+        assertThat(contrast("#1C1917", "#F97316")).as("ink on the orange badge").isGreaterThanOrEqualTo(4.5);
+    }
+
+    @Test
+    @DisplayName("No token is orange except --fb-accent, the cart-count badge colour (SC-010)")
+    void noOrangeTokenExceptTheBadge() {
+        Matcher declaration = Pattern.compile("(--fb-[a-z0-9-]+)\\s*:\\s*([^;]+);").matcher(tokens);
+        List<String> orange = new ArrayList<>();
+        while (declaration.find()) {
+            String name = declaration.group(1);
+            Matcher colour = Pattern.compile("#([0-9a-fA-F]{6})\\b|rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)")
+                    .matcher(declaration.group(2));
+            while (colour.find()) {
+                int[] rgb = colour.group(1) != null
+                        ? new int[] {Integer.parseInt(colour.group(1).substring(0, 2), 16),
+                                Integer.parseInt(colour.group(1).substring(2, 4), 16),
+                                Integer.parseInt(colour.group(1).substring(4, 6), 16)}
+                        : new int[] {Integer.parseInt(colour.group(2)), Integer.parseInt(colour.group(3)),
+                                Integer.parseInt(colour.group(4))};
+                if (isOrange(rgb) && !name.equals("--fb-accent")) {
+                    orange.add(name + " " + colour.group());
+                }
+            }
+        }
+        assertThat(orange).as("orange colours outside --fb-accent").isEmpty();
+    }
+
+    @Test
+    @DisplayName("The orange --fb-accent is used only by the cart-count badge in the header (UI-1)")
+    void accentOnlyOnTheCartBadge() {
+        Matcher rule = Pattern.compile("([^{}]+)\\{([^{}]*)\\}").matcher(rules);
+        List<String> selectors = new ArrayList<>();
+        while (rule.find()) {
+            if (rule.group(2).contains("var(--fb-accent)")) {
+                selectors.add(rule.group(1).strip());
+            }
+        }
+        assertThat(selectors).isNotEmpty().allMatch(selector -> selector.contains(".cart-button__count"));
+    }
+
+    /** Clearly orange: a strong colour (chroma at least 25%) with a hue from 15 to 45 degrees. */
+    private static boolean isOrange(int[] rgb) {
+        int max = Math.max(rgb[0], Math.max(rgb[1], rgb[2]));
+        int min = Math.min(rgb[0], Math.min(rgb[1], rgb[2]));
+        double chroma = (max - min) / 255.0;
+        if (chroma < 0.25 || max != rgb[0]) {
+            return false;
+        }
+        double hue = 60 * (((rgb[1] - rgb[2]) / (double) (max - min)) % 6);
+        return hue >= 15 && hue <= 45;
+    }
+
+    /** WCAG contrast ratio of two #RRGGBB colours. */
+    private static double contrast(String a, String b) {
+        double la = luminance(a);
+        double lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    private static double luminance(String hex) {
+        double[] c = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double v = Integer.parseInt(hex.substring(1 + 2 * i, 3 + 2 * i), 16) / 255.0;
+            c[i] = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+
     private static List<String> valuesOf(String property) {
         List<String> values = new ArrayList<>();
         Matcher declaration = DECLARATION.matcher(rules);

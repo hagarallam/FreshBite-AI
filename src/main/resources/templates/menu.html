@@ -7,62 +7,106 @@
 <main id="main" class="page page--menu">
     <section class="hero" aria-labelledby="hero-title">
         <div class="hero__text">
-            <p class="eyebrow">Egyptian kitchen · Dubai</p>
-            <h1 id="hero-title">Egyptian home cooking, delivered across Dubai</h1>
+            <p class="hero__label">Fresh every day</p>
+            <h1 id="hero-title">Egyptian home cooking, <span class="hero__accent">delivered across Dubai</span></h1>
             <p class="hero__lead">Koshari, molokhia, taameya and more, from our kitchen to your door.</p>
-            <ul class="hero__facts">
-                <li>Delivery within Dubai</li>
-                <li>Cash or card</li>
-                <li>Prices in AED</li>
-            </ul>
+            <form th:unless="${menu.empty}" class="search" role="search" method="get" th:action="@{/}"
+                  data-menu-search>
+                <label class="visually-hidden" for="menu-search">Search dishes</label>
+                <div class="search__row">
+                    <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                        <path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2"
+                              stroke-linecap="round"/>
+                    </svg>
+                    <input id="menu-search" class="search__input" type="search" name="q" maxlength="100"
+                           placeholder="Search koshari, basbousa, karkadeh…" autocomplete="off"
+                           aria-describedby="search-error" th:value="${menu.filter.typed}">
+                    <input th:if="${menu.filter.category != null}" type="hidden" name="category" th:value="${menu.filter.categoryKey}">
+                    <button type="submit" class="btn btn--primary search__button" aria-label="Search dishes">Search</button>
+                </div>
+                <p id="search-error" class="search__error" data-search-error
+                   th:hidden="${menu.filter.error == null}">Use up to 100 characters.</p>
+            </form>
         </div>
         <div class="hero__art" aria-hidden="true">
-            <img class="hero__photo" th:src="@{/images/dishes/koshari.jpg}" alt="" width="800" height="600"
+            <img class="hero__photo" th:src="@{/images/dishes/koshari.jpg}" alt="" width="800" height="800"
                  fetchpriority="high">
             <img class="hero__photo hero__photo--small" th:src="@{/images/dishes/basbousa.jpg}" alt=""
-                 width="800" height="600">
+                 width="800" height="800">
         </div>
     </section>
+
+    <ul class="strip" aria-label="Why order from FreshBite">
+        <li class="strip__item">
+            <span class="strip__icon" aria-hidden="true"><img th:src="@{/images/icons/delivery.svg}" alt="" width="24" height="24"></span>
+            Delivery within Dubai
+        </li>
+        <li class="strip__item">
+            <span class="strip__icon" aria-hidden="true"><img th:src="@{/images/icons/payment.svg}" alt="" width="24" height="24"></span>
+            Cash on delivery or card
+        </li>
+        <li class="strip__item">
+            <span class="strip__icon" aria-hidden="true"><img th:src="@{/images/icons/fresh.svg}" alt="" width="24" height="24"></span>
+            Cooked fresh every day
+        </li>
+    </ul>
 
     <div th:if="${menu.empty}" class="empty-state">
         <img class="empty-state__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="160" height="160">
         <p class="notice empty-state__text">Our menu is being updated. Please check back soon.</p>
     </div>
 
-    <nav th:unless="${menu.empty}" class="category-nav" aria-label="Menu categories">
+    <div th:unless="${menu.empty}" class="menu-head">
+        <h2 id="menu-title">Our menu</h2>
+        <p class="menu-count" data-menu-count aria-live="polite"
+           th:text="${menu.shownCount == 1 ? '1 dish' : menu.shownCount + ' dishes'}">27 dishes</p>
+    </div>
+
+    <nav th:unless="${menu.empty}" class="category-nav" aria-label="Menu categories"
+         th:with="q=${menu.filter.query}">
         <ul class="category-nav__list">
-            <li th:each="section : ${menu.sections}">
-                <a class="chip" th:href="|#cat-${#strings.toLowerCase(section.name)}|" th:text="${section.name}">Mains</a>
-            </li>
+            <li><a class="chip" th:href="${q.isEmpty()} ? @{/} : @{/(q=${q})}" data-category="" th:aria-current="${menu.filter.category == null} ? 'page' : null">All</a></li>
+            <li th:each="section : ${menu.sections}"><a class="chip" th:href="${q.isEmpty()} ? @{/(category=${section.key})} : @{/(q=${q},category=${section.key})}" th:data-category="${section.key}" th:aria-current="${menu.filter.categoryKey == section.key} ? 'page' : null" th:text="${section.name}">Mains</a></li>
         </ul>
     </nav>
 
+    <div th:unless="${menu.empty}" class="no-match" data-no-match th:hidden="${!menu.noMatch}"
+         data-template='No dishes match "%s".'>
+        <img class="no-match__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="96" height="96">
+        <p class="no-match__text" data-no-match-text
+           th:text="|No dishes match &quot;${menu.filter.query}&quot;.|">No dishes match "pizza".</p>
+        <a class="btn btn--quiet" th:href="@{/}" data-clear-search>Clear search</a>
+    </div>
+
     <section th:each="section : ${menu.sections}" class="menu-section"
-             th:id="|cat-${#strings.toLowerCase(section.name)}|">
-        <div class="menu-section__head">
-            <h2 th:text="${section.name}">Mains</h2>
-            <p class="menu-section__count"
-               th:text="${#lists.size(section.dishes) == 1 ? '1 dish' : #lists.size(section.dishes) + ' dishes'}">2 dishes</p>
-        </div>
+             th:id="|cat-${section.key}|" th:hidden="${!section.shown}" data-menu-section>
+        <h2 th:text="${section.name}">Mains</h2>
         <ul class="dish-grid">
-            <li th:each="dish : ${section.dishes}" th:id="|dish-${dish.id}|"
-                th:class="${dish.soldOut} ? 'dish-card is-sold-out' : 'dish-card'" data-dish>
+            <li th:each="dish : ${section.dishes}" th:id="|dish-${dish.id}|" th:hidden="${!dish.shown}"
+                th:class="${dish.soldOut} ? 'dish-card is-sold-out' : 'dish-card'" data-dish
+                th:data-category="${dish.categoryKey}" th:data-search="${dish.searchText}">
                 <div class="dish-card__media"
                      th:with="photo=${@dishPhotos.url(dish.name)},fallback=${@dishPhotos.placeholder(section.name)}">
                     <img th:src="${photo != '' ? photo : fallback}"
-                         th:alt="${dish.name}" width="800" height="600"
-                         th:attr="loading=${sectionStat.index > 0 ? 'lazy' : 'eager'}">
+                         th:alt="${dish.name}" width="800" height="800" class="dish-card__photo"
+                         th:attr="loading=${sectionStat.index == 0 and dishStat.index < 4 ? 'eager' : 'lazy'}">
                     <span th:if="${dish.soldOut}" class="badge badge--sold-out">Sold out</span>
                 </div>
                 <div class="dish-card__body">
                     <h3 class="dish-card__name" th:text="${dish.name}">Koshari</h3>
                     <p class="dish-card__description" th:text="${dish.description}">Description</p>
                     <div class="dish-card__footer">
-                        <p class="price" th:text="${dish.priceText}">65.00 AED</p>
+                        <div class="dish-card__price">
+                            <p class="price" th:text="${dish.priceText}">65.00 AED</p>
+                            <p class="portion" th:text="${dish.portionText}">per plate</p>
+                        </div>
                         <p th:if="${dish.soldOut}" class="sold-out-note" aria-hidden="true">Sold out</p>
                         <form th:unless="${dish.soldOut}" method="post" th:action="@{/cart/add}" class="add-form"
                               data-cart-form="add">
                             <input type="hidden" name="dishId" th:value="${dish.id}">
+                            <input type="hidden" name="q" th:value="${menu.filter.query}">
+                            <input type="hidden" name="category" th:value="${menu.filter.categoryKey}">
                             <button type="submit" class="btn btn--primary btn--add"
                                     th:attr="aria-label=|Add ${dish.name}|">
                                 <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

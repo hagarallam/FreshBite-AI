@@ -33,6 +33,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
+import com.freshbite.account.CustomerPasswordHasher;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -45,6 +48,15 @@ import com.freshbite.payment.FakePaymentGateway;
 @ActiveProfiles("test")
 @DisplayName("Placing an order answers in under 3 seconds (PERF-2, SC-002)")
 class CheckoutLoadTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
+
+    @Autowired
+    private CustomerPasswordHasher hasher;
+
+    /** Every browser here logs in as this customer: checkout needs a login (C-4). */
+    private static final String EMAIL = "load@example.com";
 
     private static final Duration LIMIT = Duration.ofSeconds(3);
     private static final Pattern CSRF = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"");
@@ -63,6 +75,9 @@ class CheckoutLoadTest {
     void setUp() {
         orders.deleteAll();
         dishes.deleteAll();
+        if (!accounts.existsByEmail(EMAIL)) {
+            new AccountFixtures(accounts, hasher).account(EMAIL);
+        }
     }
 
     @Test
@@ -70,6 +85,7 @@ class CheckoutLoadTest {
     void oneOrder() throws Exception {
         MenuItem koshari = save("Koshari");
         Customer customer = new Customer();
+        customer.logIn();
         customer.add(koshari);
         customer.openCheckout();
 
@@ -89,6 +105,7 @@ class CheckoutLoadTest {
     void oneCardOrder() throws Exception {
         MenuItem koshari = save("Koshari");
         Customer customer = new Customer();
+        customer.logIn();
         customer.add(koshari);
         customer.openCheckout();
 
@@ -106,7 +123,8 @@ class CheckoutLoadTest {
     void sessionCookie() throws Exception {
         Customer customer = new Customer();
 
-        HttpResponse<String> page = customer.get("/checkout");
+        // The session a customer checks out in is the one their login starts (new id at login).
+        HttpResponse<String> page = customer.logIn();
 
         String cookie = page.headers().allValues("Set-Cookie").stream()
                 .filter(value -> value.startsWith("JSESSIONID=")).findFirst().orElseThrow();
@@ -119,6 +137,7 @@ class CheckoutLoadTest {
         List<Customer> customers = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
             Customer customer = new Customer();
+            customer.logIn();
             customer.add(save("Dish " + i));
             customer.openCheckout();
             customers.add(customer);
@@ -163,10 +182,20 @@ class CheckoutLoadTest {
         private String csrf;
         private String checkoutToken;
 
+        /** Logs in through the real login form; the server answers 303 back to checkout. */
+        HttpResponse<String> logIn() throws Exception {
+            csrf = find(CSRF, get("/login?from=/checkout").body());
+            HttpResponse<String> loggedIn = post("/login",
+                    Map.of("email", EMAIL, "password", AccountFixtures.PASSWORD, "from", "/checkout"));
+            assertThat(loggedIn.statusCode()).isEqualTo(303);
+            assertThat(loggedIn.headers().firstValue("Location").orElseThrow()).endsWith("/checkout");
+            return loggedIn;
+        }
+
         void add(MenuItem dish) throws Exception {
             csrf = find(CSRF, get("/").body());
             HttpResponse<String> added = post("/cart/add", Map.of("dishId", dish.getId().toString()));
-            assertThat(added.statusCode()).isEqualTo(302);
+            assertThat(added.statusCode()).isEqualTo(303);
         }
 
         void openCheckout() throws Exception {

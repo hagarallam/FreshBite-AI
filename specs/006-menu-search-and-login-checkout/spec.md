@@ -350,7 +350,7 @@ cart screenshot and UI-8.
   categories, all Egyptian dishes with fake sample stock and AED prices, plus the existing one hidden
   dish and one sold-out dish for testing. The final list is fixed in the plan; examples: Mahshi,
   Macarona Bechamel, Kofta with Rice, Ful Medames, Kebda Eskandarani, Roz bel Laban, Konafa, Qatayef,
-  Tamr Hindi, Sobia, Mint Tea.
+  Tamr Hindi, Lemon Mint Juice (in place of Sobia, R5 swap rule), Mint Tea.
 - **FR-016**: Every sample dish MUST have its own photo in one consistent style (plain light
   background, dish centred, soft natural light), saved in the project, at most 150 KB, exactly
   800 × 800 px, lazily loaded below the first row, with the dish name as alternative text and a

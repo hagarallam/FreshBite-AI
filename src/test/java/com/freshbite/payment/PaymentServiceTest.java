@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import com.freshbite.account.AccountFixtures;
 import com.freshbite.cart.Cart;
 import com.freshbite.common.OrderNotFoundException;
 import com.freshbite.common.UserMessages;
@@ -32,7 +33,7 @@ class PaymentServiceTest extends CardOrderTestBase {
             cartService.addOne(cart, koshari.getId());
             cartService.addOne(cart, basbousa.getId());
 
-            PlaceOrderResult result = orderService.placeOrder(cart, CARD_FORM, BASE_URL);
+            PlaceOrderResult result = orderService.placeOrder(cart, CARD_FORM, BASE_URL, AccountFixtures.buyer(accounts));
 
             assertThat(result).isInstanceOf(PlaceOrderResult.Placed.class);
             PlaceOrderResult.Placed placed = (PlaceOrderResult.Placed) result;
@@ -73,7 +74,7 @@ class PaymentServiceTest extends CardOrderTestBase {
             cartService.addOne(cart, koshari.getId());
             cartService.addOne(cart, koshari.getId());
 
-            PlaceOrderResult result = orderService.placeOrder(cart, CARD_FORM, BASE_URL);
+            PlaceOrderResult result = orderService.placeOrder(cart, CARD_FORM, BASE_URL, AccountFixtures.buyer(accounts));
 
             assertThat(result).isEqualTo(new PlaceOrderResult.CardUnavailable(
                     "Card payment is unavailable right now. Please choose cash on delivery."));
@@ -178,7 +179,7 @@ class PaymentServiceTest extends CardOrderTestBase {
 
             assertThat(result.outcome()).isEqualTo(PaymentService.CancelOutcome.CANCELLED);
             assertThat(result.lines()).isEqualTo(Map.of(koshari.getId(), 2, basbousa.getId(), 1));
-            assertThat(result.prefill()).isEqualTo(new PaymentService.Prefill(NAME, MOBILE_STORED, ADDRESS));
+            assertThat(result.prefill()).isEqualTo(new PaymentService.Prefill(ADDRESS));
             CustomerOrder after = order(order.getPublicId());
             assertThat(after.getStatus()).isEqualTo(OrderStatus.CANCELLED);
             assertThat(after.isPaid()).isFalse();

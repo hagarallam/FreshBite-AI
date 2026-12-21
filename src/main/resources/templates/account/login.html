@@ -8,6 +8,8 @@
 <main id="main" class="page page--auth">
     <section class="summary-card auth-card" aria-labelledby="login-title">
         <h1 id="login-title" class="auth-card__title">Log in</h1>
+        <!-- Opened from checkout (US4): an order needs an account. -->
+        <p th:if="${fromCheckout}" class="auth-card__lead" th:text="${loginToOrder}">Log in to place your order.</p>
 
         <form class="auth-form" th:action="@{/login}" method="post" novalidate>
             <p th:if="${loginError != null}" class="alert" role="alert" th:text="${loginError}">Wrong email or password.</p>
@@ -31,7 +33,7 @@
         </form>
 
         <p class="auth-card__switch">New here?
-            <a th:href="@{/signup(from=${from})}">Sign up</a></p>
+            <a th:href="@{/signup(from=${from})}" th:text="${fromCheckout} ? 'Create an account' : 'Sign up'">Sign up</a></p>
     </section>
 </main>
 </body>

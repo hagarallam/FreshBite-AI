@@ -23,10 +23,10 @@
                 th:attr="data-dish-id=${line.dishId}">
                 <img class="cart-line__thumb"
                      th:with="photo=${@dishPhotos.url(line.name)},fallback=${@dishPhotos.placeholder(line.category)}"
-                     th:src="${photo != '' ? photo : fallback}" alt="" width="96" height="72">
+                     th:src="${photo != '' ? photo : fallback}" alt="" width="96" height="96">
                 <div class="cart-line__info">
                     <h2 class="cart-line__name" th:text="${line.name}">Koshari</h2>
-                    <p class="cart-line__unit"><span th:text="${line.unitPriceText}">65.00 AED</span> each</p>
+                    <p class="cart-line__unit"><span th:text="${line.unitPriceText}">65.00 AED</span> / <th:block th:text="${line.portionUnit}">plate</th:block></p>
                     <p th:if="${line.message != null}" class="alert line-status" data-line-status
                        th:text="${line.message}">Sorry, only 5 left.</p>
                 </div>
@@ -53,9 +53,10 @@
                 <p class="cart-line__total" data-line-total>
                     <span th:if="${line.counted}" th:text="${line.lineTotalText}">130.00 AED</span>
                 </p>
+                <!-- A bin icon; its name for screen readers is "Remove [dish]" (UI-8). Same form as before. -->
                 <form method="post" th:action="@{/cart/remove}" class="remove-form" data-cart-form="remove">
                     <input type="hidden" name="dishId" th:value="${line.dishId}">
-                    <button type="submit" class="btn btn--link remove" th:attr="aria-label=|Remove ${line.name}|">Remove</button>
+                    <button type="submit" class="bin-btn" th:attr="aria-label=|Remove ${line.name}|"><svg class="bin-btn__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
                 </form>
             </li>
         </ul>
@@ -64,11 +65,10 @@
             <h2 id="summary-title" class="summary-card__title">Order summary</h2>
             <p class="summary-card__row"><span>Items</span><span data-summary-items
                     th:text="${cartView.itemCount == 1 ? '1 item' : cartView.itemCount + ' items'}">3 items</span></p>
-            <p class="summary-card__row"><span>Delivery</span><span>Within Dubai</span></p>
             <p class="cart-total" data-summary-total>Total: <strong th:text="${cartView.totalText}">160.00 AED</strong></p>
             <!-- Shown when at least one line can be ordered (FR-001); cart.js hides or shows it as lines change. -->
-            <a class="btn btn--primary btn--block" th:href="@{/checkout}" data-checkout-link
-               th:hidden="${cartView.itemCount == 0}">Go to checkout</a>
+            <a class="btn btn--primary btn--block btn--checkout" th:href="@{/checkout}" data-checkout-link
+               th:hidden="${cartView.itemCount == 0}">Checkout</a>
             <p class="summary-card__note">Cash on delivery or card.</p>
         </section>
     </div>

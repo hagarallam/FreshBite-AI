@@ -146,6 +146,25 @@ allows free-licence sources.
 **Risks**: some dishes (Kebda Eskandarani, Sobia) may have few good photos; the swap rule covers
 it. CC BY-SA images need their attribution exactly; CREDITS.md holds it.
 
+**Working notes (T040, 2026-12-21)**:
+- Unsplash and Pexels only allow scripted downloads through their APIs, which need an account key
+  that this project does not have (and adding one would be a secret to manage). Their web pages
+  cannot be fetched by a script. So every photo comes from source 2, **Wikimedia Commons**, whose
+  API returns each file's licence and author with the file. Only CC0, public domain, CC BY and
+  CC BY-SA files at least 800 px on the short side were considered.
+- Candidates per dish: the lead image of the dish's English Wikipedia article, then Commons search
+  hits whose file name names the dish. They were compared on contact sheets and the clearest,
+  best-lit, most centred photo was picked.
+- The chosen file, page, author and licence of every dish are in
+  `src/main/resources/static/images/dishes/CREDITS.md` (one row per photo), which is the working
+  list.
+- **Swap**: Sobia had no usable free-licence photo (only a branded can, and photos of places named
+  Sobia), so it was replaced by **Lemon Mint Juice** (lamoon bel na'na'), same price, stock and
+  portion. `data.sql`, `data-model.md` and `spec.md` were updated to match.
+- Fatta and Taameya Sandwich reuse the earlier vetted Commons sources (`Egyptian_Fattah.jpg`, and a
+  falafel-with-pita photo found in the second search); Tamr Hindi is cropped to the glass only so no
+  brand shows.
+
 ## R6. No JavaScript framework
 
 **Decision**: plain JavaScript in `static/js/`, as today. The owner's permission for a framework

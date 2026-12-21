@@ -2,13 +2,16 @@ package com.freshbite.order;
 
 import org.springframework.stereotype.Service;
 
+import com.freshbite.account.CustomerAccount;
 import com.freshbite.common.ContactDetailsRules;
 import com.freshbite.common.UserMessages;
 
 /**
- * Checks what the visitor typed at checkout, on the server (SEC-6, FR-005 to FR-008,
- * research.md R8). The name, mobile and address rules are shared with sign-up and "My account"
- * through {@link ContactDetailsRules} (specs/004-customer-accounts/research.md R8).
+ * Checks what the customer typed at checkout, on the server (SEC-6, FR-005 to FR-008,
+ * research.md R8): the address, with the rule shared with sign-up and "My account" through
+ * {@link ContactDetailsRules}, and the payment method. Name and mobile are not typed at checkout
+ * any more: they come from the customer's account (C-5, specs/006-menu-search-and-login-checkout
+ * research.md R4), where they were checked when saved.
  */
 @Service
 public class CheckoutService {
@@ -22,28 +25,23 @@ public class CheckoutService {
     }
 
     /**
-     * Checks every field and reports all wrong fields at once, in the order name, mobile, address.
+     * Checks the address and payment method and, when they are right, builds the details to store:
+     * the account's current name and mobile, the address without spaces around it, the method.
      *
+     * @param account the customer placing the order, as loaded in the order transaction
      * @throws InvalidPaymentMethodException when the payment method is not CASH or CARD
      */
-    public Result validate(CheckoutForm form) {
+    public Result validate(CheckoutForm form, CustomerAccount account) {
         PaymentMethod method = paymentMethod(form.getPaymentMethod());
         CheckoutErrors errors = new CheckoutErrors();
 
-        String name = ContactDetailsRules.name(form.getName());
-        if (name == null) {
-            errors.field("name", UserMessages.NAME_INVALID);
-        }
-        String mobile = ContactDetailsRules.mobile(form.getMobile());
-        if (mobile == null) {
-            errors.field("mobile", UserMessages.MOBILE_INVALID);
-        }
         String address = ContactDetailsRules.address(form.getAddress());
         if (address == null) {
             errors.field("address", UserMessages.ADDRESS_INVALID);
         }
 
-        CheckoutDetails details = errors.any() ? null : new CheckoutDetails(name, mobile, address, method);
+        CheckoutDetails details = errors.any() ? null
+                : new CheckoutDetails(account.getName(), account.getMobile(), address, method);
         return new Result(method, details, errors);
     }
 

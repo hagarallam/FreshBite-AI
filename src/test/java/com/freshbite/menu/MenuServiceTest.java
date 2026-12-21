@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -142,6 +143,213 @@ class MenuServiceTest {
                 .isEqualTo("70.00 AED");
     }
 
+    @Nested
+    @DisplayName("Search and category (F1)")
+    class Search {
+
+        @Test
+        @DisplayName("Part of a name matches, ignoring capital letters: \"KOSH\" finds Koshari, \"1 dish\"")
+        void partOfNameIgnoringCase() {
+            visibleDishes(
+                    dish("Koshari", Category.MAINS, "65.00", 30, true),
+                    dish("Basbousa", Category.DESSERTS, "30.00", 20, true));
+
+            MenuView menu = menuService.menu(menuService.filter("KOSH", null));
+
+            assertThat(shownNames(menu)).containsExactly("Koshari");
+            assertThat(menu.shownCount()).isEqualTo(1);
+            assertThat(menu.noMatch()).isFalse();
+        }
+
+        @Test
+        @DisplayName("A word in the description matches (an ingredient)")
+        void descriptionMatches() {
+            visibleDishes(
+                    dish("Koshari", "Rice, lentils and pasta with tomato sauce", Category.MAINS, "65.00", 30, true),
+                    dish("Basbousa", "Semolina cake with syrup", Category.DESSERTS, "30.00", 20, true));
+
+            MenuView menu = menuService.menu(menuService.filter("Lentils", null));
+
+            assertThat(shownNames(menu)).containsExactly("Koshari");
+        }
+
+        @Test
+        @DisplayName("Text across the name and the description does not match by accident")
+        void nameAndDescriptionAreSeparatedByASpace() {
+            visibleDishes(dish("Koshari", "Rice", Category.MAINS, "65.00", 30, true));
+
+            assertThat(menuService.menu(menuService.filter("kosharirice", null)).noMatch()).isTrue();
+            assertThat(shownNames(menuService.menu(menuService.filter("koshari rice", null))))
+                    .containsExactly("Koshari");
+        }
+
+        @Test
+        @DisplayName("A hidden dish never matches (\"fatta\" gives no match)")
+        void hiddenNeverMatches() {
+            visibleDishes(
+                    dish("Koshari", Category.MAINS, "65.00", 30, true),
+                    dish("Fatta", Category.MAINS, "70.00", 8, false));
+
+            MenuView menu = menuService.menu(menuService.filter("fatta", null));
+
+            assertThat(menu.sections()).flatExtracting(MenuSection::dishes).extracting(MenuDishView::name)
+                    .doesNotContain("Fatta");
+            assertThat(menu.shownCount()).isZero();
+            assertThat(menu.noMatch()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A sold-out dish matches and stays sold out (\"hawawshi\")")
+        void soldOutMatchesAndStaysSoldOut() {
+            visibleDishes(
+                    dish("Hawawshi", Category.SANDWICHES, "35.00", 0, true),
+                    dish("Koshari", Category.MAINS, "65.00", 30, true));
+
+            MenuView menu = menuService.menu(menuService.filter("hawawshi", null));
+
+            MenuDishView hawawshi = shown(menu).getFirst();
+            assertThat(hawawshi.name()).isEqualTo("Hawawshi");
+            assertThat(hawawshi.soldOut()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Search and category apply together: Desserts + \"om\" shows only Om Ali")
+        void searchAndCategoryTogether() {
+            visibleDishes(
+                    dish("Om Ali", Category.DESSERTS, "35.00", 5, true),
+                    dish("Basbousa", Category.DESSERTS, "30.00", 20, true),
+                    dish("Hamam Mahshi", "Pigeon stuffed with freekeh, from the oven", Category.MAINS, "90.00", 4,
+                            true));
+
+            MenuView menu = menuService.menu(menuService.filter("om", "desserts"));
+
+            assertThat(shownNames(menu)).containsExactly("Om Ali");
+            assertThat(menu.shownCount()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A chosen category shows only its dishes; the other sections are kept but not shown")
+        void categoryOnly() {
+            visibleDishes(
+                    dish("Koshari", Category.MAINS, "65.00", 30, true),
+                    dish("Basbousa", Category.DESSERTS, "30.00", 20, true),
+                    dish("Karkadeh", Category.DRINKS, "12.00", 50, true));
+
+            MenuView menu = menuService.menu(menuService.filter(null, "desserts"));
+
+            assertThat(menu.sections()).extracting(MenuSection::key)
+                    .containsExactly("mains", "desserts", "drinks");
+            assertThat(menu.sections()).filteredOn(MenuSection::shown).extracting(MenuSection::name)
+                    .containsExactly("Desserts");
+            assertThat(menu.shownCount()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A section with no matching dish is not shown; its dishes are kept for the page script")
+        void sectionWithoutMatchIsNotShown() {
+            visibleDishes(
+                    dish("Koshari", Category.MAINS, "65.00", 30, true),
+                    dish("Karkadeh", "Cold hibiscus juice", Category.DRINKS, "12.00", 50, true));
+
+            MenuView menu = menuService.menu(menuService.filter("juice", null));
+
+            MenuSection mains = menu.sections().getFirst();
+            assertThat(mains.name()).isEqualTo("Mains");
+            assertThat(mains.shown()).isFalse();
+            assertThat(mains.dishes()).extracting(MenuDishView::name).containsExactly("Koshari");
+            assertThat(mains.dishes().getFirst().shown()).isFalse();
+            assertThat(menu.sections().get(1).shown()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Nothing matching \"pizza\" sets noMatch, with 0 dishes shown")
+        void noMatch() {
+            visibleDishes(dish("Koshari", Category.MAINS, "65.00", 30, true));
+
+            MenuView menu = menuService.menu(menuService.filter("pizza", null));
+
+            assertThat(menu.noMatch()).isTrue();
+            assertThat(menu.empty()).isFalse();
+            assertThat(menu.shownCount()).isZero();
+            assertThat(menu.filter().query()).isEqualTo("pizza");
+        }
+
+        @Test
+        @DisplayName("With no visible dish at all, \"empty\" wins over noMatch")
+        void emptyWinsOverNoMatch() {
+            visibleDishes(dish("Fatta", Category.MAINS, "70.00", 8, false));
+
+            MenuView menu = menuService.menu(menuService.filter("pizza", null));
+
+            assertThat(menu.empty()).isTrue();
+            assertThat(menu.noMatch()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Without a search every visible dish is shown and counted")
+        void noSearchShowsAll() {
+            visibleDishes(
+                    dish("Koshari", Category.MAINS, "65.00", 30, true),
+                    dish("Hawawshi", Category.SANDWICHES, "35.00", 0, true),
+                    dish("Fatta", Category.MAINS, "70.00", 8, false));
+
+            MenuView menu = menuService.menu();
+
+            assertThat(menu.shownCount()).isEqualTo(2);
+            assertThat(menu.sections()).allMatch(MenuSection::shown);
+            assertThat(menu.noMatch()).isFalse();
+            assertThat(menu.filter().isEmpty()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Text over 100 characters is ignored: every dish is shown with the message")
+        void tooLongShowsEverything() {
+            visibleDishes(
+                    dish("Koshari", Category.MAINS, "65.00", 30, true),
+                    dish("Basbousa", Category.DESSERTS, "30.00", 20, true));
+
+            MenuView menu = menuService.menu(menuService.filter("x".repeat(101), null));
+
+            assertThat(menu.shownCount()).isEqualTo(2);
+            assertThat(menu.filter().error()).isEqualTo("Use up to 100 characters.");
+            assertThat(menu.noMatch()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Special characters are plain text: \"%\" and \"_\" match only themselves")
+        void specialCharactersArePlain() {
+            visibleDishes(
+                    dish("Koshari", Category.MAINS, "65.00", 30, true),
+                    dish("Sugarcane Juice", "Fresh 100% cane juice", Category.DRINKS, "15.00", 30, true));
+
+            assertThat(shownNames(menuService.menu(menuService.filter("%", null))))
+                    .containsExactly("Sugarcane Juice");
+            assertThat(menuService.menu(menuService.filter("_", null)).noMatch()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Each dish carries its category key and its lower-case search text for the page script")
+        void dataForThePageScript() {
+            visibleDishes(dish("Koshari", "Rice, Lentils", Category.MAINS, "65.00", 30, true));
+
+            MenuView menu = menuService.menu();
+            MenuDishView koshari = menu.sections().getFirst().dishes().getFirst();
+
+            assertThat(koshari.categoryKey()).isEqualTo("mains");
+            assertThat(koshari.searchText()).isEqualTo("koshari rice, lentils");
+            assertThat(menu.sections().getFirst().key()).isEqualTo("mains");
+        }
+
+        private List<MenuDishView> shown(MenuView menu) {
+            return menu.sections().stream().flatMap(section -> section.dishes().stream())
+                    .filter(MenuDishView::shown).toList();
+        }
+
+        private List<String> shownNames(MenuView menu) {
+            return shown(menu).stream().map(MenuDishView::name).toList();
+        }
+    }
+
     private void visibleDishes(MenuItem... items) {
         // The repository returns only active dishes, A to Z; the service must not rely on it
         // for hiding, so hidden dishes passed here prove the service filters them too.
@@ -149,8 +357,12 @@ class MenuServiceTest {
     }
 
     private MenuItem dish(String name, Category category, String price, int stock, boolean active) {
-        MenuItem item = new MenuItem(name, "Fake description of " + name, category, new BigDecimal(price),
-                stock, active);
+        return dish(name, "Fake description of " + name, category, price, stock, active);
+    }
+
+    private MenuItem dish(String name, String description, Category category, String price, int stock,
+            boolean active) {
+        MenuItem item = new MenuItem(name, description, category, new BigDecimal(price), stock, active);
         ReflectionTestUtils.setField(item, "id", nextId++);
         return item;
     }

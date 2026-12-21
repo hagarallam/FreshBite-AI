@@ -6,6 +6,15 @@
 
 **Status**: Draft
 
+> **Changed by 006** (specs/006-menu-search-and-login-checkout, approved C-1, C-2, C-3, C-7, C-8,
+> 2026-12-21): the menu now has a dish search box and category chips ("All · Mains · Sandwiches ·
+> Desserts · Drinks") that filter the dish grid in place instead of jumping to a `#cat-…` section;
+> FR-022 no longer rules out search and filters. Each category keeps its heading and grid. Dish
+> cards have a larger square photo with the price and a pill "Add" button side by side, and the
+> main colour is deep green. The sample menu has 28 dishes, each with a free-licence stock photo.
+> The cart shows "65.00 AED / plate", a bin icon to remove a line, and an "Order summary" card
+> with a "Checkout" button. The cart, quantity and stock rules below still apply.
+
 **Input**: User description: "FreshBite menu and cart: features F1 and F2 in docs/REQUIREMENTS.md.
 Anyone sees visible dishes grouped by category with name, description and price in AED;
 sold-out dishes show "Sold out" with no Add button; hidden dishes don't appear.

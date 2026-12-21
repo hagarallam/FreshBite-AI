@@ -129,7 +129,7 @@ Final names may change only under the photo-swap rule ([R5](research.md#r5-free-
 | Drinks | Karkadeh | 12.00 | glass | 50 | existing |
 | Drinks | Sugarcane Juice | 15.00 | glass | 25 | existing |
 | Drinks | Tamr Hindi | 12.00 | glass | 40 | new |
-| Drinks | Sobia | 15.00 | glass | 30 | new |
+| Drinks | Lemon Mint Juice | 15.00 | glass | 30 | new (replaces Sobia under the R5 swap rule: no free-licence photo of the drink itself) |
 | Drinks | Mango Juice | 18.00 | glass | 30 | new |
 | Drinks | Mint Tea | 10.00 | glass | 50 | new |
 | Drinks | Sahlab | 18.00 | glass | 20 | new |

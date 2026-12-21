@@ -41,6 +41,24 @@ class MenuLoadTest {
         }
     }
 
+    @Test
+    @DisplayName("Over a real connection the whole sample menu arrives (26 Add forms), each with a CSRF token")
+    void wholePageArrives() throws Exception {
+        try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
+            HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/?q=a"))
+                    .header("Accept", "text/html").timeout(Duration.ofSeconds(30)).GET().build();
+
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            String html = response.body();
+            assertThat(html).contains("</html>");
+            int forms = html.split("data-cart-form=\"add\"", -1).length - 1;
+            assertThat(forms).as("27 visible sample dishes, Hawawshi sold out").isEqualTo(26);
+            assertThat(html.split("name=\"_csrf\"", -1).length - 1).isGreaterThanOrEqualTo(forms);
+        }
+    }
+
     private void check(HttpClient client) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/"))
                 .header("Accept", "text/html")

@@ -37,15 +37,15 @@ class SelfHostedAssetsTest {
     void everySampleDishHasAPhoto() throws IOException {
         List<String> dishes = sampleDishNames();
 
-        assertThat(dishes).hasSize(9);
+        assertThat(dishes).hasSize(28);
         for (String dish : dishes) {
             assertThat(dishPhotos.url(dish)).as("photo of " + dish).matches("/images/dishes/[a-z0-9-]+\\.(jpg|webp)");
         }
     }
 
     @Test
-    @DisplayName("Each JPEG dish photo is 800 x 600 (4:3) and at most 150 KB (UI-11)")
-    void photosAreSmallAndFourByThree() throws IOException {
+    @DisplayName("Each JPEG dish photo is square, 800 x 800, and at most 150 KB (UI-11)")
+    void photosAreSmallAndSquare() throws IOException {
         for (String dish : sampleDishNames()) {
             String url = dishPhotos.url(dish);
             ClassPathResource file = new ClassPathResource("static" + url);
@@ -55,21 +55,23 @@ class SelfHostedAssetsTest {
                 try (InputStream in = file.getInputStream()) {
                     BufferedImage image = ImageIO.read(in);
                     assertThat(image.getWidth()).as(url + " width").isEqualTo(800);
-                    assertThat(image.getHeight()).as(url + " height").isEqualTo(600);
+                    assertThat(image.getHeight()).as(url + " height").isEqualTo(800);
                 }
             }
         }
     }
 
     @Test
-    @DisplayName("CREDITS.md names the source, author and licence of every dish photo (UI-11)")
+    @DisplayName("CREDITS.md names the dish, source, author, licence, download date and owner OK date of every photo (UI-11)")
     void everyPhotoIsCredited() throws IOException {
         String credits = text("static/images/dishes/CREDITS.md");
 
         for (String dish : sampleDishNames()) {
             String fileName = dishPhotos.url(dish).substring("/images/dishes/".length());
             assertThat(credits).as("credit line for " + fileName)
-                    .containsPattern("(?m)^\\| `" + Pattern.quote(fileName) + "` \\| https://commons\\.wikimedia\\.org/wiki/File:\\S+ \\| [^|]+ \\| (CC0|CC BY[^|]*|Public domain) \\|$");
+                    .containsPattern("(?m)^\\| " + Pattern.quote(dish) + " \\| `" + Pattern.quote(fileName)
+                            + "` \\| https://commons\\.wikimedia\\.org/wiki/File:\\S+ \\| [^|]+ \\| (CC0|CC BY[^|]*|Public domain)"
+                            + " \\| \\d{4}-\\d{2}-\\d{2} \\| \\d{4}-\\d{2}-\\d{2} \\|$");
         }
         assertThat(credits).doesNotContain("(none yet)");
     }

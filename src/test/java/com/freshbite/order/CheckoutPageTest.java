@@ -26,6 +26,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartController;
 import com.freshbite.menu.Category;
@@ -37,6 +39,9 @@ import com.freshbite.menu.MenuItemRepository;
 @ActiveProfiles("test")
 @DisplayName("Checkout page without JavaScript: plain form posts (F3)")
 class CheckoutPageTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     private static final Pattern TOKEN = Pattern.compile("name=\"checkoutToken\" value=\"([^\"]+)\"");
     private static final Pattern ORDER_LINK = Pattern.compile("/orders/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}");
@@ -65,7 +70,7 @@ class CheckoutPageTest {
         koshari = save("Koshari", "65.00", 30);
         basbousa = save("Basbousa", "30.00", 20);
         omAli = save("Om Ali", "35.00", 5);
-        session = new MockHttpSession();
+        session = AccountFixtures.buyerSession(accounts); // checkout needs a login (C-4)
     }
 
     @Nested
@@ -73,7 +78,7 @@ class CheckoutPageTest {
     class ThePage {
 
         @Test
-        @DisplayName("Shows the lines and total, a label for each field, Cash on delivery checked in a Payment fieldset, and a one-time token")
+        @DisplayName("Shows the lines and total, \"Delivering to\" from the account, a label for the address, Cash on delivery checked in a Payment fieldset, and a one-time token")
         void markup() throws Exception {
             add(koshari, 2);
             add(basbousa, 1);
@@ -82,10 +87,9 @@ class CheckoutPageTest {
 
             assertThat(html).contains("<h1>Checkout</h1>", "Your order", "2 ×", "Koshari", "65.00 AED", "130.00 AED",
                     "Basbousa", "Total: <strong>160.00 AED</strong>");
-            assertThat(html).contains("<label class=\"field__label\" for=\"name\">Name</label>",
-                    "<label class=\"field__label\" for=\"mobile\">Mobile number</label>",
-                    "<label class=\"field__label\" for=\"address\">Delivery address</label>",
-                    "e.g. 0501234567");
+            assertThat(html).contains("<label class=\"field__label\" for=\"address\">Delivery address</label>",
+                    ">Delivering to</h2>", ">Change in My account</a>")
+                    .doesNotContain("for=\"name\"", "for=\"mobile\"", "e.g. 0501234567");
             assertThat(html).containsPattern("(?s)<fieldset class=\"pay-choices\">\\s*<legend[^>]*>Payment</legend>.*"
                     + "<input type=\"radio\" name=\"paymentMethod\" value=\"CASH\" checked=\"checked\">.*Cash on delivery.*</fieldset>");
             assertThat(TOKEN.matcher(html).find()).isTrue();
@@ -171,7 +175,7 @@ class CheckoutPageTest {
             String html = placeOrder(validForm("not-a-token")).andExpect(status().isOk()).andReturn()
                     .getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-            assertThat(html).contains("data-checkout-form", "value=\"Mona Ahmed\"");
+            assertThat(html).contains("data-checkout-form", ">" + TYPED + "</textarea>");
             assertThat(orders.count()).isZero();
             assertThat(cartLines()).containsOnlyKeys(koshari.getId());
         }
@@ -223,25 +227,20 @@ class CheckoutPageTest {
     class WhenItGoesWrong {
 
         @Test
-        @DisplayName("Wrong fields: each exact message under its field, red-border hooks, typed values kept, focus on the first, no order")
+        @DisplayName("A wrong address: the exact message under the field, red-border hook, typed text kept (escaped), focus on it, no order")
         void fieldErrors() throws Exception {
             add(koshari, 1);
 
-            String html = placeOrder(form(token(), "<b>1", "0531234567", "Vill"))
+            String html = placeOrder(form(token(), "<b>V"))
                     .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
             assertThat(html).contains(
-                    "<p id=\"name-error\" class=\"field__error\" role=\"alert\">Enter your name (2 to 80 characters).</p>",
-                    "<p id=\"mobile-error\" class=\"field__error\" role=\"alert\">Enter a UAE mobile number, e.g. 0501234567 or +971501234567.</p>",
-                    "<p id=\"address-error\" class=\"field__error\" role=\"alert\">Enter your delivery address (5 to 300 characters).</p>");
-            String name = tag(html, "<input id=\"name\"");
-            assertThat(name).contains("value=\"&lt;b&gt;1\"", "aria-invalid=\"true\"", "aria-describedby=\"name-error\"",
-                    "autofocus");
-            assertThat(tag(html, "<input id=\"mobile\"")).contains("value=\"0531234567\"", "aria-invalid=\"true\"",
-                    "aria-describedby=\"mobile-hint mobile-error\"").doesNotContain("autofocus");
+                    "<p id=\"address-error\" class=\"field__error\" role=\"alert\">Enter your delivery address (5 to 300 characters).</p>")
+                    .doesNotContain("name-error", "mobile-error");
             assertThat(tag(html, "<textarea id=\"address\"")).contains("aria-invalid=\"true\"",
-                    "aria-describedby=\"address-error\"");
-            assertThat(html).contains(">Vill</textarea>");
+                    "aria-describedby=\"address-error\"", "autofocus");
+            // What was typed comes back escaped, never as markup.
+            assertThat(html).contains(">&lt;b&gt;V</textarea>").doesNotContain("<b>V<");
             assertThat(orders.count()).isZero();
             assertThat(cartLines()).containsOnlyKeys(koshari.getId());
         }
@@ -251,7 +250,7 @@ class CheckoutPageTest {
         void correctedAfterErrors() throws Exception {
             add(koshari, 1);
             String token = token();
-            placeOrder(form(token, "1", "0501234567", "Villa 12, Dubai")).andExpect(status().isOk());
+            placeOrder(form(token, "Vill")).andExpect(status().isOk());
 
             placeOrder(validForm(token)).andExpect(status().isSeeOther());
 
@@ -310,7 +309,7 @@ class CheckoutPageTest {
         void unknownPaymentMethod() throws Exception {
             add(koshari, 1);
 
-            placeOrder(form(token(), "Mona Ahmed", "0501234567", "Villa 12, Al Wasl Road, Dubai", "BITCOIN")).andExpect(status().isBadRequest());
+            placeOrder(form(token(), TYPED, "BITCOIN")).andExpect(status().isBadRequest());
 
             assertThat(orders.count()).isZero();
             assertThat(cartLines()).containsOnlyKeys(koshari.getId());
@@ -369,25 +368,26 @@ class CheckoutPageTest {
         return mockMvc.perform(request);
     }
 
+    /** A valid address that is not the buyer's default one, so a page that keeps it can be told apart. */
+    private static final String TYPED = "Villa 9, Jumeirah 3, Dubai";
+
     private MockHttpServletRequestBuilder validForm(String token) {
-        return form(token, "Mona Ahmed", "0501234567", "Villa 12, Al Wasl Road, Dubai");
+        return form(token, TYPED);
     }
 
-    private MockHttpServletRequestBuilder form(String token, String name, String mobile, String address) {
-        return form(token, name, mobile, address, "CASH");
+    private MockHttpServletRequestBuilder form(String token, String address) {
+        return form(token, address, "CASH");
     }
 
     /** The valid details with Card chosen (F4). */
     private MockHttpServletRequestBuilder cardForm(String token) {
-        return form(token, "Mona Ahmed", "0501234567", "Villa 12, Al Wasl Road, Dubai", "CARD");
+        return form(token, TYPED, "CARD");
     }
 
-    private MockHttpServletRequestBuilder form(String token, String name, String mobile, String address,
-            String paymentMethod) {
+    /** Name and mobile are not sent: they come from the account (C-5). */
+    private MockHttpServletRequestBuilder form(String token, String address, String paymentMethod) {
         return post("/checkout").session(session).with(csrf())
                 .param("checkoutToken", token)
-                .param("name", name)
-                .param("mobile", mobile)
                 .param("address", address)
                 .param("paymentMethod", paymentMethod);
     }
@@ -401,7 +401,7 @@ class CheckoutPageTest {
     private void add(MenuItem dish, int times) throws Exception {
         for (int i = 0; i < times; i++) {
             mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
-                    .andExpect(status().isFound());
+                    .andExpect(status().isSeeOther());
         }
     }
 

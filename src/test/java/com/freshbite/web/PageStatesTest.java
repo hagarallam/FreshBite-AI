@@ -25,6 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.servlet.FlashMap;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -40,6 +42,9 @@ import com.freshbite.menu.MenuItemRepository;
 @ActiveProfiles("test")
 @DisplayName("Page states and nothing moving by itself (UI-7 to UI-10)")
 class PageStatesTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     @Autowired
     private MockMvc mockMvc;
@@ -172,7 +177,7 @@ class PageStatesTest {
     @Test
     @DisplayName("Checkout states have their markup: empty cart, field errors, a refused line, the busy Place order button")
     void checkoutStates() throws Exception {
-        CheckoutPages pages = CheckoutPages.load(mockMvc, koshari);
+        CheckoutPages pages = CheckoutPages.load(mockMvc, koshari, accounts);
 
         assertThat(pages.emptyCheckout()).contains("data-empty-state", "Your cart is empty.", "Browse the menu");
         assertThat(pages.checkout()).contains("data-checkout-form", "data-form-alert", "data-place-order",
@@ -193,6 +198,7 @@ class PageStatesTest {
     @Test
     @DisplayName("Without JavaScript, a dish sold out before Place order marks its line with the message, and the form keeps its values")
     void checkoutRefusedLine() throws Exception {
+        AccountFixtures.logIn(session, AccountFixtures.buyerAccount(accounts)); // checkout needs a login (C-4)
         add(omAli, 2);
         String html = mockMvc.perform(get("/checkout").session(session)).andReturn().getResponse()
                 .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
@@ -201,20 +207,20 @@ class PageStatesTest {
         repository.save(omAli);
 
         String refused = mockMvc.perform(post("/checkout").session(session).with(csrf())
-                        .param("checkoutToken", token).param("name", "Mona Ahmed").param("mobile", "0501234567")
+                        .param("checkoutToken", token)
                         .param("address", "Villa 12, Dubai").param("paymentMethod", "CASH"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
 
         assertThat(refused).containsPattern("class=\"order-line is-marked\"[^>]*>")
                 .contains("<p class=\"alert line-status\" data-line-status>Om Ali is no longer available.</p>")
-                .contains("value=\"Mona Ahmed\"", "value=\"0501234567\"", ">Villa 12, Dubai</textarea>");
+                .contains(">Villa 12, Dubai</textarea>", ">Delivering to</h2>");
     }
 
     private void add(MenuItem dish, int times) throws Exception {
         for (int i = 0; i < times; i++) {
             mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", dish.getId().toString()))
-                    .andExpect(status().isFound());
+                    .andExpect(status().isSeeOther());
         }
     }
 

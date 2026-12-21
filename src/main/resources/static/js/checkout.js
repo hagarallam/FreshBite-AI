@@ -6,6 +6,8 @@
  * the background (fetch + the form's own CSRF token) and the answer is JSON
  * (contracts/ui-routes.md "Background request"). The server checks every rule and sends every
  * message; nothing is checked or calculated here. The page never scrolls by itself (UI-9).
+ * A 401 answer means the browser is no longer logged in: it goes to the login page, which comes
+ * back to checkout (US4).
  */
 (function () {
     'use strict';
@@ -13,7 +15,7 @@
     var TOAST_MS = 3000;
     var BUSY_LABEL = 'Placing order…';
     var FALLBACK_ERROR = 'Something went wrong. Please try again.';
-    var FIELDS = ['name', 'mobile', 'address'];
+    var FIELDS = ['address'];                    // name and mobile come from the account (US5)
 
     var form = document.querySelector('[data-checkout-form]');
     if (!form || !window.fetch || !window.FormData) {
@@ -184,6 +186,11 @@
             headers: { 'X-Requested-With': 'fetch', 'Accept': 'application/json' },
             credentials: 'same-origin'
         }).then(function (response) {
+            if (response.status === 401) {
+                // Not logged in (any more): an order needs an account; log in and come back (US4).
+                window.location.assign('/login?from=/checkout');
+                return;
+            }
             var type = response.headers.get('Content-Type') || '';
             if (type.indexOf('application/json') === -1) {
                 setBusy(false);

@@ -19,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartService;
 import com.freshbite.menu.Category;
@@ -30,7 +32,10 @@ import com.freshbite.menu.MenuItemRepository;
 @DisplayName("Two customers can never both buy the last portion (F3, REL-1)")
 class OrderConcurrencyTest {
 
-    private static final CheckoutForm FORM = new CheckoutForm("Mona Ahmed", "0501234567", "Villa 12, Dubai", "CASH");
+    @Autowired
+    private CustomerAccountRepository accounts;
+
+    private static final CheckoutForm FORM = new CheckoutForm("Villa 12, Dubai", "CASH");
 
     @Autowired
     private OrderService orderService;
@@ -100,10 +105,11 @@ class OrderConcurrencyTest {
         ExecutorService pool = Executors.newFixedThreadPool(carts.size());
         try {
             List<Future<PlaceOrderResult>> futures = new ArrayList<>();
+            Long buyer = AccountFixtures.buyer(accounts);
             for (Cart cart : carts) {
                 futures.add(pool.submit(() -> {
                     start.await();
-                    return orderService.placeOrder(cart, FORM);
+                    return orderService.placeOrder(cart, FORM, null, buyer);
                 }));
             }
             start.countDown();

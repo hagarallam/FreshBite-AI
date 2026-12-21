@@ -66,6 +66,22 @@ class MySqlSchemaFileTest {
                 .isLessThan(schema.indexOf("create table if not exists customer_order ("));
     }
 
+    @Test
+    @DisplayName("Dishes have a portion column (plate, sandwich, piece, glass or bowl), plate by default (006)")
+    void dishPortion() {
+        String table = statement("create table if not exists menu_item (");
+        assertThat(table).contains("portion     varchar(10)   not null default 'plate'");
+        assertThat(table).contains(
+                "constraint chk_menu_item_portion check (portion in ('plate', 'sandwich', 'piece', 'glass', 'bowl'))");
+    }
+
+    @Test
+    @DisplayName("The schema file says how to add the portion column to an existing database, and how to undo it (REL-3)")
+    void portionUpgradeAndRollback() {
+        assertThat(schema).contains("-- alter table menu_item add column portion varchar(10) not null default 'plate'");
+        assertThat(schema).contains("-- alter table menu_item drop check chk_menu_item_portion, drop column portion;");
+    }
+
     private static String statement(String start) {
         int from = schema.indexOf(start);
         assertThat(from).as(start).isNotNegative();

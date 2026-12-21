@@ -51,32 +51,14 @@
                    th:text="${errors.formMessage()}">Your cart is empty.</p>
             </div>
 
-            <!-- Visitors only (F3, F6): log in to get the details filled in; comes back here. -->
-            <p th:if="${showLoginLine}" class="checkout-login">Have an account?
-                <a th:href="@{/login(from='/checkout')}">Log in</a></p>
-
-            <h2 class="checkout-form__title">Your details</h2>
-
-            <div class="field" th:classappend="${errors.has('name')} ? 'field--invalid'" data-field="name">
-                <label class="field__label" for="name">Name</label>
-                <input id="name" name="name" type="text" autocomplete="name" maxlength="80"
-                       th:value="*{name}"
-                       th:attr="aria-invalid=${errors.has('name') ? 'true' : null},aria-describedby=${errors.has('name') ? 'name-error' : null}"
-                       th:autofocus="${errors.firstField() == 'name'}">
-                <p th:if="${errors.has('name')}" id="name-error" class="field__error" role="alert"
-                   th:text="${errors.field('name')}">Enter your name (2 to 80 characters).</p>
-            </div>
-
-            <div class="field" th:classappend="${errors.has('mobile')} ? 'field--invalid'" data-field="mobile">
-                <label class="field__label" for="mobile">Mobile number</label>
-                <p id="mobile-hint" class="field__hint">e.g. 0501234567</p>
-                <input id="mobile" name="mobile" type="tel" autocomplete="tel" inputmode="tel"
-                       th:value="*{mobile}"
-                       th:attr="aria-invalid=${errors.has('mobile') ? 'true' : null},aria-describedby=${errors.has('mobile') ? 'mobile-hint mobile-error' : 'mobile-hint'}"
-                       th:autofocus="${errors.firstField() == 'mobile'}">
-                <p th:if="${errors.has('mobile')}" id="mobile-error" class="field__error" role="alert"
-                   th:text="${errors.field('mobile')}">Enter a UAE mobile number, e.g. 0501234567 or +971501234567.</p>
-            </div>
+            <!-- Name and mobile come from the account, never typed here (US5, C-5). -->
+            <section th:if="${deliveringTo != null}" class="delivering-to" aria-labelledby="delivering-to-title"
+                     data-delivering-to>
+                <h2 id="delivering-to-title" class="delivering-to__title">Delivering to</h2>
+                <p class="delivering-to__name" th:text="${deliveringTo.name()}">Sara Hassan</p>
+                <p class="delivering-to__mobile" th:text="${deliveringTo.mobile()}">+971501234567</p>
+                <a class="delivering-to__change" th:href="@{/account}">Change in My account</a>
+            </section>
 
             <div class="field" th:classappend="${errors.has('address')} ? 'field--invalid'" data-field="address">
                 <label class="field__label" for="address">Delivery address</label>
@@ -86,6 +68,12 @@
                           th:autofocus="${errors.firstField() == 'address'}"></textarea>
                 <p th:if="${errors.has('address')}" id="address-error" class="field__error" role="alert"
                    th:text="${errors.field('address')}">Enter your delivery address (5 to 300 characters).</p>
+            </div>
+
+            <!-- Only when the account has no default address; unticked sends nothing, which means no (US5). -->
+            <div th:if="${showSaveAddress}" class="check-field">
+                <input type="checkbox" id="saveAddress" name="saveAddress" value="true" th:checked="*{saveAddress}">
+                <label class="check-field__label" for="saveAddress">Save as my default address</label>
             </div>
 
             <fieldset class="pay-choices">

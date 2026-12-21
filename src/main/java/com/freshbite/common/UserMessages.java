@@ -7,7 +7,7 @@ import java.util.Locale;
  * is the F7/SEC-4 wording). See the "Exact messages used by this feature" lists in
  * specs/001-menu-and-cart/data-model.md, specs/002-checkout-and-payment/data-model.md,
  * specs/003-staff-admin/data-model.md, specs/004-customer-accounts/data-model.md and
- * specs/005-sales-reports/data-model.md.
+ * specs/005-sales-reports/data-model.md, plus the feature 006 messages in docs/REQUIREMENTS.md F1 and F3.
  */
 public final class UserMessages {
 
@@ -19,12 +19,18 @@ public final class UserMessages {
     public static final String CART_EMPTY = "Your cart is empty.";
     public static final String ADDED_TO_CART = "%s added to your cart.";
 
+    // Menu search (F1, feature 006)
+    public static final String NO_DISH_MATCH = "No dishes match \"%s\".";
+    public static final String SEARCH_TOO_LONG = "Use up to 100 characters.";
+
     // Checkout (F3)
     public static final String NAME_INVALID = "Enter your name (2 to 80 characters).";
     public static final String MOBILE_INVALID = "Enter a UAE mobile number, e.g. 0501234567 or +971501234567.";
     public static final String ADDRESS_INVALID = "Enter your delivery address (5 to 300 characters).";
     public static final String NO_LONGER_AVAILABLE = "%s is no longer available.";
     public static final String ORDER_NOT_FOUND = "Order not found.";
+    /** Shown on the customer login page when a visitor was sent there from checkout (F3, feature 006). */
+    public static final String LOGIN_TO_ORDER = "Log in to place your order.";
 
     // Card payment (F4)
     public static final String PAYMENT_FAILED = "Payment failed. Try another card or choose cash on delivery.";
@@ -55,7 +61,6 @@ public final class UserMessages {
             "Temporary password for %s: %s. Read it to the customer now. It is shown only once and works for 24 hours.";
     public static final String NO_ACCOUNT_ORDERS = "You have no orders yet.";
     public static final String PAYMENT_FAILED_LABEL = "Payment failed";
-    public static final String HAVE_AN_ACCOUNT = "Have an account? Log in";
     public static final String CHOOSE_NEW_PASSWORD = "Choose a new password";
 
     // Sales reports (F8)
@@ -73,6 +78,11 @@ public final class UserMessages {
     }
 
     /** "Koshari added to your cart." (F2, UI-7) */
+    /** {@code No dishes match "koshary".} with the search text as typed (trimmed). */
+    public static String noDishMatch(String searchText) {
+        return String.format(Locale.ROOT, NO_DISH_MATCH, searchText);
+    }
+
     public static String addedToCart(String dishName) {
         return String.format(Locale.ROOT, ADDED_TO_CART, dishName);
     }

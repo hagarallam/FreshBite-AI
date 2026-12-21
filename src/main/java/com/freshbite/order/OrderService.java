@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -17,6 +18,8 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import com.freshbite.account.CustomerAccount;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartService;
 import com.freshbite.common.AedFormat;
@@ -34,6 +37,9 @@ import com.freshbite.payment.PaymentUnavailableException;
  * rows are locked, every line is checked on the locked rows, the order and its lines are saved
  * with copied names and prices, and the stock is reduced. The session cart is emptied only after
  * the transaction has committed, so a failure leaves the cart as it was (research.md R3, R4).
+ * Since C-4 (006 US4) every order belongs to a customer account: without one nothing is placed.
+ * Since C-5 (US5) the order copies the account's name and mobile, and may save the checked address
+ * as the account's default address when it has none, in the same transaction.
  */
 @Service
 public class OrderService {
@@ -50,12 +56,14 @@ public class OrderService {
     private final CustomerOrderRepository orders;
     private final Clock clock;
     private final PaymentGateway gateway;
+    private final CustomerAccountRepository accounts;
 
     /** The most portions a dish can have (R-4): returned stock never goes above it. */
     static final int MAX_STOCK = 10_000;
 
     public OrderService(CheckoutService checkoutService, CartService cartService, MenuItemRepository dishes,
-            CustomerOrderRepository orders, Clock clock, PaymentGateway gateway) {
+            CustomerOrderRepository orders, Clock clock, PaymentGateway gateway, CustomerAccountRepository accounts) {
+        this.accounts = accounts;
         this.checkoutService = checkoutService;
         this.cartService = cartService;
         this.dishes = dishes;
@@ -65,41 +73,37 @@ public class OrderService {
     }
 
     /**
-     * Places an order without this site's address (cash; a card order needs the three-argument
-     * form for Stripe's links). {@code @Transactional} here too: a call inside the same class does
-     * not pass through Spring's transaction proxy.
-     */
-    @Transactional
-    public PlaceOrderResult placeOrder(Cart cart, CheckoutForm form) {
-        return placeOrder(cart, form, null);
-    }
-
-    /**
-     * Places the order from the cart as it is now, with current database prices. Refusals change
-     * nothing. The cart is emptied after the commit.
+     * Places the order from the cart as it is now, with current database prices, for the logged-in
+     * customer: the order is linked to the account in the same transaction (F6 FR-023). The
+     * account's own details are never changed by checkout. Refusals change nothing. The cart is
+     * emptied after the commit.
+     *
+     * <p>Login required (US4, C-4; research.md R3): without an account ({@code customerId} null, or
+     * the account no longer exists) the answer is {@link PlaceOrderResult.LoginRequired}, before any
+     * check, lock or write. SecurityConfig already keeps visitors out; this is the second check.
      *
      * <p>Card (F4): the same transaction, but the order starts AWAITING_PAYMENT and the payment
      * session is opened <em>inside</em> it. If the provider cannot be reached, everything rolls
      * back: no order, no stock change, the cart kept (FR-029, research.md R5).
      *
      * @param baseUrl this site's address for the payment return and cancel links (card only)
+     * @param customerId the logged-in account; null means not logged in
      * @throws InvalidPaymentMethodException for a payment method other than CASH or CARD
      */
     @Transactional
-    public PlaceOrderResult placeOrder(Cart cart, CheckoutForm form, String baseUrl) {
-        return placeOrder(cart, form, baseUrl, null);
-    }
-
-    /**
-     * As {@link #placeOrder(Cart, CheckoutForm, String)}, for a logged-in customer: the order is
-     * linked to the account in the same transaction (F6 FR-023, research.md R9). The account's own
-     * details are never changed by checkout.
-     *
-     * @param customerId the logged-in account, or null for a guest order
-     */
-    @Transactional
     public PlaceOrderResult placeOrder(Cart cart, CheckoutForm form, String baseUrl, Long customerId) {
-        CheckoutService.Result checked = checkoutService.validate(form);
+        if (customerId == null) {
+            return new PlaceOrderResult.LoginRequired(); // nothing checked, locked or written
+        }
+        // Name and mobile come from the account as it is now (US5, C-5). When the address may be saved
+        // as the default, the row is locked, so of two orders racing only the first saves it (R4).
+        Optional<CustomerAccount> found = form.isSaveAddress() ? accounts.findByIdForUpdate(customerId)
+                : accounts.findById(customerId);
+        if (found.isEmpty()) {
+            return new PlaceOrderResult.LoginRequired();
+        }
+        CustomerAccount account = found.get();
+        CheckoutService.Result checked = checkoutService.validate(form, account);
         Map<Long, Integer> lines = cart.lines();
         // Lock the dish rows (id order) and check every line on the locked values (FR-011, FR-012, FR-012a).
         Map<Long, MenuItem> locked = new HashMap<>();
@@ -147,6 +151,10 @@ public class OrderService {
         }
         orders.saveAndFlush(order);
         order.assignOrderNumber();
+        if (form.isSaveAddress()) {
+            // Same transaction as the order: a rollback below (card provider down) saves nothing either.
+            account.setDefaultAddressIfMissing(details.address());
+        }
 
         String next = "/orders/" + order.getPublicId();
         if (order.getPaymentMethod() == PaymentMethod.CARD) {

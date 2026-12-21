@@ -19,6 +19,8 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.freshbite.account.AccountFixtures;
+import com.freshbite.account.CustomerAccountRepository;
 import com.freshbite.menu.Category;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
@@ -30,6 +32,9 @@ import com.freshbite.order.CustomerOrderRepository;
 @ActiveProfiles("test")
 @DisplayName("With a Stripe key set (F4, research.md R2, R11)")
 class StripeKeySetTest {
+
+    @Autowired
+    private CustomerAccountRepository accounts;
 
     @Autowired
     private MockMvc mockMvc;
@@ -65,7 +70,7 @@ class StripeKeySetTest {
         dishes.deleteAll();
         MenuItem koshari = dishes.save(new MenuItem("Koshari", "Fake description", Category.MAINS,
                 new BigDecimal("65.00"), 30, true));
-        MockHttpSession session = new MockHttpSession();
+        MockHttpSession session = AccountFixtures.buyerSession(accounts); // checkout needs a login (C-4)
         mockMvc.perform(post("/cart/add").session(session).with(csrf()).param("dishId", koshari.getId().toString()));
 
         String html = mockMvc.perform(get("/checkout").session(session))

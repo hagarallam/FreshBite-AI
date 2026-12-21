@@ -524,20 +524,11 @@ button[aria-disabled="true"],
     color: var(--fb-danger);
 }
 
-/* Add button states (UI-7): waiting and done. */
+/* Add button while waiting (UI-7). Once added, the card shows "− 1 +" instead (007). */
 .btn--add.is-busy {
     background: var(--fb-primary-dark);
     color: var(--fb-surface);            /* "Adding…" stays readable while waiting */
     cursor: progress;
-}
-
-.btn--add.is-added {
-    background: var(--fb-success);
-    box-shadow: 0 0 0 var(--fb-space-1) var(--fb-ring-success);
-}
-
-.btn--add.is-added .btn__icon {
-    display: none;                       /* "Added ✓" carries its own tick */
 }
 
 input,
@@ -1101,6 +1092,82 @@ textarea:focus {
 .add-form {
     flex: none;
     margin: 0;
+}
+
+/* "− [n] +" on a dish card once the dish is in the cart (007, UI-6): a pill like the cart page's
+   stepper, in the place of "+ Add", with round 44 px buttons (UI-3). */
+.card-stepper {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--fb-space-1);
+    padding: var(--fb-space-1);
+    border: 1px solid var(--fb-sand);
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-cream);
+}
+
+.card-stepper form {
+    margin: 0;
+}
+
+.card-stepper__btn {
+    width: var(--fb-tap);
+    height: var(--fb-tap);
+    padding: 0;
+    border-radius: var(--fb-radius-pill);
+    background: var(--fb-surface);
+    color: var(--fb-ink);
+    font-size: var(--fb-text-lg);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+.card-stepper__btn:hover {
+    background: var(--fb-primary-soft);
+    color: var(--fb-ink);
+}
+
+.card-stepper__btn:active {
+    transform: scale(0.97);
+}
+
+.card-stepper__btn:focus-visible {
+    outline-offset: 1px;                 /* the ring stays inside the pill */
+}
+
+/* + greyed at the stock left or 20 (FR-006): the server draws it disabled, the script uses
+   aria-disabled so it keeps focus. Pressing it does nothing. */
+.card-stepper__btn:disabled,
+.card-stepper__btn[aria-disabled="true"],
+.card-stepper__btn[aria-disabled="true"]:hover {
+    background: var(--fb-surface);
+    color: var(--fb-border-strong);
+    opacity: var(--fb-busy-opacity);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.card-stepper__count {
+    min-width: 2ch;
+    padding: 0 var(--fb-space-1);
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The swap from "+ Add" to "− 1 +" fades in; nothing moves when motion is reduced (UI-9). */
+@media (prefers-reduced-motion: no-preference) {
+    .card-stepper {
+        animation: fb-card-stepper-in var(--fb-medium) var(--fb-ease);
+    }
+}
+
+@keyframes fb-card-stepper-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
 }
 
 /* A sold-out card keeps the same shape as the others: a quiet "Sold out" bar where Add would be

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -48,6 +49,9 @@ public class CartController {
 
     /** Header that static/js/cart.js sends with every background request. */
     static final String FETCH_HEADER = "X-Requested-With=fetch";
+
+    /** The only {@code returnTo} value that goes back to the menu (007, research.md R3). */
+    static final String RETURN_TO_MENU = "menu";
 
     private static final Pattern DISH_ID = Pattern.compile("[0-9]{1,18}");
 
@@ -111,14 +115,21 @@ public class CartController {
         return answer(cart, id, result, true);
     }
 
+    /**
+     * Without JavaScript: sets the quantity. The dish card's + and − send {@code returnTo=menu} and
+     * go back to the same menu; the cart page's form goes back to the cart (007, research.md R3).
+     */
     @PostMapping("/update")
-    public String update(@RequestParam(name = "dishId", required = false) String dishId,
-            @RequestParam(name = "quantity", required = false) String quantity, HttpSession session,
+    public ModelAndView update(@RequestParam(name = "dishId", required = false) String dishId,
+            @RequestParam(name = "quantity", required = false) String quantity,
+            @RequestParam(name = "returnTo", required = false) String returnTo,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "category", required = false) String category, HttpSession session,
             RedirectAttributes redirect) {
         long id = parseDishId(dishId);
         CartResult result = cartService.setQuantity(cartOf(session), id, quantity);
         flashIfRefused(result, redirect);
-        return "redirect:/cart";
+        return backTo(returnTo, q, category);
     }
 
     @PostMapping(path = "/update", headers = FETCH_HEADER, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -132,10 +143,26 @@ public class CartController {
         return answer(cart, id, result, false);
     }
 
+    /** Without JavaScript: removes the dish, then goes back like {@link #update}. */
     @PostMapping("/remove")
-    public String remove(@RequestParam(name = "dishId", required = false) String dishId, HttpSession session) {
+    public ModelAndView remove(@RequestParam(name = "dishId", required = false) String dishId,
+            @RequestParam(name = "returnTo", required = false) String returnTo,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "category", required = false) String category, HttpSession session) {
         cartService.remove(cartOf(session), parseDishId(dishId));
-        return "redirect:/cart";
+        return backTo(returnTo, q, category);
+    }
+
+    /**
+     * Where a plain form goes after a change. Only the exact value {@code menu} goes back to the
+     * menu, with the same checked search and category and 303, never an {@code #anchor}. Anything
+     * else goes to the cart page as before, so the value can never send the visitor elsewhere.
+     */
+    private ModelAndView backTo(String returnTo, String q, String category) {
+        if (RETURN_TO_MENU.equals(returnTo)) {
+            return new ModelAndView(seeOther(menuAddress(menuService.filter(q, category))));
+        }
+        return new ModelAndView("redirect:/cart");
     }
 
     @PostMapping(path = "/remove", headers = FETCH_HEADER, produces = MediaType.APPLICATION_JSON_VALUE)

@@ -10,6 +10,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.freshbite.cart.CartQuantity;
 import com.freshbite.common.AedFormat;
 import com.freshbite.common.UserMessages;
 
@@ -57,8 +58,17 @@ public class MenuService {
     }
 
     /** The menu with every visible dish, each marked shown or not by the filter. */
-    @Transactional(readOnly = true)
     public MenuView menu(MenuFilter filter) {
+        return menu(filter, Map.of());
+    }
+
+    /**
+     * The menu with every visible dish, each marked shown or not by the filter, and each carrying
+     * the visitor's cart numbers (007, FR-001). The numbers are only copied here: how far + may go
+     * is worked out by {@code CartService}. A dish with no entry is not in the cart.
+     */
+    @Transactional(readOnly = true)
+    public MenuView menu(MenuFilter filter, Map<Long, CartQuantity> inCart) {
         List<MenuItem> visible = new ArrayList<>(repository.findByActiveTrueOrderByNameAsc());
         // Hidden dishes never appear, even if a caller passes them (FR-005).
         visible.removeIf(item -> !item.isActive());
@@ -72,7 +82,8 @@ public class MenuService {
             if (shown) {
                 shownCount++;
             }
-            byCategory.computeIfAbsent(item.getCategory(), category -> new ArrayList<>()).add(toView(item, shown));
+            byCategory.computeIfAbsent(item.getCategory(), category -> new ArrayList<>())
+                    .add(toView(item, shown, inCart.get(item.getId())));
         }
 
         List<MenuSection> sections = byCategory.entrySet().stream()
@@ -108,7 +119,7 @@ public class MenuService {
         return null;
     }
 
-    private static MenuDishView toView(MenuItem item, boolean shown) {
+    private static MenuDishView toView(MenuItem item, boolean shown, CartQuantity inCart) {
         return new MenuDishView(
                 item.getId(),
                 item.getName(),
@@ -118,6 +129,8 @@ public class MenuService {
                 item.getPortion().text(),
                 item.getCategory().key(),
                 searchText(item),
-                shown);
+                shown,
+                inCart == null ? 0 : inCart.quantity(),
+                inCart == null ? 0 : inCart.maxQuantity());
     }
 }

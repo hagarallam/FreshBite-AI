@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -15,6 +16,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import com.freshbite.cart.CartQuantity;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Menu rules (F1)")
@@ -347,6 +350,65 @@ class MenuServiceTest {
 
         private List<String> shownNames(MenuView menu) {
             return shown(menu).stream().map(MenuDishView::name).toList();
+        }
+    }
+
+    @Nested
+    @DisplayName("The cart numbers on each dish card (007, FR-001, FR-002)")
+    class CartNumbers {
+
+        private MenuDishView card(MenuView menu, String name) {
+            return menu.sections().stream().flatMap(section -> section.dishes().stream())
+                    .filter(dish -> dish.name().equals(name)).findFirst().orElseThrow();
+        }
+
+        @Test
+        @DisplayName("A dish in the cart gets its quantity and how far + may go, copied as given")
+        void copiedFromTheCart() {
+            MenuItem koshari = dish("Koshari", Category.MAINS, "65.00", 30, true);
+            visibleDishes(koshari, dish("Basbousa", Category.DESSERTS, "30.00", 3, true));
+
+            MenuView menu = menuService.menu(menuService.filter(null, null),
+                    Map.of(koshari.getId(), new CartQuantity(2, 20)));
+
+            assertThat(card(menu, "Koshari").cartQuantity()).isEqualTo(2);
+            assertThat(card(menu, "Koshari").maxQuantity()).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("A dish not in the cart gets 0 and 0, so its card shows + Add")
+        void notInTheCart() {
+            MenuItem koshari = dish("Koshari", Category.MAINS, "65.00", 30, true);
+            visibleDishes(koshari, dish("Basbousa", Category.DESSERTS, "30.00", 3, true));
+
+            MenuView menu = menuService.menu(menuService.filter(null, null),
+                    Map.of(koshari.getId(), new CartQuantity(1, 20)));
+
+            assertThat(card(menu, "Basbousa").cartQuantity()).isZero();
+            assertThat(card(menu, "Basbousa").maxQuantity()).isZero();
+        }
+
+        @Test
+        @DisplayName("The menu without cart numbers still works: every card gets 0")
+        void withoutCartNumbers() {
+            visibleDishes(dish("Koshari", Category.MAINS, "65.00", 30, true));
+
+            MenuView menu = menuService.menu(menuService.filter(null, null));
+
+            assertThat(card(menu, "Koshari").cartQuantity()).isZero();
+        }
+
+        @Test
+        @DisplayName("Cart numbers stay on a card that a search hides, so it is right when shown again")
+        void keptOnHiddenCards() {
+            MenuItem koshari = dish("Koshari", Category.MAINS, "65.00", 30, true);
+            visibleDishes(koshari, dish("Basbousa", Category.DESSERTS, "30.00", 3, true));
+
+            MenuView menu = menuService.menu(menuService.filter("basb", null),
+                    Map.of(koshari.getId(), new CartQuantity(4, 20)));
+
+            assertThat(card(menu, "Koshari").shown()).isFalse();
+            assertThat(card(menu, "Koshari").cartQuantity()).isEqualTo(4);
         }
     }
 

@@ -136,7 +136,8 @@ public class CartService {
                     messageFor(status, dish),
                     counted,
                     dish.getCategory().displayName(),
-                    dish.getPortion().unit()));
+                    dish.getPortion().unit(),
+                    maxQuantityOf(dish)));
         }
         return new CartView(views, itemCount, total, AedFormat.format(total), views.isEmpty());
     }
@@ -147,6 +148,18 @@ public class CartService {
         CartView view = view(cart);
         String itemsText = view.itemCount() == 1 ? "1 item" : view.itemCount() + " items";
         return new CartSummary(view.itemCount(), itemsText, view.totalText());
+    }
+
+    /**
+     * How many of this dish a cart line may hold right now (007, FR-006): the F2 limit of 20 or the
+     * stock left, whichever is smaller; 0 when the dish is hidden or sold out. The menu card greys
+     * out + at this number; every change is still checked by {@link #check}.
+     */
+    static int maxQuantityOf(MenuItem dish) {
+        if (!dish.isActive() || dish.getStock() <= 0) {
+            return 0;
+        }
+        return Math.min(MAX_QUANTITY, dish.getStock());
     }
 
     private MenuItem findDish(long dishId) {

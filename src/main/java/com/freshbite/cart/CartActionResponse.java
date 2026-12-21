@@ -31,11 +31,12 @@ public record CartActionResponse(
     }
 
     /** One cart line as the cart page shows it. */
-    public record Line(int quantity, String lineTotalText, String message, boolean counted) {
+    public record Line(int quantity, String lineTotalText, String message, boolean counted, int maxQuantity) {
 
         static Line of(CartLineView view) {
             return view == null ? null
-                    : new Line(view.quantity(), view.lineTotalText(), view.message(), view.counted());
+                    : new Line(view.quantity(), view.lineTotalText(), view.message(), view.counted(),
+                            view.maxQuantity());
         }
     }
 }

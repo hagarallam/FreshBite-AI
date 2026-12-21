@@ -103,7 +103,7 @@
                         </div>
                         <p th:if="${dish.soldOut}" class="sold-out-note" aria-hidden="true">Sold out</p>
                         <form th:unless="${dish.soldOut}" method="post" th:action="@{/cart/add}" class="add-form"
-                              data-cart-form="add">
+                              data-cart-form="add" th:hidden="${dish.cartQuantity > 0}">
                             <input type="hidden" name="dishId" th:value="${dish.id}">
                             <input type="hidden" name="q" th:value="${menu.filter.query}">
                             <input type="hidden" name="category" th:value="${menu.filter.categoryKey}">
@@ -115,6 +115,39 @@
                                 </svg><span class="btn__label">Add</span>
                             </button>
                         </form>
+                        <!-- "− [n] +" once the dish is in the cart (007). Both controls are in the page and the one
+                             that does not apply is hidden, so the script can swap them without a reload. -->
+                        <div th:unless="${dish.soldOut}" class="card-stepper" data-card-stepper
+                             th:data-dish-id="${dish.id}" th:data-dish-name="${dish.name}"
+                             th:data-quantity="${dish.cartQuantity}" th:data-max="${dish.maxQuantity}"
+                             th:hidden="${dish.cartQuantity == 0}">
+                            <form method="post" th:action="${dish.cartQuantity <= 1} ? @{/cart/remove} : @{/cart/update}"
+                                  data-cart-form="card-step" data-step="-1">
+                                <input type="hidden" name="dishId" th:value="${dish.id}">
+                                <input th:if="${dish.cartQuantity > 1}" type="hidden" name="quantity"
+                                       th:value="${dish.cartQuantity - 1}">
+                                <input type="hidden" name="q" th:value="${menu.filter.query}">
+                                <input type="hidden" name="category" th:value="${menu.filter.categoryKey}">
+                                <input type="hidden" name="returnTo" value="menu">
+                                <button type="submit" class="card-stepper__btn"
+                                        th:attr="aria-label=|Decrease quantity of ${dish.name}|"><span
+                                        aria-hidden="true">−</span></button>
+                            </form>
+                            <span class="card-stepper__count" data-card-count><span class="visually-hidden"
+                                    th:text="${dish.name} + ' in cart: '">Koshari in cart: </span><span
+                                    data-card-number th:text="${dish.cartQuantity}">1</span></span>
+                            <form method="post" th:action="@{/cart/update}" data-cart-form="card-step" data-step="1">
+                                <input type="hidden" name="dishId" th:value="${dish.id}">
+                                <input type="hidden" name="quantity" th:value="${dish.cartQuantity + 1}">
+                                <input type="hidden" name="q" th:value="${menu.filter.query}">
+                                <input type="hidden" name="category" th:value="${menu.filter.categoryKey}">
+                                <input type="hidden" name="returnTo" value="menu">
+                                <button type="submit" class="card-stepper__btn"
+                                        th:attr="aria-label=|Increase quantity of ${dish.name}|"
+                                        th:disabled="${dish.cartQuantity > 0 and dish.cartQuantity >= dish.maxQuantity}"><span
+                                        aria-hidden="true">+</span></button>
+                            </form>
+                        </div>
                     </div>
                     <p th:if="${cartErrorDishId != null and cartErrorDishId == dish.id}" role="alert" class="alert"
                        th:text="${cartError}">Message</p>

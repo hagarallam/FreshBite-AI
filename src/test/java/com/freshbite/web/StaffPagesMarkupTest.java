@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,7 +44,7 @@ import com.freshbite.order.PaymentMethod;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@DisplayName("Staff pages follow the same look, phone and keyboard rules as the customer pages (F5)")
+@DisplayName("Staff pages follow the same look, phone and keyboard rules as the customer pages (F5, F8)")
 class StaffPagesMarkupTest {
 
     private static final Pattern CONTROL = Pattern.compile("<(input|select|textarea)\\b[^>]*>");
@@ -81,6 +82,9 @@ class StaffPagesMarkupTest {
         pages.put("dishes", html(get("/admin/dishes"), true));
         pages.put("dishes with errors", html(post("/admin/dishes/" + koshari.getId()).with(csrf())
                 .param("price", "abc").param("stock", "x").param("visible", "VISIBLE"), true));
+
+        pages.put("reports", html(get("/admin/reports?from=2026-12-14&to=2026-12-20"), true));
+        pages.put("reports, error", html(get("/admin/reports?from=2026-12-20&to=2026-12-14"), true));
     }
 
     private String html(MockHttpServletRequestBuilder request, boolean staff) throws Exception {
@@ -134,6 +138,42 @@ class StaffPagesMarkupTest {
         pages.forEach((name, html) -> assertThat(html).as(name)
                 .contains("<script src=\"/js/admin.js\" defer></script>")
                 .doesNotContain("/js/cart.js"));
+    }
+
+    @Test
+    @DisplayName("The staff header links to Reports, marked as the current page on the report page (F8)")
+    void reportsLink() {
+        pages.forEach((name, html) -> {
+            if (!name.equals("login")) {
+                assertThat(html).as(name).contains("href=\"/admin/reports\"", ">Reports</a>");
+            }
+        });
+        assertThat(pages.get("reports")).containsPattern("href=\"/admin/reports\"[^>]*aria-current=\"page\"");
+        assertThat(pages.get("orders")).doesNotContainPattern("href=\"/admin/reports\"[^>]*aria-current");
+    }
+
+    @Test
+    @DisplayName("Each report table sits in a scroll box named by its heading, and number cells are marked to line up (F8)")
+    void reportTables() {
+        String html = pages.get("reports");
+
+        for (String title : List.of("daily-title", "top-title", "method-title")) {
+            assertThat(html).containsPattern("<div class=\"report-scroll\" role=\"region\" aria-labelledby=\""
+                    + title + "\" tabindex=\"0\">");
+        }
+        assertThat(html).contains("<td class=\"report-num\">", "<label class=\"field__label\" for=\"report-from\">From</label>",
+                "<label class=\"field__label\" for=\"report-to\">To</label>", "<form class=\"report-form\" action=\"/admin/reports\" method=\"get\"");
+        assertThat(pages.get("reports, error")).doesNotContain("report-scroll");
+    }
+
+    @Test
+    @DisplayName("The stylesheet styles the report with tokens: scroll boxes, right-aligned even-width numbers, the Total row (F8)")
+    void stylesheetHasReportParts() throws IOException {
+        String css = resource("static/css/site.css");
+
+        assertThat(css).contains(".report-form", ".report-card", ".report-table tfoot th")
+                .containsPattern("\\.report-scroll \\{\\s+overflow-x: auto;")
+                .containsPattern("\\.report-table \\.report-num \\{\\s+text-align: right;\\s+font-variant-numeric: tabular-nums;");
     }
 
     @Test

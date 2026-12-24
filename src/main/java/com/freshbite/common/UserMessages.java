@@ -51,6 +51,12 @@ public final class UserMessages {
     public static final String CUSTOMER_LOGIN_LOCKED = "Too many attempts. Try again in 15 minutes.";
     public static final String DETAILS_SAVED = "Your details are saved.";
 
+    // Sales reports (F8)
+    public static final String REPORT_FROM_AFTER_TO = "The start date must be before the end date.";
+    public static final String REPORT_RANGE_TOO_LONG = "Choose a range of up to 366 days.";
+    public static final String REPORT_NO_SALES = "No sales in this period.";
+    public static final String REPORT_INVALID_DATE = "Enter a valid date.";
+
     private UserMessages() {
     }
 

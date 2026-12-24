@@ -38,7 +38,7 @@ class AccountAccessTest {
     private static final List<String> ACCOUNT_PAGES =
             List.of("/account");
     private static final List<String> STAFF_PAGES =
-            List.of("/admin", "/admin/orders", "/admin/orders/FB-0001", "/admin/dishes");
+            List.of("/admin", "/admin/orders", "/admin/orders/FB-0001", "/admin/dishes", "/admin/reports");
     private static final List<String> STAFF_POSTS = List.of("/admin/orders/FB-0001/status",
             "/admin/orders/FB-0001/cancel", "/admin/dishes/1");
 

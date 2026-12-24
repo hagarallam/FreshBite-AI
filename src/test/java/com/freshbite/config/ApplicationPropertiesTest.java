@@ -7,6 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -50,6 +52,44 @@ class ApplicationPropertiesTest {
         assertThat(read(Path.of("src/main/resources/application-mysql.properties")))
                 .contains("spring.datasource.hikari.connection-init-sql=SELECT 1")
                 .doesNotContain("LOCK_TIMEOUT 10000");
+    }
+
+    @Test
+    @DisplayName("Every sample order in data.sql is plainly fake: sample name, mobile, address, order link and payment id, none awaiting payment (F8, research R8)")
+    void sampleOrdersAreFake() throws IOException {
+        String sql = read(Path.of("src/main/resources/data.sql"));
+        Matcher row = SAMPLE_ORDER_ROW.matcher(sql);
+        int rows = 0;
+        while (row.find()) {
+            rows++;
+            String nn = row.group(1);
+            String text = row.group();
+            assertThat(text).as("sample order " + nn)
+                    .contains("'Sample Customer " + Integer.parseInt(nn) + "'")
+                    .contains("'+9715000000" + nn + "'")
+                    .contains("'Sample address " + Integer.parseInt(nn) + ", Dubai'")
+                    .doesNotContain("AWAITING_PAYMENT")
+                    .containsPattern("(NULL|'sim_sample_" + nn + "'), [0-9]");
+        }
+        assertThat(rows).as("sample orders").isEqualTo(28);
+        assertThat(countOf(sql, "INSERT INTO customer_order")).as("order inserts").isEqualTo(1);
+        assertThat(countOf(sql, "'00000000-0000-4000-8000-0000000000")).as("fake order links")
+                .isGreaterThanOrEqualTo(28);
+        assertThat(sql.toLowerCase()).as("no real-looking data")
+                .doesNotContain("@")
+                .doesNotContainPattern("cs_(test|live)_")
+                .doesNotContain("awaiting_payment");
+    }
+
+    private static final Pattern SAMPLE_ORDER_ROW =
+            Pattern.compile("^\\('00000000-0000-4000-8000-0000000000(\\d{2})', '[^\\r\\n]*", Pattern.MULTILINE);
+
+    private static int countOf(String text, String part) {
+        int count = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1)) {
+            count++;
+        }
+        return count;
     }
 
     private static List<Path> propertiesFiles() throws IOException {

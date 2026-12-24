@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Sales reports - FreshBite staff</title>
+</head>
+<body>
+<!-- F8: daily sales, top 10 dishes and cash vs card for a range of Dubai days
+     (specs/005-sales-reports contracts/report-routes.md "Report page"). Tables only, no charts. -->
+<main id="main" class="page page--staff report"
+      th:with="req=${reportRequest}, hasError=${reportRequest.message != null}">
+    <div class="page-head staff-head">
+        <h1 id="report-title">Sales reports</h1>
+        <p th:if="${report != null}" class="staff-head__page report__range" th:text="${report.rangeText()}">1 Dec 2026 to 7 Dec 2026</p>
+    </div>
+
+    <!-- A plain GET form: the report has its own address, Back works, nothing to protect (research.md R6). -->
+    <form class="report-form" th:action="@{/admin/reports}" method="get" novalidate>
+        <div class="field">
+            <label class="field__label" for="report-from">From</label>
+            <input id="report-from" name="from" type="date" th:value="${req.fromText}" autocomplete="off"
+                   th:attr="aria-invalid=${hasError ? 'true' : null},aria-describedby=${hasError ? 'report-dates-error' : null}"
+                   th:autofocus="${hasError}">
+        </div>
+        <div class="field">
+            <label class="field__label" for="report-to">To</label>
+            <input id="report-to" name="to" type="date" th:value="${req.toText}" autocomplete="off"
+                   th:attr="aria-invalid=${hasError ? 'true' : null},aria-describedby=${hasError ? 'report-dates-error' : null}">
+        </div>
+        <button class="btn report-form__button" type="submit">Show report</button>
+        <p th:if="${hasError}" id="report-dates-error" class="field__error report-form__error" role="alert"
+           th:text="${req.message}">The start date must be before the end date.</p>
+    </form>
+
+    <th:block th:if="${report != null}">
+        <p th:if="${report.empty()}" class="notice report__notice" role="status" th:text="${noSalesText}">No sales in this period.</p>
+
+        <section class="report-card" aria-labelledby="daily-title">
+            <h2 id="daily-title" class="report-card__title">Daily sales</h2>
+            <div class="report-scroll" role="region" aria-labelledby="daily-title" tabindex="0">
+                <table class="report-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col" class="report-num">Orders</th>
+                        <th scope="col" class="report-num">Revenue</th>
+                        <th scope="col" class="report-num">Average order value</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="day : ${report.days}" data-report-day>
+                        <th scope="row" class="report-table__day" th:text="${day.dateText()}">1 Dec 2026</th>
+                        <td class="report-num" th:text="${day.orders}">6</td>
+                        <td class="report-num" th:text="${day.revenueText()}">810.00 AED</td>
+                        <td class="report-num" th:text="${day.averageText()}">135.00 AED</td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr data-report-total>
+                        <th scope="row">Total</th>
+                        <td class="report-num" th:text="${report.total.orders}">42</td>
+                        <td class="report-num" th:text="${report.total.revenueText()}">5,670.00 AED</td>
+                        <td class="report-num" th:text="${report.total.averageText()}">135.00 AED</td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <a class="btn btn--quiet report-card__download" download
+               th:href="@{/admin/reports/daily-sales.csv(from=${report.range.from},to=${report.range.to})}">Download daily sales (CSV)</a>
+        </section>
+
+        <section class="report-card" aria-labelledby="top-title">
+            <h2 id="top-title" class="report-card__title">Top 10 dishes</h2>
+            <div class="report-scroll" role="region" aria-labelledby="top-title" tabindex="0">
+                <table class="report-table">
+                    <thead>
+                    <tr>
+                        <th scope="col" class="report-num">Rank</th>
+                        <th scope="col">Dish</th>
+                        <th scope="col" class="report-num">Quantity sold</th>
+                        <th scope="col" class="report-num">Revenue</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="dish : ${report.topDishes}" data-report-dish>
+                        <td class="report-num" th:text="${dish.rank}">1</td>
+                        <th scope="row" th:text="${dish.name}">Koshari</th>
+                        <td class="report-num" th:text="${dish.quantity}">68</td>
+                        <td class="report-num" th:text="${dish.revenueText()}">4,420.00 AED</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <a class="btn btn--quiet report-card__download" download
+               th:href="@{/admin/reports/top-dishes.csv(from=${report.range.from},to=${report.range.to})}">Download top dishes (CSV)</a>
+        </section>
+
+        <section class="report-card" aria-labelledby="method-title">
+            <h2 id="method-title" class="report-card__title">Cash and card</h2>
+            <div class="report-scroll" role="region" aria-labelledby="method-title" tabindex="0">
+                <table class="report-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Payment method</th>
+                        <th scope="col" class="report-num">Orders</th>
+                        <th scope="col" class="report-num">Revenue</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="method : ${report.byMethod}" data-report-method>
+                        <th scope="row" th:text="${method.label()}">Cash</th>
+                        <td class="report-num" th:text="${method.orders}">25</td>
+                        <td class="report-num" th:text="${method.revenueText()}">3,375.00 AED</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </th:block>
+</main>
+</body>
+</html>

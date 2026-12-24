@@ -122,7 +122,7 @@ class SelfHostedAssetsTest {
         return names;
     }
 
-    /** Only the dish rows: from "INSERT INTO menu_item" to the ";" that ends that statement. */
+    /** Only the dish rows: from "INSERT INTO menu_item" to the ";" that ends that statement (the F8 sample orders follow it). */
     private static String menuItemInsert(String sql) {
         int start = sql.indexOf("INSERT INTO menu_item");
         assertThat(start).as("menu_item insert in data.sql").isNotNegative();

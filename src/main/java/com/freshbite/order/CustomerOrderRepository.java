@@ -1,5 +1,6 @@
 package com.freshbite.order;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +49,40 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from CustomerOrder o where o.orderNumber = :orderNumber")
     Optional<CustomerOrder> findByOrderNumberForUpdate(@Param("orderNumber") String orderNumber);
+
+    /**
+     * The lines of every counted order placed in {@code [start, end)} (F8 FR-010, FR-011;
+     * specs/005-sales-reports research.md R2): status NEW, PREPARING, OUT_FOR_DELIVERY or DELIVERED,
+     * and a cash order or a paid card order. Only the fields a report needs: no customer column is
+     * read. Served by index {@code ix_order_created}.
+     */
+    @Query("select o.id as orderId, o.createdAt as createdAt, o.paymentMethod as paymentMethod,"
+            + " l.menuItemId as menuItemId, l.itemName as itemName, l.unitPrice as unitPrice,"
+            + " l.quantity as quantity"
+            + " from OrderLine l join l.order o"
+            + " where o.createdAt >= :start and o.createdAt < :end"
+            + " and o.status in (com.freshbite.order.OrderStatus.NEW, com.freshbite.order.OrderStatus.PREPARING,"
+            + " com.freshbite.order.OrderStatus.OUT_FOR_DELIVERY, com.freshbite.order.OrderStatus.DELIVERED)"
+            + " and (o.paymentMethod = com.freshbite.order.PaymentMethod.CASH or o.paid = true)"
+            + " order by o.createdAt, o.id, l.id")
+    List<ReportLine> reportLines(@Param("start") Instant start, @Param("end") Instant end);
+
+    /** One row of {@link #reportLines}: an order line with the order fields a report needs. */
+    interface ReportLine {
+        Long getOrderId();
+
+        Instant getCreatedAt();
+
+        PaymentMethod getPaymentMethod();
+
+        Long getMenuItemId();
+
+        String getItemName();
+
+        BigDecimal getUnitPrice();
+
+        Integer getQuantity();
+    }
 
     List<CustomerOrder> findByStatusAndCreatedAtLessThanEqualOrderByCreatedAtAsc(OrderStatus status, Instant before);
 

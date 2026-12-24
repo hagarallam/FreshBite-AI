@@ -66,7 +66,7 @@ class CustomerSessionFilterTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-        assertThat(html).contains("My account").doesNotContain(">Log in<");
+        assertThat(html).contains("My orders").doesNotContain(">Log in<");
     }
 
     @Test
@@ -80,7 +80,7 @@ class CustomerSessionFilterTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-        assertThat(html).contains(">Log in<").doesNotContain("My account");
+        assertThat(html).contains(">Log in<").doesNotContain("My orders");
         assertThat(session.isInvalid()).isTrue();
     }
 
@@ -90,7 +90,7 @@ class CustomerSessionFilterTest {
         CustomerPrincipal old = CustomerPrincipal.of(sara);
         changePassword();
 
-        mockMvc.perform(get("/account").with(AccountFixtures.customer(old)))
+        mockMvc.perform(get("/account/orders").with(AccountFixtures.customer(old)))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/login"));
     }

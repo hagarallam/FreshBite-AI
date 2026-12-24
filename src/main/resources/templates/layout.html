@@ -52,6 +52,7 @@
                     <a class="account-nav__link account-nav__link--strong" th:href="@{/signup(from=${accountFrom})}">Sign up</a>
                 </th:block>
                 <th:block th:if="${customerLoggedIn}">
+                    <a class="account-nav__link" th:href="@{/account/orders}">My orders</a>
                     <a class="account-nav__link" th:href="@{/account}">My account</a>
                     <form class="account-nav__logout" th:action="@{/logout}" method="post">
                         <button class="btn btn--quiet" type="submit">Log out</button>
@@ -66,6 +67,7 @@
                         <a class="account-menu__link" th:href="@{/signup(from=${accountFrom})}">Sign up</a>
                     </th:block>
                     <th:block th:if="${customerLoggedIn}">
+                        <a class="account-menu__link" th:href="@{/account/orders}">My orders</a>
                         <a class="account-menu__link" th:href="@{/account}">My account</a>
                         <form class="account-menu__logout" th:action="@{/logout}" method="post">
                             <button class="account-menu__link" type="submit">Log out</button>

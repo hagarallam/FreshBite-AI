@@ -43,13 +43,15 @@ public final class UserMessages {
     public static final String NEW_ORDERS_NOTICE = "New orders: reload to see them";
     public static final String NO_ORDERS_YET = "No orders yet.";
 
-    // Customer accounts (F6)
+    // Customer accounts (F6) and order history (F7)
     public static final String EMAIL_INVALID = "Enter a valid email address.";
     public static final String EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
     public static final String PASSWORD_WEAK = "Use 10 to 64 characters with at least one letter and one number.";
     public static final String CUSTOMER_LOGIN_WRONG = "Wrong email or password.";
     public static final String CUSTOMER_LOGIN_LOCKED = "Too many attempts. Try again in 15 minutes.";
     public static final String DETAILS_SAVED = "Your details are saved.";
+    public static final String NO_ACCOUNT_ORDERS = "You have no orders yet.";
+    public static final String PAYMENT_FAILED_LABEL = "Payment failed";
 
     // Sales reports (F8)
     public static final String REPORT_FROM_AFTER_TO = "The start date must be before the end date.";

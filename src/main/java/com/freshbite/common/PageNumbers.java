@@ -4,7 +4,7 @@ import java.util.regex.Pattern;
 
 /**
  * Page numbers typed in an address ({@code ?page=}): anything that is not a whole number, 0 or
- * negative is page 1 (F5 FR edge cases). Callers cap it at the last page.
+ * negative is page 1 (F5 FR edge cases, F7). Callers cap it at the last page.
  */
 public final class PageNumbers {
 

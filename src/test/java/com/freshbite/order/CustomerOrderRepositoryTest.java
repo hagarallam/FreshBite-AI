@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 
 @DataJpaTest
@@ -143,6 +146,55 @@ class CustomerOrderRepositoryTest {
     }
 
     @Test
+    @DisplayName("A customer's orders come newest first, 10 per page; the same second puts the higher number first (F7)")
+    void customerOrdersNewestFirst() {
+        CustomerOrder first = linked(77L, PLACED);
+        CustomerOrder sameSecondLow = linked(77L, PLACED.plusSeconds(60));
+        CustomerOrder sameSecondHigh = linked(77L, PLACED.plusSeconds(60));
+        CustomerOrder newest = linked(77L, PLACED.plusSeconds(120));
+        linked(78L, PLACED.plusSeconds(500)); // another account
+        repository.saveAndFlush(order(UUID.randomUUID().toString())); // a guest order
+        entityManager.clear();
+
+        List<CustomerOrder> page = repository.findByCustomerId(77L, PageRequest.of(0, 10));
+
+        assertThat(repository.countByCustomerId(77L)).isEqualTo(4);
+        assertThat(page).extracting(CustomerOrder::getId)
+                .containsExactly(newest.getId(), sameSecondHigh.getId(), sameSecondLow.getId(), first.getId());
+    }
+
+    @Test
+    @DisplayName("A customer with 25 orders gets pages of 10, 10 and 5")
+    void customerOrdersPaged() {
+        for (int i = 0; i < 25; i++) {
+            linked(79L, PLACED.plusSeconds(i));
+        }
+        entityManager.clear();
+
+        assertThat(repository.countByCustomerId(79L)).isEqualTo(25);
+        assertThat(repository.findByCustomerId(79L, PageRequest.of(0, 10))).hasSize(10);
+        assertThat(repository.findByCustomerId(79L, PageRequest.of(1, 10))).hasSize(10);
+        assertThat(repository.findByCustomerId(79L, PageRequest.of(2, 10))).hasSize(5);
+    }
+
+    @Test
+    @DisplayName("The number of items of each order is the sum of its quantities, in one query for several orders")
+    void itemCountsSumQuantities() {
+        CustomerOrder three = repository.saveAndFlush(order(UUID.randomUUID().toString())); // 2 + 1
+        CustomerOrder one = new CustomerOrder(UUID.randomUUID().toString(), "Mona Ahmed", "+971501234567",
+                "12 Al Wasl Rd, Dubai", PaymentMethod.CASH, OrderStatus.NEW, PLACED);
+        one.addLine(1L, "Koshari", new BigDecimal("65.00"), 1);
+        one = repository.saveAndFlush(one);
+        entityManager.clear();
+
+        Map<Long, Long> counts = repository.itemCounts(List.of(three.getId(), one.getId())).stream()
+                .collect(Collectors.toMap(CustomerOrderRepository.ItemCount::getOrderId,
+                        CustomerOrderRepository.ItemCount::getItems));
+
+        assertThat(counts).containsExactlyInAnyOrderEntriesOf(Map.of(three.getId(), 3L, one.getId(), 1L));
+    }
+
+    @Test
     @DisplayName("The report lines hold only counted orders: cash, or card once paid, and never cancelled or awaiting payment (F8)")
     void reportLinesOnlyCountedOrders() {
         CustomerOrder cashNew = reportOrder(PaymentMethod.CASH, OrderStatus.NEW, false, PLACED, "Cash new");
@@ -222,6 +274,14 @@ class CustomerOrderRepositoryTest {
                 order.moveTo(OrderStatus.CANCELLED);
             }
         }
+        return repository.saveAndFlush(order);
+    }
+
+    private CustomerOrder linked(long customerId, Instant placed) {
+        CustomerOrder order = new CustomerOrder(UUID.randomUUID().toString(), "Mona Ahmed", "+971501234567",
+                "12 Al Wasl Rd, Dubai", PaymentMethod.CASH, OrderStatus.NEW, placed);
+        order.addLine(1L, "Koshari", new BigDecimal("65.00"), 1);
+        order.linkToCustomer(customerId);
         return repository.saveAndFlush(order);
     }
 

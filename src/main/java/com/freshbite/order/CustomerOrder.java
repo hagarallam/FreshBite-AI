@@ -38,7 +38,7 @@ import jakarta.persistence.Table;
             @Index(name = "ix_order_status_created", columnList = "status, created_at"),
             // The staff list, newest first (F5, research.md R6).
             @Index(name = "ix_order_created", columnList = "created_at, id"),
-            // The orders of one customer, newest first (F6, specs/004-customer-accounts/data-model.md).
+            // "My orders", newest first (F7, specs/004-customer-accounts/data-model.md).
             @Index(name = "ix_order_customer", columnList = "customer_id, created_at, id")
         })
 public class CustomerOrder {
@@ -55,7 +55,7 @@ public class CustomerOrder {
     @Column(name = "order_number", unique = true, length = 12)
     private String orderNumber;
 
-    /** The account the order was placed from (F6), or null for a guest order. Set once, when placed. */
+    /** The account the order was placed from (F6, F7), or null for a guest order. Set once, when placed. */
     @Column(name = "customer_id")
     private Long customerId;
 

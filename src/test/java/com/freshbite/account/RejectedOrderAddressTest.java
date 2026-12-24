@@ -1,15 +1,21 @@
 package com.freshbite.account;
 
+import static com.freshbite.account.AccountOrderFixtures.PLACED;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.math.BigDecimal;
+import java.net.CookieManager;
+import java.net.HttpCookie;
 import java.net.Socket;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,24 +27,26 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
+import com.freshbite.common.UserMessages;
 import com.freshbite.order.CustomerOrder;
 import com.freshbite.order.CustomerOrderRepository;
-import com.freshbite.order.OrderService;
 import com.freshbite.order.OrderStatus;
 import com.freshbite.order.PaymentMethod;
 
 /**
  * Order addresses that Spring Security's firewall refuses (a {@code ../} or an encoded dot) get the
- * same "Order not found." 404 page as any other miss (R-8, SEC-4). Checked against a
+ * same "Order not found." 404 page as any other miss (F7 SC-002, R-8, SEC-4). Checked against a
  * running server with raw HTTP/1.0 requests, because MockMvc does not render error pages and HTTP
  * clients and browsers clean up {@code ../} before sending.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@DisplayName("Refused order addresses (../) show the identical \"Order not found.\" 404 page")
+@DisplayName("Refused order addresses (../) show the identical \"Order not found.\" 404 page (F7)")
 class RejectedOrderAddressTest {
 
     private static final Pattern MAIN = Pattern.compile("(?s)<main\\b.*?</main>");
+    private static final Pattern TITLE = Pattern.compile("(?s)<title>.*?</title>");
+    private static final Pattern CSRF = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"");
 
     @LocalServerPort
     private int port;
@@ -60,15 +68,30 @@ class RejectedOrderAddressTest {
         orders.deleteAll();
         accounts.deleteAll();
         sara = new AccountFixtures(accounts, hasher).account("sara@example.com");
-        CustomerOrder order = new CustomerOrder(OrderService.newPublicId(), "Sara Hassan", "+971501234567",
-                "Villa 12, Al Wasl Road, Dubai", PaymentMethod.CASH, OrderStatus.NEW,
-                Instant.parse("2026-12-18T09:30:00Z"));
-        order.addLine(1L, "Koshari", new BigDecimal("65.00"), 2);
-        order.addLine(2L, "Basbousa", new BigDecimal("30.00"), 1);
-        order.linkToCustomer(sara.getId());
-        order = orders.saveAndFlush(order);
-        order.assignOrderNumber();
-        saras = orders.saveAndFlush(order);
+        saras = new AccountOrderFixtures(orders).order(sara.getId(), PaymentMethod.CASH, OrderStatus.NEW, false,
+                PLACED, "Sara Hassan", "+971501234567", "Villa 12, Al Wasl Road, Dubai", "Koshari", "65.00", 2,
+                "Basbousa", "30.00", 1);
+    }
+
+    @Test
+    @DisplayName("A logged-in customer gets the same 404 page for ../ on her order address as for an unknown number, with no order data")
+    void customerOrderAddress() throws Exception {
+        String cookie = logIn();
+        Answer reference = raw("/account/orders/FB-9999", cookie);
+        assertThat(reference.status()).isEqualTo(404);
+        assertThat(reference.body()).contains(UserMessages.ORDER_NOT_FOUND);
+
+        for (String path : new String[] {"/account/orders/../" + saras.getOrderNumber(),
+                "/account/orders/%2e%2e/" + saras.getOrderNumber(),
+                "/account/orders/" + saras.getOrderNumber() + "/../" + saras.getOrderNumber()}) {
+            Answer answer = raw(path, cookie);
+
+            assertThat(answer.status()).as(path).isEqualTo(404);
+            assertThat(part(MAIN, answer.body())).as(path).isEqualTo(part(MAIN, reference.body()));
+            assertThat(part(TITLE, answer.body())).as(path).isEqualTo(part(TITLE, reference.body()));
+            assertThat(answer.body()).as(path).doesNotContain("Koshari", "Basbousa", "Villa 12", "160.00",
+                    "Exception", "Whitelabel");
+        }
     }
 
     @Test
@@ -98,6 +121,26 @@ class RejectedOrderAddressTest {
     // ---------- helpers ----------
 
     private record Answer(int status, String body) {
+    }
+
+    /** Logs Sara in through the real login form and returns her session cookie. */
+    private String logIn() throws Exception {
+        CookieManager cookies = new CookieManager();
+        HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).cookieHandler(cookies)
+                .followRedirects(HttpClient.Redirect.NEVER).build();
+        String loginPage = client.send(HttpRequest.newBuilder(uri("/login")).GET().build(),
+                HttpResponse.BodyHandlers.ofString()).body();
+        Matcher token = CSRF.matcher(loginPage);
+        assertThat(token.find()).as("CSRF token on the login page").isTrue();
+        String form = "email=" + encode("sara@example.com") + "&password=" + encode(AccountFixtures.PASSWORD)
+                + "&_csrf=" + encode(token.group(1));
+        HttpResponse<String> login = client.send(HttpRequest.newBuilder(uri("/login"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form)).build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(login.statusCode()).as("login redirects").isBetween(300, 399);
+        HttpCookie session = cookies.getCookieStore().getCookies().stream()
+                .filter(c -> c.getName().equals("JSESSIONID")).findFirst().orElseThrow();
+        return session.getName() + "=" + session.getValue();
     }
 
     /** Sends the path exactly as written (no clean-up of ../), over HTTP/1.0 so the body is not chunked. */
@@ -130,5 +173,13 @@ class RejectedOrderAddressTest {
         Matcher matcher = pattern.matcher(html);
         assertThat(matcher.find()).as(pattern.pattern()).isTrue();
         return matcher.group();
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private URI uri(String path) {
+        return URI.create("http://localhost:" + port + path);
     }
 }

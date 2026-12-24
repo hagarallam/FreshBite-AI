@@ -204,14 +204,14 @@ class CustomerLoginPageTest {
     }
 
     @Test
-    @DisplayName("A visitor sent to log in from My account lands on My account after logging in")
+    @DisplayName("A visitor sent to log in from My orders lands on My orders after logging in")
     void savedAccountPage() throws Exception {
-        mockMvc.perform(get("/account").session(session))
+        mockMvc.perform(get("/account/orders?page=2").session(session))
                 .andExpect(redirectedUrl("/login"));
 
         login("sara@example.com", AccountFixtures.PASSWORD)
                 .andExpect(status().isSeeOther())
-                .andExpect(header().string("Location", "/account"));
+                .andExpect(header().string("Location", "/account/orders?page=2"));
     }
 
     @Test

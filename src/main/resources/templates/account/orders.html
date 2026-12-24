@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>My orders - FreshBite</title>
+</head>
+<body>
+<!-- F7 US5: only this customer's orders, newest first, 10 per page. -->
+<main id="main" class="page page--account-orders">
+    <div class="page-head">
+        <h1 id="orders-title">My orders</h1>
+    </div>
+
+    <div th:if="${ordersPage.empty()}" class="empty-state">
+        <img class="empty-state__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="160" height="160">
+        <p class="notice empty-state__text">You have no orders yet.</p>
+        <p><a class="btn btn--primary" th:href="@{/}">Browse the menu</a></p>
+    </div>
+
+    <!-- Cards below 768 px (each cell names itself with data-label), a table from 768 px. -->
+    <table th:unless="${ordersPage.empty()}" class="order-history" aria-labelledby="orders-title">
+        <thead>
+        <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Placed</th>
+            <th scope="col">Items</th>
+            <th scope="col">Total</th>
+            <th scope="col">Status</th>
+            <th scope="col">Payment</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${ordersPage.rows}" class="order-history__row">
+            <td data-label="Order">
+                <a class="order-history__number" th:href="@{/account/orders/{n}(n=${row.orderNumber})}"
+                   th:text="${row.orderNumber}">FB-0012</a>
+            </td>
+            <td data-label="Placed" th:text="${row.placedText}">18 Dec 2026, 13:30 Dubai time</td>
+            <td data-label="Items" th:text="${row.itemsText}">3 items</td>
+            <td data-label="Total"><span class="order-history__money" th:text="${row.totalText}">160.00 AED</span></td>
+            <td data-label="Status">
+                <!-- The plain label only, never the status code (002 FR-019a, F7). -->
+                <span class="status-pill order-history__pill" th:classappend="|status-pill--${row.statusKey}|"
+                      th:text="${row.statusLabel}">Received</span>
+            </td>
+            <td data-label="Payment" th:text="${row.paidText}">Not paid</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <nav th:unless="${ordersPage.empty()}" class="order-history__pager" aria-label="Pages">
+        <a th:if="${ordersPage.hasPrevious()}" class="btn btn--quiet order-history__prev"
+           th:href="@{/account/orders(page=${ordersPage.pageNumber - 1})}">Previous</a>
+        <p class="order-history__page" th:text="${ordersPage.pageText()}">Page 1 of 1</p>
+        <a th:if="${ordersPage.hasNext()}" class="btn btn--quiet order-history__next"
+           th:href="@{/account/orders(page=${ordersPage.pageNumber + 1})}">Next</a>
+    </nav>
+</main>
+</body>
+</html>

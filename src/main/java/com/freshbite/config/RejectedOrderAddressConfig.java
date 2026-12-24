@@ -20,7 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * An order address that Spring Security's firewall refuses (for example with {@code ../} or an
  * encoded dot) gets the same "Order not found." 404 page as any other miss, so a refused address
- * never looks different from a wrong order number (R-8, SEC-4). Every other refused
+ * never looks different from a wrong order number (F7 SC-002, R-8, SEC-4). Every other refused
  * address keeps the firewall's plain 400.
  */
 @Configuration(proxyBeanMethods = false)
@@ -29,7 +29,7 @@ public class RejectedOrderAddressConfig {
     /** Request attribute set when a refused address was an order address. */
     static final String ORDER_ADDRESS_REFUSED = RejectedOrderAddressConfig.class.getName() + ".ORDER_ADDRESS_REFUSED";
 
-    private static final List<String> ORDER_ADDRESSES = List.of("/orders/");
+    private static final List<String> ORDER_ADDRESSES = List.of("/orders/", "/account/orders/");
 
     static boolean isOrderAddress(String requestUri) {
         return requestUri != null && ORDER_ADDRESSES.stream().anyMatch(requestUri::startsWith);

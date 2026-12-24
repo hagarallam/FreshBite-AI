@@ -144,7 +144,7 @@ public class SecurityConfig {
         };
     }
 
-    // ---------------------------------------------------------------- the rest of the site (F1-F4, F6)
+    // ---------------------------------------------------------------- the rest of the site (F1-F4, F6, F7)
 
     /**
      * The customer request cache: only a refused, non-background {@code GET /account/**} is remembered,

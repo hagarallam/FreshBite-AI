@@ -246,7 +246,8 @@ public class OrderService {
     }
 
     /**
-     * An order as the order page shows it, with the given status label (the plain 002 label).
+     * An order as the order pages show it, with the given status label: the plain 002 label on the
+     * private-link page, the F7 label (e.g. "Payment failed") in the customer's account.
      * Call inside a transaction: it reads the order's lines.
      */
     public static OrderView toView(CustomerOrder order, String statusLabel) {

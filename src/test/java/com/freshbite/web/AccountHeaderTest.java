@@ -31,7 +31,7 @@ import com.freshbite.support.MutableClockConfig;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(MutableClockConfig.class)
-@DisplayName("The header shows account links: Log in and Sign up for visitors, My account and Log out for customers (F6)")
+@DisplayName("The header shows account links: Log in and Sign up for visitors, My orders, My account and Log out for customers (F6)")
 class AccountHeaderTest {
 
     @Autowired
@@ -67,7 +67,7 @@ class AccountHeaderTest {
         assertThat(menu).containsPattern("<summary[^>]*>Account</summary>")
                 .containsPattern("<a[^>]*href=\"/login\\?from=/\"[^>]*>Log in</a>")
                 .containsPattern("<a[^>]*href=\"/signup\\?from=/\"[^>]*>Sign up</a>")
-                .doesNotContain("My account", "Log out");
+                .doesNotContain("My orders", "My account", "Log out");
         assertThat(html).containsPattern("<a[^>]*href=\"/login\\?from=/\"[^>]*>Log in</a>")
                 .doesNotContain("action=\"/logout\"");
     }
@@ -92,14 +92,15 @@ class AccountHeaderTest {
     }
 
     @Test
-    @DisplayName("A logged-in customer sees My account and a Log out button that posts with its CSRF token")
+    @DisplayName("A logged-in customer sees My orders, My account and a Log out button that posts with its CSRF token")
     void customerLinks() throws Exception {
         CustomerAccount account = new AccountFixtures(accounts, hasher).account("header@example.com");
 
         String html = html(get("/").with(customer(account)));
 
         String menu = menu(html);
-        assertThat(menu).containsPattern("<a[^>]*href=\"/account\"[^>]*>My account</a>")
+        assertThat(menu).containsPattern("<a[^>]*href=\"/account/orders\"[^>]*>My orders</a>")
+                .containsPattern("<a[^>]*href=\"/account\"[^>]*>My account</a>")
                 .containsPattern("(?s)<form[^>]*action=\"/logout\"[^>]*method=\"post\"[^>]*>.*?name=\"_csrf\".*?Log out")
                 .doesNotContain("Log in", "Sign up");
         assertThat(html).containsPattern(
@@ -115,7 +116,7 @@ class AccountHeaderTest {
                 .andExpect(status().isNotFound())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-        assertThat(menu(html)).contains("My account", "Log out").doesNotContain("Log in");
+        assertThat(menu(html)).contains("My orders", "My account", "Log out").doesNotContain("Log in");
     }
 
     @Test
@@ -136,6 +137,6 @@ class AccountHeaderTest {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(html).contains("FreshBite staff")
-                .doesNotContain("account-menu", "account-nav", "My account", "Sign up", "action=\"/logout\"");
+                .doesNotContain("account-menu", "account-nav", "My orders", "Sign up", "action=\"/logout\"");
     }
 }

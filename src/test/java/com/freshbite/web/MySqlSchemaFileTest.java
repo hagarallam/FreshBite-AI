@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
  * The MySQL schema (applied by hand; the app only validates it) has the F6 customer table and the
  * customer link on orders (specs/004-customer-accounts/data-model.md "MySQL schema additions").
  */
-@DisplayName("The MySQL schema file has the customer table and the order-to-customer link (F6)")
+@DisplayName("The MySQL schema file has the customer table and the order-to-customer link (F6, F7)")
 class MySqlSchemaFileTest {
 
     private static String schema;
@@ -50,7 +50,7 @@ class MySqlSchemaFileTest {
     }
 
     @Test
-    @DisplayName("Orders link to the customer with a foreign key and have an index on the customer")
+    @DisplayName("Orders link to the customer with a foreign key and have an index for \"My orders\"")
     void orderLink() {
         String table = statement("create table if not exists customer_order (");
         assertThat(table).contains("constraint fk_order_customer foreign key (customer_id) references customer (id)");

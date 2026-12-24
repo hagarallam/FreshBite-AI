@@ -36,7 +36,7 @@ import com.freshbite.support.MutableClockConfig;
 class AccountAccessTest {
 
     private static final List<String> ACCOUNT_PAGES =
-            List.of("/account");
+            List.of("/account", "/account/orders", "/account/orders/FB-0001");
     private static final List<String> STAFF_PAGES =
             List.of("/admin", "/admin/orders", "/admin/orders/FB-0001", "/admin/dishes", "/admin/reports");
     private static final List<String> STAFF_POSTS = List.of("/admin/orders/FB-0001/status",
@@ -92,7 +92,7 @@ class AccountAccessTest {
     @DisplayName("A refused background request is never the page the customer lands on after logging in")
     void fetchNeverSaved() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        mockMvc.perform(get("/account").session(session).header("X-Requested-With", "fetch"))
+        mockMvc.perform(get("/account/orders").session(session).header("X-Requested-With", "fetch"))
                 .andExpect(status().isUnauthorized());
 
         mockMvc.perform(post("/login").session(session).with(csrf())

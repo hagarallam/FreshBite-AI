@@ -90,6 +90,7 @@ class AccountPageTest {
                 .containsPattern("(?s)<textarea id=\"defaultAddress\"[^>]*autocomplete=\"street-address\"[^>]*>Villa 12, Al Wasl Road, Dubai</textarea>")
                 .containsPattern("<button[^>]*type=\"submit\"[^>]*>Save details</button>")
                 .containsPattern("role=\"status\"[^>]*aria-live=\"polite\"")
+                .containsPattern("<a[^>]*href=\"/account/orders\"[^>]*>My orders</a>")
                 .containsPattern("<script src=\"/js/account.js\" defer></script>");
     }
 

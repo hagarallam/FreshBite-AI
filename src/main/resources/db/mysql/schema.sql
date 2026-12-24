@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS customer (
 
 -- Orders (F3, F4). Matches specs/002-checkout-and-payment/data-model.md "MySQL schema additions".
 -- customer_id links each order to the customer account that placed it (F3: placing an order needs a
--- logged-in customer; F6). The column stays NULL-able only for rows made before F6.
+-- logged-in customer; F6, F7). The column stays NULL-able only for rows made before F6.
 CREATE TABLE IF NOT EXISTS customer_order (
     id                BIGINT        NOT NULL AUTO_INCREMENT,
     public_id         VARCHAR(36)   NOT NULL,
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS customer_order (
     CONSTRAINT ck_order_payment CHECK (payment_method IN ('CASH', 'CARD')),
     CONSTRAINT ck_order_total CHECK (total >= 0),
     INDEX ix_order_status_created (status, created_at),
-    -- The customer link and a customer's orders, newest first (F6). For a database made before F6, see
+    -- The customer link and "My orders", newest first (F6, F7). For a database made before F6, see
     -- the one-off statements after this table.
     CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customer (id),
     INDEX ix_order_customer (customer_id, created_at, id),

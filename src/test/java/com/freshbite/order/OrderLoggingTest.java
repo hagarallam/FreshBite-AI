@@ -77,10 +77,10 @@ class OrderLoggingTest {
 
         PlaceOrderResult.Placed placed = (PlaceOrderResult.Placed) orderService.placeOrder(cart,
                 new CheckoutForm(ADDRESS, "CASH"), null, mona);
-        assertThat(orders.findById(placed.orderId()).orElseThrow().getCustomerName()).isEqualTo(NAME);
+        assertThat(orders.findByPublicId(placed.publicId()).orElseThrow().getCustomerName()).isEqualTo(NAME);
 
         assertThat(output.getAll()).contains(placed.orderNumber())
-                .doesNotContain(NAME, "Fakename", MOBILE, "509876543", ADDRESS, "Fake Street");
+                .doesNotContain(NAME, "Fakename", MOBILE, "509876543", ADDRESS, "Fake Street", placed.publicId());
     }
 
     @Test
@@ -99,19 +99,20 @@ class OrderLoggingTest {
     @DisplayName("Card orders (F4): placing, paying, cancelling and expiring log no name, mobile, address, card number or key")
     void cardOrderLog(CapturedOutput output) {
         PlaceOrderResult.Placed paid = placeCard();
-        CustomerOrder paidOrder = orders.findById(paid.orderId()).orElseThrow();
+        CustomerOrder paidOrder = orders.findByPublicId(paid.publicId()).orElseThrow();
         practiceGateway.markPaidByVisitor(paidOrder.getStripeSessionId());
         paymentService.confirmReturn(paidOrder.getStripeSessionId());
 
         PlaceOrderResult.Placed cancelled = placeCard();
-        paymentService.cancelByCustomer(String.valueOf(cancelled.orderId()));
+        paymentService.cancelByCustomer(cancelled.publicId());
 
         PlaceOrderResult.Placed expired = placeCard();
-        CustomerOrder expiredOrder = orders.findById(expired.orderId()).orElseThrow();
+        CustomerOrder expiredOrder = orders.findByPublicId(expired.publicId()).orElseThrow();
         paymentService.cancelExpiredUnpaid(expiredOrder.getCreatedAt().plus(Duration.ofMinutes(31)));
 
         assertThat(output.getAll()).contains(paid.orderNumber(), cancelled.orderNumber(), expired.orderNumber())
-                .doesNotContain(NAME, "Fakename", MOBILE, "509876543", ADDRESS, "Fake Street", "4242", "sk_test");
+                .doesNotContain(NAME, "Fakename", MOBILE, "509876543", ADDRESS, "Fake Street", "4242", "sk_test",
+                        paid.publicId(), cancelled.publicId(), expired.publicId());
     }
 
     private PlaceOrderResult.Placed placeCard() {

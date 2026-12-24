@@ -24,20 +24,23 @@ import com.freshbite.menu.MenuItemRepository;
 /**
  * Staff edits of a dish's price, stock and visibility (F5 US4, FR-022 to FR-029; research.md R9):
  * <ul>
- * <li>price: a number, stored with 2 decimals (the form itself asks for at least 0.01);</li>
+ * <li>price: digits with up to 2 decimals, 0.01 to 10,000.00, stored with 2 decimals;</li>
  * <li>stock: a whole number, 0 to 10,000; the typed value replaces the stock (FR-029);</li>
  * <li>visible: VISIBLE or HIDDEN;</li>
  * <li>all or nothing: one wrong value and nothing is saved. The dish row is locked while it is
  * saved, like at checkout, so stock never goes below 0.</li>
  * </ul>
- * Stock takes only ASCII digits, so "٦٥", "1e3", "+5" or "65,50" are refused there.
+ * Only ASCII digits are accepted, so "٦٥", "1e3", "+5" or "65,50" are refused.
  */
 @Service
 public class AdminMenuService {
 
     private static final Logger log = LoggerFactory.getLogger(AdminMenuService.class);
 
+    private static final Pattern PRICE = Pattern.compile("[0-9]{1,5}(\\.[0-9]{1,2})?");
     private static final Pattern STOCK = Pattern.compile("[0-9]{1,5}");
+    private static final BigDecimal MIN_PRICE = new BigDecimal("0.01");
+    private static final BigDecimal MAX_PRICE = new BigDecimal("10000.00");
     static final int MAX_STOCK = 10_000;
 
     private final MenuItemRepository dishes;
@@ -112,13 +115,14 @@ public class AdminMenuService {
         return new DishUpdateResult.Saved(view(dish));
     }
 
-    /** The typed price as a number with 2 decimals; null when it is not a number. */
+    /** 0.01 to 10,000.00 with up to 2 decimals, scale 2; null when refused. */
     static BigDecimal parsePrice(String text) {
-        try {
-            return new BigDecimal(text.strip()).setScale(2, RoundingMode.HALF_UP);
-        } catch (NumberFormatException e) {
+        String value = text.strip();
+        if (!PRICE.matcher(value).matches()) {
             return null;
         }
+        BigDecimal price = new BigDecimal(value).setScale(2, RoundingMode.UNNECESSARY);
+        return price.compareTo(MIN_PRICE) < 0 || price.compareTo(MAX_PRICE) > 0 ? null : price;
     }
 
     /** 0 to 10,000; null when refused. */

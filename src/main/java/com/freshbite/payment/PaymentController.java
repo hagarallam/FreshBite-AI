@@ -40,15 +40,15 @@ public class PaymentController {
         PaymentService.ReturnResult result = paymentService.confirmReturn(sessionId);
         return switch (result.outcome()) {
             case PAID -> {
-                if (PendingCardOrder.is(session, result.orderId())) {
+                if (PendingCardOrder.is(session, result.publicId())) {
                     PendingCardOrder.clear(session);
                 }
-                yield seeOther("/orders/" + result.orderId());
+                yield seeOther("/orders/" + result.publicId());
             }
             case NOT_PAID -> {
-                if (PendingCardOrder.is(session, result.orderId())) {
+                if (PendingCardOrder.is(session, result.publicId())) {
                     flash.addFlashAttribute(FLASH_MESSAGE, UserMessages.PAYMENT_NOT_CONFIRMED);
-                    yield seeOther("/orders/" + result.orderId());
+                    yield seeOther("/orders/" + result.publicId());
                 }
                 yield notConfirmed(model);   // another browser: no redirect, no order data
             }
@@ -57,15 +57,15 @@ public class PaymentController {
     }
 
     @GetMapping("/payment/cancel")
-    public ModelAndView paymentCancel(@RequestParam(name = "order", required = false) String orderId,
+    public ModelAndView paymentCancel(@RequestParam(name = "order", required = false) String publicId,
             HttpSession session, RedirectAttributes flash) {
-        PaymentService.CancelResult result = paymentService.cancelByCustomer(orderId);
-        boolean mine = PendingCardOrder.is(session, result.orderId());
+        PaymentService.CancelResult result = paymentService.cancelByCustomer(publicId);
+        boolean mine = PendingCardOrder.is(session, result.publicId());
         if (result.outcome() != PaymentService.CancelOutcome.CANCELLED) {
             if (mine && result.outcome() != PaymentService.CancelOutcome.UNAVAILABLE) {
                 PendingCardOrder.clear(session);
             }
-            return seeOther("/orders/" + result.orderId());
+            return seeOther("/orders/" + result.publicId());
         }
         if (mine) {
             cartService.refill(CartController.cartOf(session), result.lines());

@@ -6,7 +6,6 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -41,9 +40,8 @@ public class MenuItem {
     @Column(name = "category", nullable = false, length = 20)
     private Category category;
 
-    /** AED, 0.01 to 10,000.00, always 2 decimals (R-1). The same CHECK as db/mysql/schema.sql. */
-    @Column(name = "price", nullable = false, precision = 7, scale = 2,
-            check = @CheckConstraint(name = "chk_menu_item_price", constraint = "price >= 0.01 and price <= 10000.00"))
+    /** AED, 0.01 to 10,000.00, always 2 decimals (R-1). */
+    @Column(name = "price", nullable = false, precision = 7, scale = 2)
     private BigDecimal price;
 
     /** Portions left, 0 to 10,000. */

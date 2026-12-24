@@ -7,7 +7,7 @@ public sealed interface PlaceOrderResult {
      * The order exists. {@code redirect} is where the visitor goes next: the confirmation page for
      * cash, the payment page for card ({@code awaitingPayment}).
      */
-    record Placed(Long orderId, String orderNumber, String redirect, boolean awaitingPayment)
+    record Placed(String publicId, String orderNumber, String redirect, boolean awaitingPayment)
             implements PlaceOrderResult {
     }
 

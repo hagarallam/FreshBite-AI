@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Locale;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@DisplayName("Coming back to an order through its page /orders/{id} (F3)")
+@DisplayName("Coming back to an order through its private link (F3, R-8)")
 class OrderPageTest {
 
     private static final Instant PLACED = Instant.parse("2026-12-18T10:05:00Z");
@@ -46,7 +47,7 @@ class OrderPageTest {
     @Test
     @DisplayName("The link opens in a new browser with the number, lines, total, payment, status, Dubai time and delivery details")
     void opensInNewSession() throws Exception {
-        String html = page("/orders/" + order.getId());
+        String html = page("/orders/" + order.getPublicId());
 
         assertThat(html).contains("Order " + order.getOrderNumber(),
                 "2 ×", "Koshari", "65.00 AED", "130.00 AED",
@@ -61,20 +62,20 @@ class OrderPageTest {
     @Test
     @DisplayName("The page tells the customer to keep the link private and safe (FR-020)")
     void keepPrivateNote() throws Exception {
-        assertThat(page("/orders/" + order.getId())).contains("class=\"notice notice--private\"",
+        assertThat(page("/orders/" + order.getPublicId())).contains("class=\"notice notice--private\"",
                 "Keep this link private and safe: anyone who has it can see your delivery details, and it is the only way back to your order.");
     }
 
     @Test
     @DisplayName("Search engines are asked not to index the order page")
     void noIndex() throws Exception {
-        assertThat(page("/orders/" + order.getId())).contains("<meta name=\"robots\" content=\"noindex\">");
+        assertThat(page("/orders/" + order.getPublicId())).contains("<meta name=\"robots\" content=\"noindex\">");
     }
 
     @Test
     @DisplayName("Every answer sends Referrer-Policy: same-origin, so the private link never leaks to other sites")
     void referrerPolicy() throws Exception {
-        mockMvc.perform(get("/orders/" + order.getId()))
+        mockMvc.perform(get("/orders/" + order.getPublicId()))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Referrer-Policy", "same-origin"));
         mockMvc.perform(get("/")).andExpect(header().string("Referrer-Policy", "same-origin"));
@@ -85,16 +86,20 @@ class OrderPageTest {
     void escaped() throws Exception {
         CustomerOrder tricky = saveOrder("<b>Mona</b>", OrderStatus.NEW);
 
-        String html = page("/orders/" + tricky.getId());
+        String html = page("/orders/" + tricky.getPublicId());
 
         assertThat(html).contains("&lt;b&gt;Mona&lt;/b&gt;").doesNotContain("<b>Mona</b>");
     }
 
     @Test
-    @DisplayName("An unknown id, an order number, the stored UUID or a malformed id: \"Order not found.\" with 404 and none of the order's data")
+    @DisplayName("A plain id, an order number, a changed character, upper case or an unknown link: \"Order not found.\" with 404 and none of the order's data")
     void notFound() throws Exception {
-        for (String path : new String[] {"/orders/999999999", "/orders/" + order.getOrderNumber(),
-                "/orders/" + order.getPublicId(), "/orders/" + order.getId() + "x", "/orders/abc"}) {
+        String id = order.getPublicId();
+        char last = id.charAt(id.length() - 1);
+        String changed = id.substring(0, id.length() - 1) + (last == '0' ? '1' : '0');
+        for (String path : new String[] {"/orders/" + order.getId(), "/orders/12", "/orders/" + order.getOrderNumber(),
+                "/orders/" + changed, "/orders/" + id.toUpperCase(Locale.ROOT),
+                "/orders/" + OrderService.newPublicId(), "/orders/" + id + "x", "/orders/ " + id}) {
             String body = mockMvc.perform(get(path))
                     .andExpect(status().isNotFound())
                     .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -105,11 +110,13 @@ class OrderPageTest {
     }
 
     @Test
-    @DisplayName("A malformed and an unknown id get exactly the same 404 page")
+    @DisplayName("A malformed, an upper-case and an unknown link get exactly the same 404 page, so a link cannot be guessed piece by piece")
     void sameAnswerForEveryBadLink() throws Exception {
-        String malformed = notFoundBody("/orders/abc");
-        String unknown = notFoundBody("/orders/999999999");
+        String malformed = notFoundBody("/orders/12");
+        String upperCase = notFoundBody("/orders/" + order.getPublicId().toUpperCase(Locale.ROOT));
+        String unknown = notFoundBody("/orders/" + OrderService.newPublicId());
 
+        assertThat(upperCase).isEqualTo(malformed);
         assertThat(unknown).isEqualTo(malformed);
     }
 
@@ -126,7 +133,7 @@ class OrderPageTest {
     void statusLabels(OrderStatus status) throws Exception {
         CustomerOrder other = saveOrder("Mona Ahmed", status);
 
-        String html = page("/orders/" + other.getId());
+        String html = page("/orders/" + other.getPublicId());
 
         assertThat(html).contains("data-order-status>" + status.customerLabel() + "<");
         for (OrderStatus code : OrderStatus.values()) {
@@ -137,7 +144,7 @@ class OrderPageTest {
     @Test
     @DisplayName("The page keeps its parts in the same order: heading and status, lines and total, details, the keep-private note, the way back")
     void sameLayout() throws Exception {
-        String html = page("/orders/" + order.getId()).replaceAll("\\s+", " ");
+        String html = page("/orders/" + order.getPublicId()).replaceAll("\\s+", " ");
 
         assertThat(html).containsSubsequence(
                 "<section class=\"order-hero\" aria-labelledby=\"order-heading\">",

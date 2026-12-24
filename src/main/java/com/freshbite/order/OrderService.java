@@ -46,8 +46,9 @@ public class OrderService {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
-    /** An order id as it appears in the order page address, e.g. "7" in /orders/7. */
-    private static final Pattern ORDER_ID = Pattern.compile("[0-9]{1,18}");
+    /** A canonical, lower-case UUID: the only shape of a private order link (R-8, research.md R6). */
+    private static final Pattern PUBLIC_ID =
+            Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
     private final CheckoutService checkoutService;
     private final CartService cartService;
@@ -155,7 +156,7 @@ public class OrderService {
             account.setDefaultAddressIfMissing(details.address());
         }
 
-        String next = "/orders/" + order.getId();
+        String next = "/orders/" + order.getPublicId();
         if (order.getPaymentMethod() == PaymentMethod.CARD) {
             CheckoutSession payment;
             try {
@@ -172,7 +173,7 @@ public class OrderService {
 
         emptyCartAfterCommit(cart);
         log.info("Order {} placed ({})", order.getOrderNumber(), order.getPaymentMethod());
-        return new PlaceOrderResult.Placed(order.getId(), order.getOrderNumber(), next,
+        return new PlaceOrderResult.Placed(order.getPublicId(), order.getOrderNumber(), next,
                 order.getPaymentMethod() == PaymentMethod.CARD);
     }
 
@@ -232,16 +233,15 @@ public class OrderService {
     }
 
     /**
-     * The order with this id, as in /orders/7. A malformed id is refused before any database query,
-     * and every unknown or malformed id gives the same "Order not found."
+     * The order behind a private link. A malformed id is refused before any database query, and
+     * every unknown or malformed id gives the same "Order not found." (research.md R6).
      */
     @Transactional(readOnly = true)
-    public OrderView view(String id) {
-        Long orderId = parseOrderId(id);
-        if (orderId == null) {
+    public OrderView view(String publicId) {
+        if (!isPublicId(publicId)) {
             throw new OrderNotFoundException();
         }
-        CustomerOrder order = orders.findById(orderId).orElseThrow(OrderNotFoundException::new);
+        CustomerOrder order = orders.findByPublicId(publicId).orElseThrow(OrderNotFoundException::new);
         return toView(order, order.getStatus().customerLabel());
     }
 
@@ -274,9 +274,9 @@ public class OrderService {
                 order.getAddress());
     }
 
-    /** The order id in an address or form value ("7"), or null when it is not a plain number. */
-    public static Long parseOrderId(String value) {
-        return value != null && ORDER_ID.matcher(value).matches() ? Long.valueOf(value) : null;
+    /** True for a canonical, lower-case UUID: the only shape of a private order link (research.md R6). */
+    public static boolean isPublicId(String value) {
+        return value != null && PUBLIC_ID.matcher(value).matches();
     }
 
     /** A random version 4 UUID (122 random bits from SecureRandom): the private link (R-8). */

@@ -102,7 +102,7 @@ class StripePaymentGatewayTest {
             Map<String, String> form = only("POST", "/v1/checkout/sessions").form();
             assertThat(form)
                     .containsEntry("success_url", "https://freshbite.test/payment/return?session_id={CHECKOUT_SESSION_ID}")
-                    .containsEntry("cancel_url", "https://freshbite.test/payment/cancel?order=7")
+                    .containsEntry("cancel_url", "https://freshbite.test/payment/cancel?order=" + PUBLIC_ID)
                     .containsEntry("client_reference_id", PUBLIC_ID)
                     .containsEntry("metadata[order_number]", "FB-0007");
         }
@@ -275,7 +275,6 @@ class StripePaymentGatewayTest {
                 "Villa 12, Al Wasl Road, Dubai", PaymentMethod.CARD, OrderStatus.AWAITING_PAYMENT, PLACED);
         order.addLine(1L, "Koshari", new BigDecimal("65.00"), 2);
         order.addLine(2L, "Basbousa", new BigDecimal("30.00"), 1);
-        ReflectionTestUtils.setField(order, "id", 7L);
         ReflectionTestUtils.setField(order, "orderNumber", "FB-0007");
         return order;
     }

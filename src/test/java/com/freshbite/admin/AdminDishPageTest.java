@@ -78,14 +78,14 @@ class AdminDishPageTest {
     }
 
     @Test
-    @DisplayName("Each field has a label, price is a number box from 0.01, stock a text box with a keyboard hint, and On the menu is a select")
+    @DisplayName("Each field has a label, price and stock are text boxes with a keyboard hint, and On the menu is a select")
     void fields() throws Exception {
         String html = dishesPage();
         long id = koshari.getId();
 
         assertThat(html)
                 .contains("<label class=\"field__label\" for=\"price-" + id + "\">Price (AED)</label>")
-                .containsPattern("<input id=\"price-" + id + "\" name=\"price\" type=\"number\" min=\"0.01\" step=\"0.01\" inputmode=\"decimal\"[^>]*value=\"65.00\"")
+                .containsPattern("<input id=\"price-" + id + "\" name=\"price\" type=\"text\" inputmode=\"decimal\"[^>]*value=\"65.00\"")
                 .contains("<label class=\"field__label\" for=\"stock-" + id + "\">Stock</label>")
                 .containsPattern("<input id=\"stock-" + id + "\" name=\"stock\" type=\"text\" inputmode=\"numeric\"[^>]*value=\"12\"")
                 .contains("<label class=\"field__label\" for=\"visible-" + id + "\">On the menu</label>")
@@ -110,12 +110,12 @@ class AdminDishPageTest {
     void wrongValues() throws Exception {
         long id = koshari.getId();
         String html = mockMvc.perform(post("/admin/dishes/" + id).with(staff()).with(csrf())
-                        .param("price", "5,55").param("stock", "abc").param("visible", "HIDDEN"))
+                        .param("price", "5.555").param("stock", "abc").param("visible", "HIDDEN"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(html)
-                .containsPattern("<input id=\"price-" + id + "\"[^>]*value=\"5,55\"[^>]*aria-invalid=\"true\"[^>]*aria-describedby=\"price-error-" + id + "\"[^>]*autofocus=\"autofocus\">")
+                .containsPattern("<input id=\"price-" + id + "\"[^>]*value=\"5\\.555\"[^>]*aria-invalid=\"true\"[^>]*aria-describedby=\"price-error-" + id + "\"[^>]*autofocus=\"autofocus\">")
                 .containsPattern("<p id=\"price-error-" + id + "\" class=\"field__error\" role=\"alert\" data-field-error=\"price\">"
                         + UserMessages.PRICE_INVALID.replace(".", "\\.") + "</p>")
                 .containsPattern("<input id=\"stock-" + id + "\"[^>]*value=\"abc\"[^>]*aria-invalid=\"true\"[^>]*aria-describedby=\"stock-error-" + id + "\"[^>]*>")

@@ -94,8 +94,9 @@ class AdminMenuServiceTest {
     }
 
     @ParameterizedTest(name = "price \"{0}\" is refused")
-    @ValueSource(strings = {"10,000.00", "65,50", "6 5", "", "abc"})
-    @DisplayName("Prices that are not numbers give \"Enter a price from 0.01 to 10,000.00 with up to 2 decimals.\" and nothing is saved")
+    @ValueSource(strings = {"0", "0.00", "-5", "5.555", "10000.01", "10,000.00", "65,50", "1e3", "6 5", "٦٥", "", "+5",
+            "٥", "abc"})
+    @DisplayName("Wrong prices give \"Enter a price from 0.01 to 10,000.00 with up to 2 decimals.\" and nothing is saved")
     void wrongPrices(String typed) {
         DishUpdateResult result = save(typed, "3", "HIDDEN");
 
@@ -134,7 +135,7 @@ class AdminMenuServiceTest {
     @Test
     @DisplayName("Both wrong: both messages, nothing saved")
     void bothWrong() {
-        DishUpdateResult result = save("abc", "-1", "VISIBLE");
+        DishUpdateResult result = save("0", "-1", "VISIBLE");
 
         assertThat(((DishUpdateResult.Invalid) result).fieldErrors())
                 .containsEntry("price", UserMessages.PRICE_INVALID)

@@ -58,11 +58,11 @@
         <span class="staff-badge" data-badge-hidden th:hidden="${dish.visible}">Hidden</span>
         <span class="staff-badge staff-badge--sold-out" data-badge-sold-out th:hidden="${!dish.soldOut}">Sold out</span>
     </div>
-    <form class="dish-form" th:action="@{/admin/dishes/{id}(id=${dish.id})}" method="post" data-dish-form>
+    <form class="dish-form" th:action="@{/admin/dishes/{id}(id=${dish.id})}" method="post" novalidate data-dish-form>
         <div class="field" th:classappend="${dish.priceError != null} ? 'field--invalid'">
             <label class="field__label" th:for="|price-${dish.id}|">Price (AED)</label>
-            <input th:id="|price-${dish.id}|" name="price" type="number" min="0.01" step="0.01" inputmode="decimal"
-                   autocomplete="off" th:value="${dish.price}"
+            <input th:id="|price-${dish.id}|" name="price" type="text" inputmode="decimal" autocomplete="off"
+                   maxlength="20" th:value="${dish.price}"
                    th:attr="aria-invalid=${dish.priceError != null ? 'true' : null},aria-describedby=${dish.priceError != null ? 'price-error-' + dish.id : null}"
                    th:autofocus="${edited and dish.priceError != null}">
             <p th:id="|price-error-${dish.id}|" class="field__error" role="alert" data-field-error="price"

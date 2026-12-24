@@ -70,7 +70,7 @@ class AdminDishFetchTest {
     @Test
     @DisplayName("Wrong values answer 422 with the exact messages per field, and nothing is saved")
     void wrongValues() throws Exception {
-        mockMvc.perform(save("abc", "20000", "VISIBLE").with(user("admin").roles("ADMIN")).with(csrf()))
+        mockMvc.perform(save("0", "20000", "VISIBLE").with(user("admin").roles("ADMIN")).with(csrf()))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.ok").value(false))
                 .andExpect(jsonPath("$.dishId").value(koshari.getId()))

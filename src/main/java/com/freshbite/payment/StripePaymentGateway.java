@@ -67,7 +67,7 @@ public class StripePaymentGateway implements PaymentGateway {
                 .putMetadata("order_number", order.getOrderNumber())
                 .setExpiresAt(order.getCreatedAt().plus(EXPIRES_AFTER).getEpochSecond())
                 .setSuccessUrl(baseUrl + "/payment/return?session_id={CHECKOUT_SESSION_ID}")
-                .setCancelUrl(baseUrl + "/payment/cancel?order=" + order.getId());
+                .setCancelUrl(baseUrl + "/payment/cancel?order=" + order.getPublicId());
         for (OrderLine line : order.getLines()) {
             params.addLineItem(SessionCreateParams.LineItem.builder()
                     .setQuantity((long) line.getQuantity())

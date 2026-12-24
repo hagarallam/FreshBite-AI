@@ -179,9 +179,9 @@ class AccountOrderPageTest {
     }
 
     @Test
-    @DisplayName("The order page of her order (/orders/{id}) still opens for anyone, with no login")
+    @DisplayName("The private link of her order still opens for anyone, with no login (R-8)")
     void privateLinkStillWorks() throws Exception {
-        String html = mockMvc.perform(get("/orders/" + saras.getId()).session(new MockHttpSession()))
+        String html = mockMvc.perform(get("/orders/" + saras.getPublicId()).session(new MockHttpSession()))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 

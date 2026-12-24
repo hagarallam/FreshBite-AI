@@ -81,7 +81,7 @@ class StaffPagesMarkupTest {
         pages.put("cancel", html(get("/admin/orders/" + n + "/cancel?from=list&page=1"), true));
         pages.put("dishes", html(get("/admin/dishes"), true));
         pages.put("dishes with errors", html(post("/admin/dishes/" + koshari.getId()).with(csrf())
-                .param("price", "abc").param("stock", "x").param("visible", "VISIBLE"), true));
+                .param("price", "0").param("stock", "x").param("visible", "VISIBLE"), true));
 
         pages.put("reports", html(get("/admin/reports?from=2026-12-14&to=2026-12-20"), true));
         pages.put("reports, error", html(get("/admin/reports?from=2026-12-20&to=2026-12-14"), true));

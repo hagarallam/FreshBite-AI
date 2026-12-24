@@ -95,12 +95,12 @@ class RejectedOrderAddressTest {
     }
 
     @Test
-    @DisplayName("The order page address gets the same 404 page for ../ as for an unknown order")
+    @DisplayName("The private order address gets the same 404 page for ../ as for an unknown link")
     void guestOrderAddress() throws Exception {
         Answer reference = raw("/orders/FB-0012", null);
         assertThat(reference.status()).isEqualTo(404);
 
-        for (String path : new String[] {"/orders/../" + saras.getId(), "/orders/%2e%2e/x"}) {
+        for (String path : new String[] {"/orders/../" + saras.getPublicId(), "/orders/%2e%2e/x"}) {
             Answer answer = raw(path, null);
 
             assertThat(answer.status()).as(path).isEqualTo(404);

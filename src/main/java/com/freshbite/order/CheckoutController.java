@@ -85,12 +85,12 @@ public class CheckoutController {
     public Object checkout(HttpServletRequest request, Model model) {
         HttpSession session = request.getSession();
         PaymentService.Prefill prefill = model.getAttribute("prefill") instanceof PaymentService.Prefill p ? p : null;
-        Long pending = PendingCardOrder.of(session);
+        String pending = PendingCardOrder.of(session);
         if (pending != null) {
             // Back from the provider's page without paying (research.md R9).
             PaymentService.CancelResult result = cancelPending(pending, session);
             if (result != null && result.outcome() == PaymentService.CancelOutcome.PAID) {
-                return seeOther("/orders/" + result.orderId());
+                return seeOther("/orders/" + result.publicId());
             }
             if (result != null && result.outcome() == PaymentService.CancelOutcome.CANCELLED) {
                 cartService.refill(CartController.cartOf(session), result.lines());
@@ -109,10 +109,10 @@ public class CheckoutController {
     }
 
     /** Settles this session's unpaid card order; null when there is nothing to settle any more. */
-    private PaymentService.CancelResult cancelPending(Long orderId, HttpSession session) {
+    private PaymentService.CancelResult cancelPending(String publicId, HttpSession session) {
         PendingCardOrder.clear(session);
         try {
-            return paymentService.cancelByCustomer(String.valueOf(orderId));
+            return paymentService.cancelByCustomer(publicId);
         } catch (OrderNotFoundException e) {
             return null;   // removed meanwhile: nothing to give back
         }
@@ -213,7 +213,7 @@ public class CheckoutController {
     /** A card order waits for payment: this browser may get its cart back if the payment fails (FR-030). */
     private static void remember(PlaceOrderResult.Placed placed, HttpSession session) {
         if (placed.awaitingPayment()) {
-            PendingCardOrder.set(session, placed.orderId());
+            PendingCardOrder.set(session, placed.publicId());
         }
     }
 

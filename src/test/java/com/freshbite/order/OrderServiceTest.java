@@ -98,7 +98,7 @@ class OrderServiceTest {
 
             PlaceOrderResult.Placed placed = place(CASH_FORM);
 
-            inOrder(placed.orderId(), order -> {
+            inOrder(placed.publicId(), order -> {
                 assertThat(order.getStatus()).isEqualTo(OrderStatus.NEW);
                 assertThat(order.getPaymentMethod()).isEqualTo(PaymentMethod.CASH);
                 assertThat(order.isPaid()).isFalse();
@@ -115,7 +115,7 @@ class OrderServiceTest {
             assertThat(stockOf(koshari)).isEqualTo(28);
             assertThat(stockOf(basbousa)).isEqualTo(19);
             assertThat(cart.lines()).isEmpty();
-            assertThat(placed.redirect()).isEqualTo("/orders/" + placed.orderId());
+            assertThat(placed.redirect()).isEqualTo("/orders/" + placed.publicId());
         }
 
         @Test
@@ -127,7 +127,7 @@ class OrderServiceTest {
 
             PlaceOrderResult.Placed placed = place(CASH_FORM);
 
-            inOrder(placed.orderId(), order -> {
+            inOrder(placed.publicId(), order -> {
                 BigDecimal sum = order.getLines().stream().map(OrderLine::lineTotal)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                 assertThat(order.getTotal()).isEqualByComparingTo(sum).isEqualByComparingTo("295.00");
@@ -141,7 +141,7 @@ class OrderServiceTest {
 
             PlaceOrderResult.Placed placed = place(CASH_FORM);
 
-            inOrder(placed.orderId(), order -> {
+            inOrder(placed.publicId(), order -> {
                 assertThat(order.getMobile()).isEqualTo(AccountFixtures.MOBILE).isEqualTo("+971501234567");
                 assertThat(order.getCustomerName()).isEqualTo(AccountFixtures.NAME);
                 assertThat(order.getAddress()).isEqualTo("Villa 12, Al Wasl Road, Dubai");
@@ -161,7 +161,7 @@ class OrderServiceTest {
 
             PlaceOrderResult.Placed placed = place(CASH_FORM);
 
-            inOrder(placed.orderId(), order -> {
+            inOrder(placed.publicId(), order -> {
                 assertThat(order.getLines().get(0).getUnitPrice()).isEqualByComparingTo("70.00");
                 assertThat(order.getTotal()).isEqualByComparingTo("140.00");
             });
@@ -175,11 +175,11 @@ class OrderServiceTest {
 
             setPrice(koshari, "99.00");
 
-            inOrder(placed.orderId(), order -> {
+            inOrder(placed.publicId(), order -> {
                 assertThat(order.getLines().get(0).getUnitPrice()).isEqualByComparingTo("65.00");
                 assertThat(order.getTotal()).isEqualByComparingTo("130.00");
             });
-            assertThat(orderService.view(String.valueOf(placed.orderId())).totalText()).isEqualTo("130.00 AED");
+            assertThat(orderService.view(placed.publicId()).totalText()).isEqualTo("130.00 AED");
         }
     }
 
@@ -308,17 +308,17 @@ class OrderServiceTest {
             add(koshari, 1);
             PlaceOrderResult.Placed second = place(CASH_FORM);
 
-            long firstId = orders.findById(first.orderId()).orElseThrow().getId();
-            long secondId = orders.findById(second.orderId()).orElseThrow().getId();
+            long firstId = orders.findByPublicId(first.publicId()).orElseThrow().getId();
+            long secondId = orders.findByPublicId(second.publicId()).orElseThrow().getId();
             assertThat(secondId).isEqualTo(firstId + 1);
             assertThat(first.orderNumber()).isEqualTo(String.format("FB-%04d", firstId));
             assertThat(second.orderNumber()).isEqualTo(String.format("FB-%04d", secondId));
-            assertThat(orders.findById(second.orderId()).orElseThrow().getOrderNumber())
+            assertThat(orders.findByPublicId(second.publicId()).orElseThrow().getOrderNumber())
                     .isEqualTo(second.orderNumber());
         }
 
         @Test
-        @DisplayName("The stored public id is a lower-case version 4 UUID, unique over 1,000 orders")
+        @DisplayName("The private link id is a lower-case version 4 UUID, unique over 1,000 orders")
         void uuidVersion4AndUnique() {
             Set<String> seen = new HashSet<>();
             for (int i = 0; i < 1000; i++) {
@@ -328,6 +328,17 @@ class OrderServiceTest {
                 seen.add(id);
             }
             assertThat(seen).hasSize(1000);
+        }
+
+        @Test
+        @DisplayName("A placed order gets such a link, never its plain id")
+        void placedOrderLink() {
+            add(koshari, 1);
+
+            PlaceOrderResult.Placed placed = place(CASH_FORM);
+
+            assertThat(UUID.fromString(placed.publicId()).version()).isEqualTo(4);
+            assertThat(placed.redirect()).matches("/orders/[0-9a-f-]{36}");
         }
     }
 
@@ -381,7 +392,7 @@ class OrderServiceTest {
 
             PlaceOrderResult.Placed placed = place(CASH_FORM);
 
-            inOrder(placed.orderId(), order -> assertThat(order.getCustomerId()).isEqualTo(buyer));
+            inOrder(placed.publicId(), order -> assertThat(order.getCustomerId()).isEqualTo(buyer));
         }
     }
 
@@ -415,7 +426,7 @@ class OrderServiceTest {
 
             PlaceOrderResult result = placeFor(omar, new CheckoutForm(TYPED, "CASH"));
 
-            inOrder(((PlaceOrderResult.Placed) result).orderId(), order -> {
+            inOrder(((PlaceOrderResult.Placed) result).publicId(), order -> {
                 assertThat(order.getCustomerName()).isEqualTo("Omar S. Said");
                 assertThat(order.getMobile()).isEqualTo("+971551234567");
                 assertThat(order.getCustomerId()).isEqualTo(omar.getId());
@@ -455,7 +466,7 @@ class OrderServiceTest {
             PlaceOrderResult result = placeFor(omar, new CheckoutForm(TYPED, "CASH", true));
 
             assertThat(defaultAddressOf(omar)).isEqualTo("Villa 7, Al Barsha 2, Dubai");
-            inOrder(((PlaceOrderResult.Placed) result).orderId(),
+            inOrder(((PlaceOrderResult.Placed) result).publicId(),
                     order -> assertThat(order.getAddress()).isEqualTo(TYPED));
         }
 
@@ -543,8 +554,8 @@ class OrderServiceTest {
         assertThat(cart.lines()).as("cart").isEqualTo(expectedCart);
     }
 
-    private void inOrder(Long orderId, Consumer<CustomerOrder> check) {
-        transaction.executeWithoutResult(status -> check.accept(orders.findById(orderId).orElseThrow()));
+    private void inOrder(String publicId, Consumer<CustomerOrder> check) {
+        transaction.executeWithoutResult(status -> check.accept(orders.findByPublicId(publicId).orElseThrow()));
     }
 
     private static String numberFor(long id) {

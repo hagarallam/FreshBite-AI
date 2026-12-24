@@ -15,21 +15,21 @@ public final class PendingCardOrder {
     private PendingCardOrder() {
     }
 
-    /** The id of this session's unpaid card order, or null. */
-    public static Long of(HttpSession session) {
+    /** The public id of this session's unpaid card order, or null. */
+    public static String of(HttpSession session) {
         if (session == null) {
             return null;
         }
-        return session.getAttribute(SESSION_ATTRIBUTE) instanceof Long orderId ? orderId : null;
+        return session.getAttribute(SESSION_ATTRIBUTE) instanceof String publicId ? publicId : null;
     }
 
-    public static void set(HttpSession session, Long orderId) {
-        session.setAttribute(SESSION_ATTRIBUTE, orderId);
+    public static void set(HttpSession session, String publicId) {
+        session.setAttribute(SESSION_ATTRIBUTE, publicId);
     }
 
-    /** True when this session placed the order {@code orderId}. */
-    public static boolean is(HttpSession session, Long orderId) {
-        return orderId != null && orderId.equals(of(session));
+    /** True when this session placed the order {@code publicId}. */
+    public static boolean is(HttpSession session, String publicId) {
+        return publicId != null && publicId.equals(of(session));
     }
 
     public static void clear(HttpSession session) {

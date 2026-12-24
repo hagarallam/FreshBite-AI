@@ -21,11 +21,11 @@ public class SimulatedPaymentGateway implements PaymentGateway {
     static final Duration LIFETIME = Duration.ofMinutes(30);
 
     /** One practice payment. */
-    public record PracticeSession(String sessionId, String publicId, String orderNumber, BigDecimal amount,
+    public record PracticeSession(String sessionId, Long orderId, String orderNumber, BigDecimal amount,
             Instant expiresAt, State state) {
 
         PracticeSession with(State next) {
-            return new PracticeSession(sessionId, publicId, orderNumber, amount, expiresAt, next);
+            return new PracticeSession(sessionId, orderId, orderNumber, amount, expiresAt, next);
         }
     }
 
@@ -41,7 +41,7 @@ public class SimulatedPaymentGateway implements PaymentGateway {
     @Override
     public CheckoutSession createCheckout(CustomerOrder order, String baseUrl) {
         String id = "sim_" + UUID.randomUUID();
-        sessions.put(id, new PracticeSession(id, order.getPublicId(), order.getOrderNumber(), order.getTotal(),
+        sessions.put(id, new PracticeSession(id, order.getId(), order.getOrderNumber(), order.getTotal(),
                 order.getCreatedAt().plus(LIFETIME), State.OPEN));
         return new CheckoutSession(id, "/payment/simulated/" + id);
     }

@@ -37,7 +37,7 @@ class PaymentServiceTest extends CardOrderTestBase {
 
             assertThat(result).isInstanceOf(PlaceOrderResult.Placed.class);
             PlaceOrderResult.Placed placed = (PlaceOrderResult.Placed) result;
-            CustomerOrder order = order(placed.publicId());
+            CustomerOrder order = order(placed.orderId());
             assertThat(order.getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
             assertThat(order.getPaymentMethod()).isEqualTo(PaymentMethod.CARD);
             assertThat(order.isPaid()).isFalse();
@@ -45,7 +45,7 @@ class PaymentServiceTest extends CardOrderTestBase {
             assertThat(order.getStripeSessionId()).startsWith("cs_test_fake_");
             assertThat(placed.awaitingPayment()).isTrue();
             assertThat(placed.redirect()).isEqualTo(FakePaymentGateway.REDIRECT_PREFIX + order.getStripeSessionId());
-            assertThat(gateway.createdFor()).containsExactly(placed.publicId());
+            assertThat(gateway.createdFor()).containsExactly(order.getPublicId());
             assertThat(stockOf(koshari)).isEqualTo(28);
             assertThat(stockOf(basbousa)).isEqualTo(19);
             assertThat(cart.lines()).isEmpty();
@@ -107,7 +107,7 @@ class PaymentServiceTest extends CardOrderTestBase {
             PaymentService.ReturnResult result = paymentService.confirmReturn(order.getStripeSessionId());
 
             assertThat(result).isEqualTo(new PaymentService.ReturnResult(PaymentService.ReturnOutcome.PAID,
-                    order.getPublicId()));
+                    order.getId()));
             CustomerOrder after = order(order.getPublicId());
             assertThat(after.getStatus()).isEqualTo(OrderStatus.NEW);
             assertThat(after.isPaid()).isTrue();
@@ -175,7 +175,7 @@ class PaymentServiceTest extends CardOrderTestBase {
         void cancelled() {
             CustomerOrder order = placeCardOrder();
 
-            PaymentService.CancelResult result = paymentService.cancelByCustomer(order.getPublicId());
+            PaymentService.CancelResult result = paymentService.cancelByCustomer(String.valueOf(order.getId()));
 
             assertThat(result.outcome()).isEqualTo(PaymentService.CancelOutcome.CANCELLED);
             assertThat(result.lines()).isEqualTo(Map.of(koshari.getId(), 2, basbousa.getId(), 1));
@@ -196,7 +196,7 @@ class PaymentServiceTest extends CardOrderTestBase {
             CustomerOrder order = placeCardOrder();
             gateway.answer(order.getStripeSessionId(), ProviderStatus.PAID);
 
-            PaymentService.CancelResult result = paymentService.cancelByCustomer(order.getPublicId());
+            PaymentService.CancelResult result = paymentService.cancelByCustomer(String.valueOf(order.getId()));
 
             assertThat(result.outcome()).isEqualTo(PaymentService.CancelOutcome.PAID);
             CustomerOrder after = order(order.getPublicId());
@@ -212,7 +212,7 @@ class PaymentServiceTest extends CardOrderTestBase {
             CustomerOrder order = placeCardOrder();
             gateway.paidDuringExpire(true);
 
-            assertThat(paymentService.cancelByCustomer(order.getPublicId()).outcome())
+            assertThat(paymentService.cancelByCustomer(String.valueOf(order.getId())).outcome())
                     .isEqualTo(PaymentService.CancelOutcome.PAID);
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.NEW);
             assertThat(stockOf(koshari)).isEqualTo(28);
@@ -222,9 +222,9 @@ class PaymentServiceTest extends CardOrderTestBase {
         @DisplayName("An order already cancelled or paid is not changed again")
         void notPending() {
             CustomerOrder order = placeCardOrder();
-            paymentService.cancelByCustomer(order.getPublicId());
+            paymentService.cancelByCustomer(String.valueOf(order.getId()));
 
-            PaymentService.CancelResult again = paymentService.cancelByCustomer(order.getPublicId());
+            PaymentService.CancelResult again = paymentService.cancelByCustomer(String.valueOf(order.getId()));
 
             assertThat(again.outcome()).isEqualTo(PaymentService.CancelOutcome.NOT_PENDING);
             assertThat(stockOf(koshari)).isEqualTo(30);   // returned once, not twice
@@ -236,7 +236,7 @@ class PaymentServiceTest extends CardOrderTestBase {
             CustomerOrder order = placeCardOrder();
             gateway.unavailable(true);
 
-            assertThat(paymentService.cancelByCustomer(order.getPublicId()).outcome())
+            assertThat(paymentService.cancelByCustomer(String.valueOf(order.getId())).outcome())
                     .isEqualTo(PaymentService.CancelOutcome.UNAVAILABLE);
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
             assertThat(stockOf(koshari)).isEqualTo(28);
@@ -247,7 +247,7 @@ class PaymentServiceTest extends CardOrderTestBase {
         void unknownOrder() {
             assertThatThrownBy(() -> paymentService.cancelByCustomer("6f1c2b0e-8f2a-4c1e-9b7d-3a5e2d1c0b9a"))
                     .isInstanceOf(OrderNotFoundException.class);
-            assertThatThrownBy(() -> paymentService.cancelByCustomer("1")).isInstanceOf(OrderNotFoundException.class);
+            assertThatThrownBy(() -> paymentService.cancelByCustomer("999999999")).isInstanceOf(OrderNotFoundException.class);
             assertThatThrownBy(() -> paymentService.cancelByCustomer(null)).isInstanceOf(OrderNotFoundException.class);
         }
 
@@ -258,7 +258,7 @@ class PaymentServiceTest extends CardOrderTestBase {
             hide(basbousa);
             setStock(koshari, 9_999);
 
-            paymentService.cancelByCustomer(order.getPublicId());
+            paymentService.cancelByCustomer(String.valueOf(order.getId()));
 
             assertThat(stockOf(basbousa)).isEqualTo(20);
             assertThat(stockOf(koshari)).isEqualTo(10_000);
@@ -273,9 +273,9 @@ class PaymentServiceTest extends CardOrderTestBase {
         @DisplayName("A payment confirmed after the cancel: stays CANCELLED, paid = true, payment session kept, stock unchanged")
         void paidAfterCancel() {
             CustomerOrder order = placeCardOrder();
-            paymentService.cancelByCustomer(order.getPublicId());
+            paymentService.cancelByCustomer(String.valueOf(order.getId()));
 
-            assertThat(paymentService.markPaid(order.getStripeSessionId())).contains(order.getPublicId());
+            assertThat(paymentService.markPaid(order.getStripeSessionId())).contains(order.getId());
 
             CustomerOrder after = order(order.getPublicId());
             assertThat(after.getStatus()).isEqualTo(OrderStatus.CANCELLED);

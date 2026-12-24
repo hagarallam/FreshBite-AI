@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Dishes - FreshBite staff</title>
+</head>
+<body>
+<!-- F5 US4: price, stock and visible/hidden for every dish, hidden ones included. -->
+<main id="main" class="page page--staff">
+    <div class="page-head staff-head">
+        <h1>Dishes</h1>
+    </div>
+
+    <section th:each="section : ${dishCategories}" class="staff-category"
+             th:attr="aria-labelledby=|category-${sectionStat.index}|">
+        <h2 th:id="|category-${sectionStat.index}|" th:text="${section.name}">Mains</h2>
+        <ul class="dish-admin-grid">
+            <th:block th:each="dish : ${section.dishes}">
+                <li th:replace="~{admin/fragments :: dishCard(${dish}, ${editedDishId != null and editedDishId == dish.id})}"></li>
+            </th:block>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

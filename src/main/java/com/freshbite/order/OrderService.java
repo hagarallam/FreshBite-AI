@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -45,9 +46,8 @@ public class OrderService {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
-    /** A canonical, lower-case UUID: the only shape of a private order link (R-8, research.md R6). */
-    private static final Pattern PUBLIC_ID =
-            Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+    /** An order id as it appears in the order page address, e.g. "7" in /orders/7. */
+    private static final Pattern ORDER_ID = Pattern.compile("[0-9]{1,18}");
 
     private final CheckoutService checkoutService;
     private final CartService cartService;
@@ -155,7 +155,7 @@ public class OrderService {
             account.setDefaultAddressIfMissing(details.address());
         }
 
-        String next = "/orders/" + order.getPublicId();
+        String next = "/orders/" + order.getId();
         if (order.getPaymentMethod() == PaymentMethod.CARD) {
             CheckoutSession payment;
             try {
@@ -172,7 +172,7 @@ public class OrderService {
 
         emptyCartAfterCommit(cart);
         log.info("Order {} placed ({})", order.getOrderNumber(), order.getPaymentMethod());
-        return new PlaceOrderResult.Placed(order.getPublicId(), order.getOrderNumber(), next,
+        return new PlaceOrderResult.Placed(order.getId(), order.getOrderNumber(), next,
                 order.getPaymentMethod() == PaymentMethod.CARD);
     }
 
@@ -198,6 +198,22 @@ public class OrderService {
     }
 
     /**
+     * Staff cancel an undelivered order (F5, R-4): its stock goes back and it becomes CANCELLED. Runs
+     * in the caller's transaction, which has already locked the order row (research.md R7).
+     *
+     * @throws IllegalStateException if the order cannot be cancelled by staff
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Map<Long, Integer> cancelByStaff(CustomerOrder lockedOrder) {
+        if (!lockedOrder.getStatus().staffCanCancel()) {
+            throw new IllegalStateException("Staff cannot cancel an order in status " + lockedOrder.getStatus());
+        }
+        Map<Long, Integer> returned = returnStock(lockedOrder);
+        lockedOrder.moveTo(OrderStatus.CANCELLED);
+        return returned;
+    }
+
+    /**
      * Adds an order's quantities back to its dishes, capped at 10,000 (R-4). The dish rows are
      * locked in id order, the same order {@code placeOrder} uses, so the two never wait on each
      * other in a circle. Hidden dishes get their stock back and stay hidden.
@@ -216,21 +232,22 @@ public class OrderService {
     }
 
     /**
-     * The order behind a private link. A malformed id is refused before any database query, and
-     * every unknown or malformed id gives the same "Order not found." (research.md R6).
+     * The order with this id, as in /orders/7. A malformed id is refused before any database query,
+     * and every unknown or malformed id gives the same "Order not found."
      */
     @Transactional(readOnly = true)
-    public OrderView view(String publicId) {
-        if (!isPublicId(publicId)) {
+    public OrderView view(String id) {
+        Long orderId = parseOrderId(id);
+        if (orderId == null) {
             throw new OrderNotFoundException();
         }
-        CustomerOrder order = orders.findByPublicId(publicId).orElseThrow(OrderNotFoundException::new);
+        CustomerOrder order = orders.findById(orderId).orElseThrow(OrderNotFoundException::new);
         return toView(order, order.getStatus().customerLabel());
     }
 
     /**
-     * An order as the order page shows it, with the given status label: the plain 002 label on the
-     * private-link page. Call inside a transaction: it reads the order's lines.
+     * An order as the order page shows it, with the given status label (the plain 002 label).
+     * Call inside a transaction: it reads the order's lines.
      */
     public static OrderView toView(CustomerOrder order, String statusLabel) {
         List<OrderLineView> lines = order.getLines().stream()
@@ -256,9 +273,9 @@ public class OrderService {
                 order.getAddress());
     }
 
-    /** True for a canonical, lower-case UUID: the only shape of a private order link (research.md R6). */
-    public static boolean isPublicId(String value) {
-        return value != null && PUBLIC_ID.matcher(value).matches();
+    /** The order id in an address or form value ("7"), or null when it is not a plain number. */
+    public static Long parseOrderId(String value) {
+        return value != null && ORDER_ID.matcher(value).matches() ? Long.valueOf(value) : null;
     }
 
     /** A random version 4 UUID (122 random bits from SecureRandom): the private link (R-8). */

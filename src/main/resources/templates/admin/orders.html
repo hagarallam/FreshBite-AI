@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Orders - FreshBite staff</title>
+</head>
+<body>
+<!-- F5 US2: every cash order and every paid card order, newest first, 20 per page. -->
+<main id="main" class="page page--staff" th:attr="data-seen-count=${staffPageData.seenCount}">
+    <div class="page-head staff-head">
+        <h1 id="orders-title">Orders</h1>
+        <p class="staff-head__page" th:text="|Page ${staffPageData.pageNumber} of ${staffPageData.totalPages}|">Page 1 of 1</p>
+    </div>
+
+    <!-- Filled by admin.js when the 30-second check finds new orders; the page never moves (FR-012b). -->
+    <div class="staff-notice" role="status" aria-live="polite" hidden data-new-orders
+         th:attr="data-notice-text=${newOrdersNotice}"></div>
+
+    <p th:if="${staffError != null}" class="alert" role="alert" th:text="${staffError}">This status change is not allowed.</p>
+
+    <div th:if="${staffPageData.empty()}" class="empty-state">
+        <img class="empty-state__art" th:src="@{/images/placeholders/cloche.svg}" alt="" width="160" height="160">
+        <p class="notice empty-state__text">No orders yet.</p>
+    </div>
+
+    <table th:unless="${staffPageData.empty()}" class="staff-table" aria-labelledby="orders-title">
+        <thead>
+        <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Placed</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Mobile</th>
+            <th scope="col">Total</th>
+            <th scope="col">Payment</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <th:block th:each="row : ${staffPageData.rows}">
+            <tr th:replace="~{admin/fragments :: row(${row}, ${staffPageData.pageNumber})}"></tr>
+        </th:block>
+        </tbody>
+    </table>
+
+    <nav th:if="${staffPageData.totalPages > 1}" class="staff-pager" aria-label="Pages">
+        <a th:if="${staffPageData.hasPrevious()}" class="btn btn--quiet"
+           th:href="@{/admin/orders(page=${staffPageData.pageNumber - 1})}">Previous</a>
+        <a th:if="${staffPageData.hasNext()}" class="btn btn--quiet"
+           th:href="@{/admin/orders(page=${staffPageData.pageNumber + 1})}">Next</a>
+    </nav>
+
+    <dialog th:replace="~{admin/fragments :: cancelDialog}"></dialog>
+</main>
+</body>
+</html>

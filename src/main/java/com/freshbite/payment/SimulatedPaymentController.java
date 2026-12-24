@@ -61,6 +61,6 @@ public class SimulatedPaymentController {
             return PaymentController.notConfirmed(model);
         }
         return PaymentController.seeOther(UriComponentsBuilder.fromPath("/payment/cancel")
-                .queryParam("order", practice.get().publicId()).build().encode().toUriString());
+                .queryParam("order", practice.get().orderId()).build().encode().toUriString());
     }
 }

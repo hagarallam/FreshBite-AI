@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Staff login - FreshBite</title>
+</head>
+<body>
+<!-- F5 US1: one staff account; a wrong username and a wrong password get the same message. -->
+<main id="main" class="page page--staff-login">
+    <section class="summary-card staff-login" aria-labelledby="login-title">
+        <h1 id="login-title" class="staff-login__title">Staff login</h1>
+
+        <p th:if="${loggedOut}" class="notice" role="status">You are logged out.</p>
+
+        <form class="staff-login__form" th:action="@{/admin/login}" method="post" novalidate data-login-form>
+            <p th:if="${loginError != null}" class="alert" role="alert" th:text="${loginError}">Wrong username or password.</p>
+
+            <div class="field">
+                <label class="field__label" for="username">Username</label>
+                <input id="username" name="username" type="text" autocomplete="username" maxlength="80"
+                       autocapitalize="none" spellcheck="false" required th:value="${username}"
+                       th:autofocus="${#strings.isEmpty(username)}">
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password"
+                       maxlength="200" required th:autofocus="${!#strings.isEmpty(username)}">
+            </div>
+
+            <button class="btn btn--primary staff-login__submit" type="submit" data-busy-text="Logging in…">Log in</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

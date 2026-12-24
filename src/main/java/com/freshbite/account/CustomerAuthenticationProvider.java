@@ -12,7 +12,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 /**
  * Adapts {@link CustomerLoginService#check} to Spring Security (research.md R3). Built in
- * SecurityConfig only, never a bean, so it can never join another login.
+ * SecurityConfig for the site chain only, never a bean, so it can never join the staff login.
  */
 public class CustomerAuthenticationProvider implements AuthenticationProvider {
 

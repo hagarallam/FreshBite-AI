@@ -111,7 +111,7 @@ class SimulatedPaymentPageTest {
                 .andExpect(status().isSeeOther())
                 .andReturn().getResponse().getHeader("Location");
         CustomerOrder order = onlyOrder();
-        assertThat(orderLink).isEqualTo("/orders/" + order.getPublicId());
+        assertThat(orderLink).isEqualTo("/orders/" + order.getId());
         assertThat(order.getStatus()).isEqualTo(OrderStatus.NEW);
         assertThat(order.isPaid()).isTrue();
         assertThat(page(orderLink)).contains("Paid");
@@ -136,7 +136,7 @@ class SimulatedPaymentPageTest {
         String cancel = mockMvc.perform(post(location + "/cancel").session(session).with(csrf()))
                 .andExpect(status().isSeeOther())
                 .andReturn().getResponse().getHeader("Location");
-        assertThat(cancel).isEqualTo("/payment/cancel?order=" + order.getPublicId());
+        assertThat(cancel).isEqualTo("/payment/cancel?order=" + order.getId());
 
         MvcResult result = mockMvc.perform(get(cancel).session(session))
                 .andExpect(status().isSeeOther())

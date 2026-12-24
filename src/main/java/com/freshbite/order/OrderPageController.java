@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 /**
- * The confirmation page behind the private link (contracts/ui-routes.md "GET /orders/{publicId}").
- * Unknown and malformed links get the same "Order not found." page with 404.
+ * The order confirmation page, addressed by the order's id ("GET /orders/{id}", e.g. /orders/7).
+ * Unknown and malformed ids get the same "Order not found." page with 404.
  */
 @Controller
 public class OrderPageController {
@@ -18,9 +18,9 @@ public class OrderPageController {
         this.orderService = orderService;
     }
 
-    @GetMapping("/orders/{publicId}")
-    public String order(@PathVariable("publicId") String publicId, Model model) {
-        model.addAttribute("order", orderService.view(publicId));
+    @GetMapping("/orders/{id}")
+    public String order(@PathVariable("id") String id, Model model) {
+        model.addAttribute("order", orderService.view(id));
         model.addAttribute("noIndex", true);
         return "order/confirmation";
     }

@@ -40,8 +40,8 @@ import com.freshbite.support.MutableClockConfig;
 
 /**
  * The F6 pages follow the same look, phone and keyboard rules as the other customer pages (UI-1 to
- * UI-12, USE-1, USE-3). The new pages have their own class instead of being added one by one to the
- * older per-page tests.
+ * UI-12, USE-1, USE-3). Like StaffPagesMarkupTest for F5, the new pages have their own class
+ * instead of being added one by one to the older per-page tests.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

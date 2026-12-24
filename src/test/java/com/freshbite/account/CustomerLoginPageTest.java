@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.freshbite.admin.StaffGuardAccess;
+import com.freshbite.admin.StaffLoginGuard;
 import com.freshbite.cart.Cart;
 import com.freshbite.cart.CartController;
 import com.freshbite.common.UserMessages;
@@ -36,8 +39,11 @@ import com.freshbite.support.MutableClockConfig;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(MutableClockConfig.class)
-@DisplayName("Customer login and logout pages: one message for every wrong login, and the lock (F6)")
+@DisplayName("Customer login and logout pages: one message for every wrong login, the lock, and staff kept apart (F6)")
 class CustomerLoginPageTest {
+
+    /** The made-up staff password of the test profile (src/test/resources/application-test.properties). */
+    private static final String STAFF_PASSWORD = "test-staff-password-not-real";
 
     @Autowired
     private MockMvc mockMvc;
@@ -49,6 +55,9 @@ class CustomerLoginPageTest {
     private CustomerPasswordHasher hasher;
 
     @Autowired
+    private StaffLoginGuard staffGuard;
+
+    @Autowired
     private MutableClock clock;
 
     private MockHttpSession session;
@@ -58,8 +67,14 @@ class CustomerLoginPageTest {
     void setUp() {
         accounts.deleteAll();
         clock.set(MutableClockConfig.START);
+        StaffGuardAccess.reset(staffGuard);
         session = new MockHttpSession();
         sara = new AccountFixtures(accounts, hasher).account("sara@example.com");
+    }
+
+    @AfterEach
+    void clearStaffLock() {
+        StaffGuardAccess.reset(staffGuard);
     }
 
     private ResultActions login(String email, String password) throws Exception {
@@ -278,5 +293,51 @@ class CustomerLoginPageTest {
         login("sara@example.com", AccountFixtures.PASSWORD);
         mockMvc.perform(post("/logout").session(session)).andExpect(status().isForbidden());
         assertThat(loggedIn()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("The staff username and password do not work on the customer login: \"Wrong email or password.\"")
+    void staffCredentialsRefusedHere() throws Exception {
+        login("admin", STAFF_PASSWORD).andExpect(header().string("Location", "/login"));
+
+        assertThat(loginPage()).contains(UserMessages.CUSTOMER_LOGIN_WRONG);
+        assertThat(loggedIn()).isNull();
+    }
+
+    @Test
+    @DisplayName("A customer's email and password do not work on the staff login: \"Wrong username or password.\"")
+    void customerCredentialsRefusedOnStaffLogin() throws Exception {
+        mockMvc.perform(post("/admin/login").session(session).with(csrf())
+                        .param("username", "sara@example.com").param("password", AccountFixtures.PASSWORD))
+                .andExpect(status().isSeeOther());
+
+        String html = mockMvc.perform(get("/admin/login").session(session))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(html).contains(UserMessages.STAFF_LOGIN_WRONG);
+        assertThat(loggedIn()).isNull();
+    }
+
+    @Test
+    @DisplayName("5 wrong customer logins do not lock the staff login")
+    void customerTriesDoNotLockStaff() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            login("sara@example.com", "Wrong2026pass");
+        }
+
+        assertThat(staffGuard.isLocked()).isFalse();
+    }
+
+    @Test
+    @DisplayName("5 wrong staff logins do not lock any customer account")
+    void staffTriesDoNotLockCustomers() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/admin/login").with(csrf()).param("username", "admin").param("password", "wrong"));
+        }
+        assertThat(staffGuard.isLocked()).isTrue();
+
+        login("sara@example.com", AccountFixtures.PASSWORD)
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/"));
+        assertThat(accounts.findById(sara.getId()).orElseThrow().getLockedUntil()).isNull();
     }
 }

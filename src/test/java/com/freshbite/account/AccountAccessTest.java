@@ -27,15 +27,20 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.freshbite.support.MutableClockConfig;
 
-/** Who may open the customer pages (F6 FR-019; R1). */
+/** Who may open the customer pages, and customers never reach staff pages (F6 FR-019, F5; R1). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(MutableClockConfig.class)
-@DisplayName("Account pages are for logged-in customers only (F6)")
+@DisplayName("Account pages are for logged-in customers only; customers never reach staff pages (F6)")
 class AccountAccessTest {
 
-    private static final List<String> ACCOUNT_PAGES = List.of("/account");
+    private static final List<String> ACCOUNT_PAGES =
+            List.of("/account");
+    private static final List<String> STAFF_PAGES =
+            List.of("/admin", "/admin/orders", "/admin/orders/FB-0001", "/admin/dishes");
+    private static final List<String> STAFF_POSTS = List.of("/admin/orders/FB-0001/status",
+            "/admin/orders/FB-0001/cancel", "/admin/dishes/1");
 
     @Autowired
     private MockMvc mockMvc;
@@ -105,6 +110,18 @@ class AccountAccessTest {
         mockMvc.perform(get("/login").with(staff())).andExpect(status().isForbidden());
         mockMvc.perform(post("/account").with(staff()).with(csrf()).param("name", "Admin"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("A logged-in customer gets 403 on every staff page and every staff action")
+    void customerNeverReachesStaffPages() throws Exception {
+        for (String path : STAFF_PAGES) {
+            mockMvc.perform(get(path).with(customer(sara))).andExpect(status().isForbidden());
+        }
+        for (String path : STAFF_POSTS) {
+            mockMvc.perform(post(path).with(customer(sara)).with(csrf()).param("status", "CANCELLED"))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     @Test

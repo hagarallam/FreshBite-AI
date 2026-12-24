@@ -36,6 +36,8 @@ import jakarta.persistence.Table;
 @Table(name = "customer_order",
         indexes = {
             @Index(name = "ix_order_status_created", columnList = "status, created_at"),
+            // The staff list, newest first (F5, research.md R6).
+            @Index(name = "ix_order_created", columnList = "created_at, id"),
             // The orders of one customer, newest first (F6, specs/004-customer-accounts/data-model.md).
             @Index(name = "ix_order_customer", columnList = "customer_id, created_at, id")
         })

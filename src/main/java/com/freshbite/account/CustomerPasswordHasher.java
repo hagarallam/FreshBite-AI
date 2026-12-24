@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * digest (44 ASCII characters in Base64) and that is hashed with bcrypt, cost 12. The stored value
  * is a standard bcrypt hash, and every character of the password counts.
  *
- * <p>Deliberately not a {@code PasswordEncoder} bean, so it can never replace another encoder.
+ * <p>Deliberately not a {@code PasswordEncoder} bean, so it can never replace the staff encoder.
  */
 @Component
 public class CustomerPasswordHasher {

@@ -3,10 +3,11 @@ package com.freshbite.common;
 import java.util.Locale;
 
 /**
- * User-facing messages, word for word from docs/REQUIREMENTS.md (F1 to F4, F6; "Order not found."
- * is the SEC-4 wording). See the "Exact messages used by this feature" lists in
- * specs/001-menu-and-cart/data-model.md, specs/002-checkout-and-payment/data-model.md and
- * specs/004-customer-accounts/data-model.md, plus the login-only checkout message in docs/REQUIREMENTS.md F3.
+ * User-facing messages, word for word from docs/REQUIREMENTS.md (F1 to F8; "Order not found."
+ * is the F7/SEC-4 wording). See the "Exact messages used by this feature" lists in
+ * specs/001-menu-and-cart/data-model.md, specs/002-checkout-and-payment/data-model.md,
+ * specs/003-staff-admin/data-model.md, specs/004-customer-accounts/data-model.md and
+ * specs/005-sales-reports/data-model.md, plus the login-only checkout message in docs/REQUIREMENTS.md F3.
  */
 public final class UserMessages {
 
@@ -32,6 +33,16 @@ public final class UserMessages {
     public static final String PAYMENT_NOT_CONFIRMED = "We could not confirm your payment.";
     public static final String CARD_UNAVAILABLE = "Card payment is unavailable right now. Please choose cash on delivery.";
 
+    // Staff admin (F5)
+    public static final String STAFF_LOGIN_WRONG = "Wrong username or password.";
+    public static final String STAFF_LOGIN_LOCKED = "Too many attempts. Try again in 15 minutes.";
+    public static final String STATUS_CHANGE_NOT_ALLOWED = "This status change is not allowed.";
+    public static final String PRICE_INVALID = "Enter a price from 0.01 to 10,000.00 with up to 2 decimals.";
+    public static final String STOCK_INVALID = "Stock must be 0 to 10,000.";
+    public static final String CANCEL_QUESTION = "Cancel order %s?";
+    public static final String NEW_ORDERS_NOTICE = "New orders: reload to see them";
+    public static final String NO_ORDERS_YET = "No orders yet.";
+
     // Customer accounts (F6)
     public static final String EMAIL_INVALID = "Enter a valid email address.";
     public static final String EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
@@ -56,6 +67,11 @@ public final class UserMessages {
     /** "Sorry, Hawawshi is not available right now." */
     public static String notAvailable(String dishName) {
         return String.format(Locale.ROOT, NOT_AVAILABLE, dishName);
+    }
+
+    /** "Cancel order FB-0007?" (F5: asked before staff cancel an order) */
+    public static String cancelQuestion(String orderNumber) {
+        return String.format(Locale.ROOT, CANCEL_QUESTION, orderNumber);
     }
 
     /** "Om Ali is no longer available." (F3: hidden or sold out when the order is placed) */

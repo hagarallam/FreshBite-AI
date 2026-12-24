@@ -114,7 +114,7 @@ class ErrorPageTest {
     @Test
     @DisplayName("An order link that does not exist shows the friendly \"Order not found.\" page with 404 and no technical details")
     void orderNotFoundPage() throws Exception {
-        for (String path : new String[] {"/orders/12", "/orders/FB-0012",
+        for (String path : new String[] {"/orders/999999999", "/orders/FB-0012",
                 "/orders/3f2b8c1e-0000-4000-8000-000000000000", "/orders/3F2B8C1E-0000-4000-8000-000000000000"}) {
             HttpResponse<String> response = get(path);
 

@@ -82,7 +82,7 @@ class CheckoutFetchTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ok").value(true))
                 .andExpect(jsonPath("$.redirect").value(org.hamcrest.Matchers.matchesPattern(
-                        "/orders/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}")));
+                        "/orders/[0-9]+")));
 
         assertThat(orders.count()).isEqualTo(1);
         assertThat(cartLines()).isEmpty();

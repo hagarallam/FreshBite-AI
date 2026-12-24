@@ -1,7 +1,11 @@
 package com.freshbite.config;
 
+import java.net.URI;
+import java.time.Clock;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.ProviderManager;
@@ -12,9 +16,11 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
@@ -28,27 +34,117 @@ import com.freshbite.account.CustomerLoginService;
 import com.freshbite.account.CustomerLoginSuccessHandler;
 import com.freshbite.account.CustomerSessionFilter;
 import com.freshbite.account.CustomerSessionService;
+import com.freshbite.admin.StaffActivityFilter;
+import com.freshbite.admin.StaffAuthenticationProvider;
+import com.freshbite.admin.StaffLoginFailureHandler;
 
 /**
- * One filter chain for the whole site (specs/004-customer-accounts/research.md R1): the public pages
- * listed one by one, the customer account pages and checkout for {@code ROLE_CUSTOMER}, and everything
- * else denied (deny by default). Placing an order needs a logged-in customer (docs/REQUIREMENTS.md F3):
- * a visitor who opens or sends checkout goes to the login page, which comes back to checkout; anyone
- * logged in without the customer role (staff) gets 403. The login is kept in the session. CSRF
- * protection stays on for every form (SEC-3); only the signed Stripe webhook is exempt.
+ * Two filter chains on one site (specs/004-customer-accounts/research.md R1):
+ * <ol>
+ * <li>{@code staffChain} for {@code /admin} and {@code /admin/**}: the F5 staff rules, unchanged
+ * (specs/003-staff-admin/research.md R2, R3).</li>
+ * <li>{@code siteChain} for every other address: the public pages listed one by one, the customer
+ * account pages and checkout for {@code ROLE_CUSTOMER}, and everything else denied (deny by
+ * default). Placing an order needs a logged-in customer (docs/REQUIREMENTS.md F3): a visitor who opens
+ * or sends checkout goes to the login page, which comes back to checkout; staff get 403.</li>
+ * </ol>
+ * Both keep the login in the session, so one browser session holds one login: a customer is refused
+ * on staff pages and staff are refused on customer pages. CSRF protection stays on for every form
+ * (SEC-3); only the signed Stripe webhook is exempt.
  */
 @Configuration
 public class SecurityConfig {
 
-    /** Background requests from cart.js, checkout.js and account.js carry this header. */
+    /** Background requests from cart.js, checkout.js, account.js and admin.js carry this header. */
     static final RequestMatcher FETCH = new RequestHeaderRequestMatcher("X-Requested-With", "fetch");
     private static final PathPatternRequestMatcher.Builder PATHS = PathPatternRequestMatcher.withDefaults();
+    private static final RequestMatcher STAFF_AREA = new OrRequestMatcher(PATHS.matcher("/admin"),
+            PATHS.matcher("/admin/**"));
     private static final RequestMatcher ACCOUNT_AREA = new OrRequestMatcher(PATHS.matcher("/account"),
             PATHS.matcher("/account/**"));
     private static final RequestMatcher CHECKOUT = PATHS.matcher("/checkout");
     /** The login page that comes back to checkout afterwards (US4). */
     private static final String CUSTOMER_LOGIN_FOR_CHECKOUT = "/login?from=/checkout";
+    private static final String STAFF_LOGIN_PAGE = "/admin/login";
     private static final String CUSTOMER_LOGIN_PAGE = "/login";
+
+    // ---------------------------------------------------------------- staff (F5)
+
+    @Bean
+    @Order(1)
+    SecurityFilterChain staffChain(HttpSecurity http, StaffAuthenticationProvider staffLogin,
+            StaffLoginFailureHandler loginFailure, Clock clock) throws Exception {
+        // Only staff page requests are remembered for "back to the page you asked for"; a refused
+        // background request never is (specs/003-staff-admin/research.md R3).
+        HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+        requestCache.setMatchingRequestParameterName(null);
+        requestCache.setRequestMatcher(new AndRequestMatcher(
+                PATHS.matcher(HttpMethod.GET, "/admin/**"),
+                new NegatedRequestMatcher(FETCH)));
+
+        http.securityMatcher(STAFF_AREA);
+        http.authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET, STAFF_LOGIN_PAGE).permitAll()
+                .anyRequest().hasRole("ADMIN"));
+
+        // The one staff account; no parent manager, so nothing else can log anyone in here.
+        http.authenticationManager(new ProviderManager(staffLogin));
+        http.formLogin(form -> form
+                .loginPage(STAFF_LOGIN_PAGE)
+                .loginProcessingUrl(STAFF_LOGIN_PAGE)
+                .usernameParameter("username")
+                .passwordParameter("password")
+                .successHandler(staffLoginSuccess(requestCache, clock))
+                .failureHandler(loginFailure)
+                .permitAll());
+        http.logout(logout -> logout
+                .logoutUrl("/admin/logout")
+                .logoutSuccessUrl(STAFF_LOGIN_PAGE + "?loggedOut")
+                .invalidateHttpSession(true)
+                .permitAll());
+        http.requestCache(cache -> cache.requestCache(requestCache));
+        // A new session id at login, so a session id known before login is worthless (session fixation).
+        http.sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()));
+        http.exceptionHandling(errors -> errors.authenticationEntryPoint(staffEntryPoint()));
+        // A private order link never leaves this site in the Referer header (R-8).
+        http.headers(headers -> headers.referrerPolicy(policy -> policy.policy(ReferrerPolicy.SAME_ORIGIN)));
+        return http.build();
+    }
+
+    /**
+     * Not logged in on a staff address: a background request gets 401 with no body (admin.js stops);
+     * a staff page sends the visitor to the staff login.
+     */
+    private static AuthenticationEntryPoint staffEntryPoint() {
+        AuthenticationEntryPoint staffLogin = new LoginUrlAuthenticationEntryPoint(STAFF_LOGIN_PAGE);
+        return (request, response, exception) -> {
+            if (FETCH.matches(request)) {
+                response.setStatus(HttpStatus.UNAUTHORIZED.value());
+            } else {
+                staffLogin.commence(request, response, exception);
+            }
+        };
+    }
+
+    /**
+     * After a correct staff login: start the idle clock, then go with 303 to the staff page first
+     * asked for (only its path and query, so it can never leave this site) or to the order list.
+     */
+    private static AuthenticationSuccessHandler staffLoginSuccess(HttpSessionRequestCache requestCache, Clock clock) {
+        return (request, response, authentication) -> {
+            request.getSession().setAttribute(StaffActivityFilter.LAST_ACTIVE, clock.instant());
+            String target = request.getContextPath() + "/admin/orders";
+            SavedRequest saved = requestCache.getRequest(request, response);
+            if (saved != null) {
+                requestCache.removeRequest(request, response);
+                target = pathAndQuery(saved);
+            }
+            response.setStatus(HttpStatus.SEE_OTHER.value());
+            response.setHeader("Location", target);
+        };
+    }
+
+    // ---------------------------------------------------------------- the rest of the site (F1-F4, F6)
 
     /**
      * The customer request cache: only a refused, non-background {@code GET /account/**} is remembered,
@@ -66,6 +162,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    @Order(2)
     SecurityFilterChain siteChain(HttpSecurity http, HttpSessionRequestCache customerRequestCache,
             CustomerLoginService customerLogin, CustomerSessionService customerSessions) throws Exception {
         // Sign-up and the login page are for visitors and customers, never for staff (403).
@@ -140,5 +237,11 @@ public class SecurityConfig {
                 response.sendError(HttpStatus.FORBIDDEN.value());
             }
         };
+    }
+
+    /** Only the path and query of a remembered request, so the redirect can never leave this site. */
+    static String pathAndQuery(SavedRequest saved) {
+        URI uri = URI.create(saved.getRedirectUrl());
+        return uri.getRawPath() + (uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery());
     }
 }

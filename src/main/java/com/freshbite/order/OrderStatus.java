@@ -1,6 +1,7 @@
 package com.freshbite.order;
 
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Where an order is (R-3, R-6). The code is stored and shown to staff (F5); customers see only the
@@ -39,6 +40,31 @@ public enum OrderStatus {
             case PREPARING -> next == OUT_FOR_DELIVERY || next == CANCELLED;
             case OUT_FOR_DELIVERY -> next == DELIVERED || next == CANCELLED;
             case DELIVERED, CANCELLED -> false;
+        };
+    }
+
+    /** The one step staff can take from here (F5); none while waiting for payment or at the end. */
+    public Optional<OrderStatus> staffNext() {
+        return switch (this) {
+            case NEW -> Optional.of(PREPARING);
+            case PREPARING -> Optional.of(OUT_FOR_DELIVERY);
+            case OUT_FOR_DELIVERY -> Optional.of(DELIVERED);
+            case AWAITING_PAYMENT, DELIVERED, CANCELLED -> Optional.empty();
+        };
+    }
+
+    /** Staff can cancel an order that is in the kitchen's hands and not yet delivered (R-4). */
+    public boolean staffCanCancel() {
+        return this == NEW || this == PREPARING || this == OUT_FOR_DELIVERY;
+    }
+
+    /** The staff button that moves an order to this status: "Preparing", "Out for delivery", "Delivered". */
+    public String staffActionLabel() {
+        return switch (this) {
+            case PREPARING -> "Preparing";
+            case OUT_FOR_DELIVERY -> "Out for delivery";
+            case DELIVERED -> "Delivered";
+            case AWAITING_PAYMENT, NEW, CANCELLED -> name();
         };
     }
 

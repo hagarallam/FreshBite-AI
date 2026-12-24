@@ -68,4 +68,30 @@ class OrderStatusTest {
         assertThat(from.canMoveTo(to)).isEqualTo(allowed);
     }
 
+    @Test
+    @DisplayName("Staff have one next step: NEW -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED, then none")
+    void staffNext() {
+        assertThat(OrderStatus.NEW.staffNext()).contains(OrderStatus.PREPARING);
+        assertThat(OrderStatus.PREPARING.staffNext()).contains(OrderStatus.OUT_FOR_DELIVERY);
+        assertThat(OrderStatus.OUT_FOR_DELIVERY.staffNext()).contains(OrderStatus.DELIVERED);
+        assertThat(OrderStatus.AWAITING_PAYMENT.staffNext()).isEmpty();
+        assertThat(OrderStatus.DELIVERED.staffNext()).isEmpty();
+        assertThat(OrderStatus.CANCELLED.staffNext()).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}: staff can cancel = {1}")
+    @CsvSource({"AWAITING_PAYMENT, false", "NEW, true", "PREPARING, true", "OUT_FOR_DELIVERY, true",
+            "DELIVERED, false", "CANCELLED, false"})
+    @DisplayName("Staff can cancel only NEW, PREPARING and OUT_FOR_DELIVERY orders")
+    void staffCanCancel(OrderStatus status, boolean canCancel) {
+        assertThat(status.staffCanCancel()).isEqualTo(canCancel);
+    }
+
+    @Test
+    @DisplayName("The staff buttons read \"Preparing\", \"Out for delivery\" and \"Delivered\"")
+    void staffLabels() {
+        assertThat(OrderStatus.PREPARING.staffActionLabel()).isEqualTo("Preparing");
+        assertThat(OrderStatus.OUT_FOR_DELIVERY.staffActionLabel()).isEqualTo("Out for delivery");
+        assertThat(OrderStatus.DELIVERED.staffActionLabel()).isEqualTo("Delivered");
+    }
 }

@@ -12,22 +12,36 @@
     <link rel="stylesheet" th:href="@{/css/site.css}">
     <!-- Marks the page as "JavaScript on" before it is drawn, so the no-JavaScript controls never flash. -->
     <script>document.documentElement.classList.add('js');</script>
-    <script th:src="@{/js/cart.js}" defer></script>
+    <script th:unless="${staffPage}" th:src="@{/js/cart.js}" defer></script>
     <script th:if="${pageScript != null}" th:src="@{${pageScript}}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
     <div class="site-header__inner">
-        <a class="brand" th:href="@{/}">
+        <a class="brand" th:unless="${staffPage}" th:href="@{/}">
             <img class="brand__mark" th:src="@{/images/logo-mark.svg}" alt="" width="36" height="36">
             <span class="brand__name">FreshBite</span>
         </a>
+        <!-- Staff pages (F5): their own brand, Orders / Dishes / Log out, and never a cart. -->
+        <a class="brand" th:if="${staffPage}" th:href="@{/admin/orders}">
+            <img class="brand__mark" th:src="@{/images/logo-mark.svg}" alt="" width="36" height="36">
+            <span class="brand__name">FreshBite staff</span>
+        </a>
+        <nav class="staff-nav" th:if="${staffPage == true and staffLoggedIn == true}" aria-label="Staff">
+            <a class="staff-nav__link" th:href="@{/admin/orders}"
+               th:attr="aria-current=${staffSection == 'orders' ? 'page' : null}">Orders</a>
+            <a class="staff-nav__link" th:href="@{/admin/dishes}"
+               th:attr="aria-current=${staffSection == 'dishes' ? 'page' : null}">Dishes</a>
+            <form class="staff-nav__logout" th:action="@{/admin/logout}" method="post">
+                <button class="btn btn--quiet" type="submit">Log out</button>
+            </form>
+        </nav>
         <!-- Customer account links (F6, research.md R14): inline from 640 px; below that inside the
-             "Account" disclosure, which needs no JavaScript. -->
+             "Account" disclosure, which needs no JavaScript. Never on staff pages. -->
         <!-- Pages shown by an exception handler (e.g. "Order not found.") get no advice values:
              ask the advice bean directly and fall back to the menu as the "from" page. -->
-        <div class="account-nav"
+        <div class="account-nav" th:unless="${staffPage}"
              th:with="customerLoggedIn=${customerLoggedIn != null ? customerLoggedIn : @accountHeaderAdvice.customerLoggedIn()},
                       accountFrom=${accountFrom ?: '/'}">
             <nav class="account-nav__inline" aria-label="Account">

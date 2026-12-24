@@ -2,6 +2,7 @@ package com.freshbite.web;
 
 import static com.freshbite.account.AccountFixtures.customer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -118,12 +119,23 @@ class AccountHeaderTest {
     }
 
     @Test
-    @DisplayName("The customer header keeps the cart button")
+    @DisplayName("The customer header keeps the cart button and shows no staff links")
     void customerHeaderKeepsCart() throws Exception {
         CustomerAccount account = new AccountFixtures(accounts, hasher).account("cart@example.com");
 
         String html = html(get("/").with(customer(account)));
 
-        assertThat(html).contains("data-cart-button");
+        assertThat(html).contains("data-cart-button").doesNotContain("FreshBite staff", "/admin/logout");
+    }
+
+    @Test
+    @DisplayName("Staff pages keep the staff header with no account links")
+    void staffPagesHaveNoAccountLinks() throws Exception {
+        String html = mockMvc.perform(get("/admin/orders").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(html).contains("FreshBite staff")
+                .doesNotContain("account-menu", "account-nav", "My account", "Sign up", "action=\"/logout\"");
     }
 }

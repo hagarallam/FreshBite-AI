@@ -54,8 +54,8 @@ public class PaymentService {
 
     public enum ReturnOutcome { UNKNOWN, PAID, NOT_PAID }
 
-    /** What the return page found. {@code publicId} is null for an unknown session. */
-    public record ReturnResult(ReturnOutcome outcome, String publicId) {
+    /** What the return page found. {@code orderId} is null for an unknown session. */
+    public record ReturnResult(ReturnOutcome outcome, Long orderId) {
     }
 
     public enum CancelOutcome {
@@ -73,7 +73,7 @@ public class PaymentService {
      * @param lines   dish id → quantity of a cancelled order, for the cart refill (FR-030); empty otherwise
      * @param prefill the cancelled order's details for the checkout form; null otherwise
      */
-    public record CancelResult(CancelOutcome outcome, String publicId, Map<Long, Integer> lines, Prefill prefill) {
+    public record CancelResult(CancelOutcome outcome, Long orderId, Map<Long, Integer> lines, Prefill prefill) {
     }
 
     /**
@@ -106,10 +106,10 @@ public class PaymentService {
         }
         if (status == ProviderStatus.PAID) {
             markPaid(sessionId);
-            return new ReturnResult(ReturnOutcome.PAID, order.getPublicId());
+            return new ReturnResult(ReturnOutcome.PAID, order.getId());
         }
         log.info("Order {}: payment not confirmed on return", order.getOrderNumber());
-        return new ReturnResult(ReturnOutcome.NOT_PAID, order.getPublicId());
+        return new ReturnResult(ReturnOutcome.NOT_PAID, order.getId());
     }
 
     /**
@@ -117,9 +117,9 @@ public class PaymentService {
      * NEW and paid. Already paid: no change (FR-027). Cancelled: paid is recorded, the order stays
      * cancelled and no stock is taken again, so staff can refund it (FR-031).
      *
-     * @return the order's public id, or empty for an unknown session
+     * @return the order's id, or empty for an unknown session
      */
-    public Optional<String> markPaid(String sessionId) {
+    public Optional<Long> markPaid(String sessionId) {
         Optional<CustomerOrder> found = orders.findByStripeSessionId(sessionId);
         if (found.isEmpty()) {
             log.info("Payment confirmation for an unknown payment session: nothing changed");
@@ -137,7 +137,7 @@ public class PaymentService {
                 log.warn("Order {} was paid after it was cancelled: refund it in the Stripe dashboard",
                         order.getOrderNumber());
             }
-            return order.getPublicId();
+            return order.getId();
         }));
     }
 
@@ -145,23 +145,24 @@ public class PaymentService {
 
     /**
      * The customer gave up the payment: Cancel on the payment page, or browser Back to the checkout
-     * (FR-028, research.md R9). Anyone with the private link may cancel its unpaid payment.
+     * (FR-028, research.md R9). The order is named by its id ({@code /payment/cancel?order=7}).
      *
-     * @throws OrderNotFoundException for an unknown or malformed public id
+     * @throws OrderNotFoundException for an unknown or malformed order id
      */
-    public CancelResult cancelByCustomer(String publicId) {
-        if (!OrderService.isPublicId(publicId)) {
+    public CancelResult cancelByCustomer(String id) {
+        Long orderId = OrderService.parseOrderId(id);
+        if (orderId == null) {
             throw new OrderNotFoundException();
         }
-        CustomerOrder order = orders.findByPublicId(publicId).orElseThrow(OrderNotFoundException::new);
+        CustomerOrder order = orders.findById(orderId).orElseThrow(OrderNotFoundException::new);
         if (order.getStatus() != OrderStatus.AWAITING_PAYMENT) {
-            return new CancelResult(CancelOutcome.NOT_PENDING, publicId, Map.of(), null);
+            return new CancelResult(CancelOutcome.NOT_PENDING, orderId, Map.of(), null);
         }
         try {
             return settle(order);
         } catch (PaymentUnavailableException e) {
             log.info("Order {}: payment provider unreachable on cancel; left waiting", order.getOrderNumber());
-            return new CancelResult(CancelOutcome.UNAVAILABLE, publicId, Map.of(), null);
+            return new CancelResult(CancelOutcome.UNAVAILABLE, orderId, Map.of(), null);
         }
     }
 
@@ -206,16 +207,16 @@ public class PaymentService {
         return transaction.execute(tx -> {
             CustomerOrder order = orders.findByIdForUpdate(snapshot.getId()).orElseThrow();
             if (order.getStatus() != OrderStatus.AWAITING_PAYMENT) {
-                return new CancelResult(CancelOutcome.NOT_PENDING, order.getPublicId(), Map.of(), null);
+                return new CancelResult(CancelOutcome.NOT_PENDING, order.getId(), Map.of(), null);
             }
             if (finalStatus == ProviderStatus.PAID) {
                 order.markPaid();
                 order.moveTo(OrderStatus.NEW);
                 log.info("Order {} paid", order.getOrderNumber());
-                return new CancelResult(CancelOutcome.PAID, order.getPublicId(), Map.of(), null);
+                return new CancelResult(CancelOutcome.PAID, order.getId(), Map.of(), null);
             }
             Map<Long, Integer> lines = orderService.cancel(order);
-            return new CancelResult(CancelOutcome.CANCELLED, order.getPublicId(), lines,
+            return new CancelResult(CancelOutcome.CANCELLED, order.getId(), lines,
                     new Prefill(order.getAddress()));
         });
     }

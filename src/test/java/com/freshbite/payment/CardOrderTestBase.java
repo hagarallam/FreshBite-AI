@@ -90,11 +90,15 @@ abstract class CardOrderTestBase {
         assertThat(cartService.addOne(cart, basbousa.getId()).ok()).isTrue();
         PlaceOrderResult result = orderService.placeOrder(cart, form, BASE_URL, AccountFixtures.buyer(accounts));
         assertThat(result).isInstanceOf(PlaceOrderResult.Placed.class);
-        return order(((PlaceOrderResult.Placed) result).publicId());
+        return order(((PlaceOrderResult.Placed) result).orderId());
     }
 
     CustomerOrder order(String publicId) {
         return orders.findByPublicId(publicId).orElseThrow();
+    }
+
+    CustomerOrder order(Long id) {
+        return orders.findById(id).orElseThrow();
     }
 
     int stockOf(MenuItem dish) {

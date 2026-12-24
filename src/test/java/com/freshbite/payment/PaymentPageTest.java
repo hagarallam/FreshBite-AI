@@ -62,7 +62,7 @@ class PaymentPageTest extends CardOrderTestBase {
                     .andExpect(status().isSeeOther())
                     .andReturn().getResponse().getHeader("Location");
 
-            assertThat(location).isEqualTo("/orders/" + order.getPublicId());
+            assertThat(location).isEqualTo("/orders/" + order.getId());
             String page = page(location, session, null);
             assertThat(page).contains(">Received<", "Paid").doesNotContain("Not paid");
             assertThat(session.getAttribute(PendingCardOrder.SESSION_ATTRIBUTE)).isNull();
@@ -75,10 +75,10 @@ class PaymentPageTest extends CardOrderTestBase {
 
             MvcResult result = returnFrom(order.getStripeSessionId(), session)
                     .andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", "/orders/" + order.getPublicId()))
+                    .andExpect(header().string("Location", "/orders/" + order.getId()))
                     .andReturn();
 
-            String page = page("/orders/" + order.getPublicId(), session, result.getFlashMap());
+            String page = page("/orders/" + order.getId(), session, result.getFlashMap());
             assertThat(page).contains(NOT_CONFIRMED, "Waiting for payment", "Not paid");
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
         }
@@ -107,7 +107,7 @@ class PaymentPageTest extends CardOrderTestBase {
 
             returnFrom(order.getStripeSessionId(), new MockHttpSession())
                     .andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", "/orders/" + order.getPublicId()));
+                    .andExpect(header().string("Location", "/orders/" + order.getId()));
         }
 
         @Test
@@ -129,7 +129,7 @@ class PaymentPageTest extends CardOrderTestBase {
         void awaitingPage() throws Exception {
             CustomerOrder order = placeCardOrderInBrowser();
 
-            assertThat(page("/orders/" + order.getPublicId(), new MockHttpSession(), null))
+            assertThat(page("/orders/" + order.getId(), new MockHttpSession(), null))
                     .contains("Waiting for payment", "Waiting for your payment.");
         }
     }
@@ -143,7 +143,7 @@ class PaymentPageTest extends CardOrderTestBase {
         void cancelled() throws Exception {
             CustomerOrder order = placeCardOrderInBrowser();
 
-            MvcResult result = mockMvc.perform(get("/payment/cancel").param("order", order.getPublicId()).session(session))
+            MvcResult result = mockMvc.perform(get("/payment/cancel").param("order", String.valueOf(order.getId())).session(session))
                     .andExpect(status().isSeeOther())
                     .andExpect(header().string("Location", "/checkout"))
                     .andReturn();
@@ -168,7 +168,7 @@ class PaymentPageTest extends CardOrderTestBase {
             AccountFixtures.logIn(stranger, AccountFixtures.quickAccount(accounts, "stranger@example.com",
                     "Omar Said", "Flat 4, Marina Walk, Dubai"));
 
-            MvcResult result = mockMvc.perform(get("/payment/cancel").param("order", order.getPublicId()).session(stranger))
+            MvcResult result = mockMvc.perform(get("/payment/cancel").param("order", String.valueOf(order.getId())).session(stranger))
                     .andExpect(status().isSeeOther())
                     .andExpect(header().string("Location", "/checkout"))
                     .andReturn();
@@ -184,7 +184,7 @@ class PaymentPageTest extends CardOrderTestBase {
         void unknownOrder() throws Exception {
             mockMvc.perform(get("/payment/cancel").param("order", "6f1c2b0e-8f2a-4c1e-9b7d-3a5e2d1c0b9a"))
                     .andExpect(status().isNotFound());
-            String body = mockMvc.perform(get("/payment/cancel").param("order", "12"))
+            String body = mockMvc.perform(get("/payment/cancel").param("order", "999999999"))
                     .andExpect(status().isNotFound())
                     .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
             mockMvc.perform(get("/payment/cancel")).andExpect(status().isNotFound());
@@ -199,9 +199,9 @@ class PaymentPageTest extends CardOrderTestBase {
             gateway.answer(paid.getStripeSessionId(), ProviderStatus.PAID);
             paymentService.confirmReturn(paid.getStripeSessionId());
 
-            mockMvc.perform(get("/payment/cancel").param("order", paid.getPublicId()).session(session))
+            mockMvc.perform(get("/payment/cancel").param("order", String.valueOf(paid.getId())).session(session))
                     .andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", "/orders/" + paid.getPublicId()));
+                    .andExpect(header().string("Location", "/orders/" + paid.getId()));
 
             assertThat(order(paid.getPublicId()).getStatus()).isEqualTo(OrderStatus.NEW);
             assertThat(stockOf(koshari)).isEqualTo(28);
@@ -213,9 +213,9 @@ class PaymentPageTest extends CardOrderTestBase {
             CustomerOrder order = placeCardOrderInBrowser();
             gateway.unavailable(true);
 
-            mockMvc.perform(get("/payment/cancel").param("order", order.getPublicId()).session(session))
+            mockMvc.perform(get("/payment/cancel").param("order", String.valueOf(order.getId())).session(session))
                     .andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", "/orders/" + order.getPublicId()));
+                    .andExpect(header().string("Location", "/orders/" + order.getId()));
 
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
         }
@@ -224,7 +224,7 @@ class PaymentPageTest extends CardOrderTestBase {
         @DisplayName("After a failed payment, a new cash order goes through (plain form and fetch)")
         void cashAfterFailure() throws Exception {
             CustomerOrder order = placeCardOrderInBrowser();
-            mockMvc.perform(get("/payment/cancel").param("order", order.getPublicId()).session(session))
+            mockMvc.perform(get("/payment/cancel").param("order", String.valueOf(order.getId())).session(session))
                     .andExpect(status().isSeeOther());
 
             String location = mockMvc.perform(checkoutPost("CASH", token(session), session))
@@ -245,7 +245,7 @@ class PaymentPageTest extends CardOrderTestBase {
     @DisplayName("After a cancelled card payment only the order's address comes back; the account's default address is not changed (US5)")
     void refillAddressOnly() throws Exception {
         CustomerOrder order = placeCardOrderInBrowser();
-        MvcResult result = mockMvc.perform(get("/payment/cancel").param("order", order.getPublicId()).session(session))
+        MvcResult result = mockMvc.perform(get("/payment/cancel").param("order", String.valueOf(order.getId())).session(session))
                 .andExpect(status().isSeeOther())
                 .andReturn();
 
@@ -284,7 +284,7 @@ class PaymentPageTest extends CardOrderTestBase {
 
             mockMvc.perform(get("/checkout").session(session))
                     .andExpect(status().isSeeOther())
-                    .andExpect(header().string("Location", "/orders/" + order.getPublicId()));
+                    .andExpect(header().string("Location", "/orders/" + order.getId()));
 
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.NEW);
         }
@@ -298,7 +298,7 @@ class PaymentPageTest extends CardOrderTestBase {
             page("/cart", session, null);
 
             assertThat(order(order.getPublicId()).getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
-            assertThat(session.getAttribute(PendingCardOrder.SESSION_ATTRIBUTE)).isEqualTo(order.getPublicId());
+            assertThat(session.getAttribute(PendingCardOrder.SESSION_ATTRIBUTE)).isEqualTo(order.getId());
         }
     }
 
@@ -312,7 +312,7 @@ class PaymentPageTest extends CardOrderTestBase {
             CustomerOrder order = placeCardOrderInBrowser();
 
             assertThat(order.getStatus()).isEqualTo(OrderStatus.AWAITING_PAYMENT);
-            assertThat(session.getAttribute(PendingCardOrder.SESSION_ATTRIBUTE)).isEqualTo(order.getPublicId());
+            assertThat(session.getAttribute(PendingCardOrder.SESSION_ATTRIBUTE)).isEqualTo(order.getId());
             assertThat(cartLines(session)).isEmpty();
         }
 
@@ -374,8 +374,8 @@ class PaymentPageTest extends CardOrderTestBase {
                 .andExpect(status().isSeeOther())
                 .andReturn().getResponse().getHeader("Location");
         assertThat(location).startsWith(FakePaymentGateway.REDIRECT_PREFIX);
-        String publicId = (String) session.getAttribute(PendingCardOrder.SESSION_ATTRIBUTE);
-        CustomerOrder order = order(publicId);
+        Long orderId = (Long) session.getAttribute(PendingCardOrder.SESSION_ATTRIBUTE);
+        CustomerOrder order = order(orderId);
         assertThat(location).isEqualTo(FakePaymentGateway.REDIRECT_PREFIX + order.getStripeSessionId());
         return order;
     }

@@ -71,7 +71,10 @@ CREATE TABLE IF NOT EXISTS customer_order (
     -- The customer link and a customer's orders, newest first (F6). For a database made before F6, see
     -- the one-off statements after this table.
     CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customer (id),
-    INDEX ix_order_customer (customer_id, created_at, id)
+    INDEX ix_order_customer (customer_id, created_at, id),
+    -- The staff order list, newest first (F5). For a database made before F5, run once:
+    -- CREATE INDEX ix_order_created ON customer_order (created_at, id);
+    INDEX ix_order_created (created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- For a database made before F6, run once (after creating the customer table above):

@@ -178,6 +178,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/checkout").hasRole("CUSTOMER")
                 .requestMatchers(HttpMethod.POST, "/checkout").hasRole("CUSTOMER")
                 .requestMatchers("/css/**", "/js/**", "/fonts/**", "/images/**", "/favicon.ico", "/error").permitAll()
+                // The cloud provider's health check (Lab 6.4): only this one actuator address is
+                // public; anything else under /actuator falls to "deny" below.
+                .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/signup", CUSTOMER_LOGIN_PAGE).access(notStaff)
                 .requestMatchers(HttpMethod.POST, "/signup").access(notStaff)
                 .requestMatchers(HttpMethod.POST, CUSTOMER_LOGIN_PAGE, "/logout").permitAll()

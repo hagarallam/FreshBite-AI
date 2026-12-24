@@ -1,5 +1,6 @@
--- FreshBite MySQL 8.4 schema for the "mysql" profile. Apply by hand before the first run;
--- the application only validates it (spring.jpa.hibernate.ddl-auto=validate).
+-- FreshBite MySQL 8.4 schema. "mysql" profile: apply by hand before the first run. "prod" profile:
+-- runs by itself at every start (only tables that do not exist yet are created). Either way the
+-- application then only validates the tables (spring.jpa.hibernate.ddl-auto=validate).
 -- Matches data-model.md "menu_item".
 CREATE TABLE IF NOT EXISTS menu_item (
     id          BIGINT        NOT NULL AUTO_INCREMENT,
@@ -76,6 +77,10 @@ CREATE TABLE IF NOT EXISTS customer_order (
     -- CREATE INDEX ix_order_created ON customer_order (created_at, id);
     INDEX ix_order_created (created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- public_id is VARCHAR(36), the type the code expects (it was CHAR(36), which Hibernate's check at
+-- start-up refuses). For a database made with CHAR(36), run once:
+-- ALTER TABLE customer_order MODIFY public_id VARCHAR(36) NOT NULL;
 
 -- For a database made before F6, run once (after creating the customer table above):
 -- ALTER TABLE customer_order ADD CONSTRAINT fk_order_customer FOREIGN KEY (customer_id) REFERENCES customer (id);

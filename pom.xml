@@ -47,6 +47,14 @@
             <artifactId>stripe-java</artifactId>
             <version>35.0.0</version>
         </dependency>
+        <!-- Spring Boot Actuator, for the cloud provider's health check only (Lab 6.4, SEC-8 reason):
+             Azure App Service and Railway ask a URL whether the app is up before sending it visitors
+             and restart it when it is not. Only GET /actuator/health is exposed, answering just
+             {"status":"UP"} or {"status":"DOWN"}; every other actuator endpoint stays off. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>com.h2database</groupId>
@@ -77,6 +85,8 @@
     </dependencies>
 
     <build>
+        <!-- One executable jar with a fixed name: target/freshbite.jar (java -jar target/freshbite.jar). -->
+        <finalName>freshbite</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

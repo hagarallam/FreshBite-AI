@@ -1,0 +1,6 @@
+# The prod profile's start-up check and its plain-language failure report (Lab 6.4).
+org.springframework.boot.EnvironmentPostProcessor=\
+com.freshbite.config.ProdEnvironmentCheck
+
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+com.freshbite.config.MissingEnvironmentFailureAnalyzer

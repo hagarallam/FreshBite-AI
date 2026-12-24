@@ -47,6 +47,15 @@
             <artifactId>stripe-java</artifactId>
             <version>35.0.0</version>
         </dependency>
+        <!-- Health check for Railway (docs/DEPLOY-RAILWAY.md). Approved by the product owner on
+             2026-12-24 (SEC-8). Reason: Railway needs a health check path to switch traffic only to a
+             deploy that has started and reached its database. This is Spring Boot's own starter (no
+             third-party code). Only GET /actuator/health is shown, with no details; every other
+             actuator path stays hidden and denied. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>com.h2database</groupId>

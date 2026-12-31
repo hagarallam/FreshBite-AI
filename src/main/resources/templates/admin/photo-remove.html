@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Remove photo - FreshBite staff</title>
+</head>
+<body>
+<!-- The remove-photo question for staff without JavaScript (feature 008, like admin/cancel.html). -->
+<main id="main" class="page page--staff">
+    <section class="summary-card staff-question" aria-labelledby="photo-remove-title">
+        <h1 id="photo-remove-title" class="staff-dialog__title" th:text="${question}">Remove the photo of Koshari?</h1>
+        <div class="staff-question__buttons">
+            <form th:action="@{/admin/dishes/{id}/photo/remove(id=${dishId})}" method="post">
+                <button class="btn" type="submit">Yes</button>
+            </form>
+            <a class="btn btn--quiet" th:href="@{/admin/dishes}">No</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -22,6 +22,11 @@
 > without JavaScript the same buttons are forms that return to the same filtered menu. Where this
 > spec says "Added ✓" below, read "− 1 +".
 
+> **Changed by 008** (specs/008-staff-add-dish-photo, approved C-1 to C-4, 2026-12-29): staff can
+> upload a photo for any dish. An uploaded photo comes first, before the sample photo, on the menu
+> card, in search results and on the cart line; without one, the sample photo or the category
+> placeholder is shown as before. The photo address is `/dish-photos/{id}?v=…`.
+
 **Input**: User description: "FreshBite menu and cart: features F1 and F2 in docs/REQUIREMENTS.md.
 Anyone sees visible dishes grouped by category with name, description and price in AED;
 sold-out dishes show "Sold out" with no Add button; hidden dishes don't appear.

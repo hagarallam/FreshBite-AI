@@ -140,6 +140,10 @@ controller or service runs.
     and show the 403 page.
   - `server.tomcat.max-swallow-size=25MB` lets Tomcat read and discard the rest of such a request,
     so the browser shows the page rather than "connection reset".
+- **Changed while building (T048, 2026-12-31)**: `max-file-size` is now **21MB**, the same as
+  `max-request-size`. With 20MB, a file of 20-21 MB failed when the form was first read, before
+  the 10 MB message could be shown (`UploadLimitTest`). The filter also marks a 413 request as an
+  upload-size error, so the error page does not try to read the upload again and is drawn in full.
 - **With JavaScript on**, `admin.js` checks `file.size` before sending. A file over 10 MB shows the
   message at once and is never uploaded.
 - **Known limit**: with JavaScript off, a file over about 25 MB may still end in the browser's own

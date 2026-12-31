@@ -100,6 +100,39 @@ class MenuItemRepositoryTest {
                 .containsExactly("per plate", "per sandwich", "per piece", "per glass", "per bowl");
     }
 
+    @Test
+    @DisplayName("The same-name check ignores capital letters (feature 008, FR-004)")
+    void sameNameIgnoresCapitals() {
+        entityManager.persistAndFlush(dish("Koshari", Category.MAINS, true));
+
+        assertThat(repository.existsSameName("koshari")).isTrue();
+    }
+
+    @Test
+    @DisplayName("The same-name check also finds a name stored with spaces around it (added earlier with SQL)")
+    void sameNameIgnoresStoredSpaces() {
+        entityManager.persistAndFlush(dish("  Mahshi ", Category.MAINS, true));
+
+        assertThat(repository.existsSameName("mahshi")).isTrue();
+    }
+
+    @Test
+    @DisplayName("The same-name check includes hidden dishes")
+    void sameNameIncludesHiddenDishes() {
+        entityManager.persistAndFlush(dish("Fatta", Category.MAINS, false));
+
+        assertThat(repository.existsSameName("fatta")).isTrue();
+    }
+
+    @Test
+    @DisplayName("The same-name check finds nothing for a different or longer name")
+    void sameNameNoMatch() {
+        entityManager.persistAndFlush(dish("Koshari", Category.MAINS, true));
+
+        assertThat(repository.existsSameName("koshari special")).isFalse();
+        assertThat(repository.existsSameName("kosh")).isFalse();
+    }
+
     private static MenuItem dish(String name, Category category, boolean active) {
         return new MenuItem(name, "Fake description", category, new BigDecimal("65.00"), 10, active);
     }

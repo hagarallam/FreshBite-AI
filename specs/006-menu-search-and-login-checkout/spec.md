@@ -14,6 +14,11 @@ created, work continues on the current branch until you choose otherwise)
 > without JavaScript the same buttons are forms that return to the same filtered menu. Where this
 > spec says "Added ✓" below, read "− 1 +".
 
+> **Changed by 008** (specs/008-staff-add-dish-photo, approved C-1 to C-4, 2026-12-29): staff can
+> upload a photo for any dish. An uploaded photo comes first, before the sample photo, on the menu
+> card, in search results and on the cart line; without one, the sample photo or the category
+> placeholder is shown as before. The photo address is `/dish-photos/{id}?v=…`.
+
 **Input**: User description: "make the UI advanced like this website, allow search bar, add more
 items, make images more fancy like this website https://lovable.dev/preview/jRmTZvFZJFgPnSi1Nf3NXYrXqTxKIsHs
 also add more items. make checkout require logging so checkout does not need user name as these

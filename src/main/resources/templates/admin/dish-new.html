@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Add a dish - FreshBite staff</title>
+</head>
+<body>
+<!-- Feature 008 (F5): staff add a dish (specs/008 contracts/admin-dish-routes.md "Add a dish").
+     A plain form post with or without JavaScript; the server checks every field (SEC-6). The field
+     length limits are higher than the rules on purpose, so the server sees what was typed. -->
+<main id="main" class="page page--staff" th:with="form=${dishForm}">
+    <section class="summary-card dish-new" aria-labelledby="dish-new-title">
+        <h1 id="dish-new-title" class="dish-new__title">Add a dish</h1>
+
+        <form class="dish-new__form" th:action="@{/admin/dishes/new}" method="post" enctype="multipart/form-data"
+              novalidate data-add-dish-form>
+            <div class="field" th:classappend="${form.error('name') != null} ? 'field--invalid'">
+                <label class="field__label" for="dish-name">Name</label>
+                <input id="dish-name" name="name" type="text" maxlength="200" autocomplete="off"
+                       th:value="${form.name}"
+                       th:attr="aria-invalid=${form.error('name') != null ? 'true' : null},aria-describedby=${form.error('name') != null ? 'dish-name-error' : null}"
+                       th:autofocus="${form.firstError() == 'name'}">
+                <p id="dish-name-error" class="field__error" role="alert" data-field-error="name"
+                   th:hidden="${form.error('name') == null}" th:text="${form.error('name')}"></p>
+            </div>
+
+            <div class="field" th:classappend="${form.error('description') != null} ? 'field--invalid'">
+                <label class="field__label" for="dish-description">Description</label>
+                <textarea id="dish-description" name="description" rows="3" maxlength="600"
+                          th:attr="aria-invalid=${form.error('description') != null ? 'true' : null},aria-describedby=${form.error('description') != null ? 'dish-description-error' : null}"
+                          th:autofocus="${form.firstError() == 'description'}"
+                          th:text="${form.description}"></textarea>
+                <p id="dish-description-error" class="field__error" role="alert" data-field-error="description"
+                   th:hidden="${form.error('description') == null}" th:text="${form.error('description')}"></p>
+            </div>
+
+            <div class="dish-new__pair">
+                <div class="field" th:classappend="${form.error('category') != null} ? 'field--invalid'">
+                    <label class="field__label" for="dish-category">Category</label>
+                    <select id="dish-category" name="category"
+                            th:attr="aria-invalid=${form.error('category') != null ? 'true' : null},aria-describedby=${form.error('category') != null ? 'dish-category-error' : null}"
+                            th:autofocus="${form.firstError() == 'category'}">
+                        <option value="">Choose…</option>
+                        <option th:each="option : ${categoryOptions}" th:value="${option.value}"
+                                th:selected="${option.value == form.category}" th:text="${option.label}">Mains</option>
+                    </select>
+                    <p id="dish-category-error" class="field__error" role="alert" data-field-error="category"
+                       th:hidden="${form.error('category') == null}" th:text="${form.error('category')}"></p>
+                </div>
+
+                <div class="field" th:classappend="${form.error('portion') != null} ? 'field--invalid'">
+                    <label class="field__label" for="dish-portion">Portion</label>
+                    <select id="dish-portion" name="portion"
+                            th:attr="aria-invalid=${form.error('portion') != null ? 'true' : null},aria-describedby=${form.error('portion') != null ? 'dish-portion-error' : null}"
+                            th:autofocus="${form.firstError() == 'portion'}">
+                        <option value="">Choose…</option>
+                        <option th:each="option : ${portionOptions}" th:value="${option.value}"
+                                th:selected="${option.value == form.portion}" th:text="${option.label}">Plate</option>
+                    </select>
+                    <p id="dish-portion-error" class="field__error" role="alert" data-field-error="portion"
+                       th:hidden="${form.error('portion') == null}" th:text="${form.error('portion')}"></p>
+                </div>
+            </div>
+
+            <div class="dish-new__pair">
+                <div class="field" th:classappend="${form.error('price') != null} ? 'field--invalid'">
+                    <label class="field__label" for="dish-price">Price (AED)</label>
+                    <input id="dish-price" name="price" type="text" inputmode="decimal" autocomplete="off"
+                           maxlength="20" th:value="${form.price}"
+                           th:attr="aria-invalid=${form.error('price') != null ? 'true' : null},aria-describedby=${form.error('price') != null ? 'dish-price-error' : null}"
+                           th:autofocus="${form.firstError() == 'price'}">
+                    <p id="dish-price-error" class="field__error" role="alert" data-field-error="price"
+                       th:hidden="${form.error('price') == null}" th:text="${form.error('price')}"></p>
+                </div>
+
+                <div class="field" th:classappend="${form.error('stock') != null} ? 'field--invalid'">
+                    <label class="field__label" for="dish-stock">Stock</label>
+                    <input id="dish-stock" name="stock" type="text" inputmode="numeric" autocomplete="off"
+                           maxlength="20" th:value="${form.stock}"
+                           th:attr="aria-invalid=${form.error('stock') != null ? 'true' : null},aria-describedby=${form.error('stock') != null ? 'dish-stock-error' : null}"
+                           th:autofocus="${form.firstError() == 'stock'}">
+                    <p id="dish-stock-error" class="field__error" role="alert" data-field-error="stock"
+                       th:hidden="${form.error('stock') == null}" th:text="${form.error('stock')}"></p>
+                </div>
+            </div>
+
+            <div class="field" th:classappend="${form.error('photo') != null} ? 'field--invalid'">
+                <label class="field__label" for="dish-photo">Photo (optional)</label>
+                <input id="dish-photo" name="photo" type="file" accept="image/jpeg,image/png" data-photo-input
+                       th:attr="aria-invalid=${form.error('photo') != null ? 'true' : null},aria-describedby=${form.error('photo') != null ? 'dish-photo-hint dish-photo-error' : 'dish-photo-hint'}"
+                       th:autofocus="${form.firstError() == 'photo'}">
+                <p id="dish-photo-hint" class="field__hint">JPG or PNG, up to 10 MB</p>
+                <p id="dish-photo-error" class="field__error" role="alert" data-field-error="photo"
+                   th:hidden="${form.error('photo') == null}" th:text="${form.error('photo')}"></p>
+                <div class="photo-preview" data-photo-preview hidden>
+                    <img class="photo-preview__image" alt="" data-photo-preview-image>
+                </div>
+            </div>
+
+            <div class="check-field">
+                <input id="dish-visible" name="visible" type="checkbox" value="on" th:checked="${form.visible}">
+                <label class="check-field__label" for="dish-visible">Show on the menu</label>
+            </div>
+
+            <div class="dish-new__buttons">
+                <button class="btn btn--primary" type="submit" data-busy-text="Adding…">Add dish</button>
+                <a class="btn btn--quiet" th:href="@{/admin/dishes}">Cancel</a>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

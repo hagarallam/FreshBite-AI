@@ -87,7 +87,7 @@
                 th:class="${dish.soldOut} ? 'dish-card is-sold-out' : 'dish-card'" data-dish
                 th:data-category="${dish.categoryKey}" th:data-search="${dish.searchText}">
                 <div class="dish-card__media"
-                     th:with="photo=${@dishPhotos.url(dish.name)},fallback=${@dishPhotos.placeholder(section.name)}">
+                     th:with="photo=${dish.photoUrl},fallback=${@dishPhotos.placeholder(section.name)}">
                     <img th:src="${photo != '' ? photo : fallback}"
                          th:alt="${dish.name}" width="800" height="800" class="dish-card__photo"
                          th:attr="loading=${sectionStat.index == 0 and dishStat.index < 4 ? 'eager' : 'lazy'}">

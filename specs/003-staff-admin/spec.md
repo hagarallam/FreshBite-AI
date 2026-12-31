@@ -6,6 +6,11 @@
 
 **Status**: Draft
 
+> **Changed by 008** (specs/008-staff-add-dish-photo, approved C-1 to C-4, 2026-12-29): staff can now
+> add a new dish from Dishes ("Add a dish": name, description, category, portion, price, stock,
+> shown or hidden, optional photo), and upload, replace or remove the photo on each dish card. Dishes
+> are still never deleted; hiding stays the way to take one off the menu.
+
 **Input**: User description: "FreshBite staff admin: feature F5 in docs/REQUIREMENTS.md.
 Staff log in at /admin/login with one account from environment variables (password stored only
 as a hash). They see all paid or cash orders newest first, 20 per page, and move each order along

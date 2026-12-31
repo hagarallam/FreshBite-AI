@@ -7,14 +7,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.freshbite.common.AedFormat;
 import com.freshbite.common.DishNotFoundException;
 import com.freshbite.common.UserMessages;
+import com.freshbite.menu.DishPhotos;
 import com.freshbite.menu.MenuItem;
 import com.freshbite.menu.MenuItemRepository;
+import com.freshbite.photo.DishPhotoService;
 
 /**
  * Every F2 cart rule lives here (FR-008 to FR-018, FR-023).
@@ -34,9 +37,19 @@ public class CartService {
     private static final Pattern WHOLE_NUMBER = Pattern.compile("-?[0-9]{1,9}");
 
     private final MenuItemRepository repository;
+    private final DishPhotoService uploadedPhotos;
+    private final DishPhotos dishPhotos;
 
+    /** Without uploaded photos: sample photos and placeholders only (used by unit tests). */
     public CartService(MenuItemRepository repository) {
+        this(repository, null, new DishPhotos());
+    }
+
+    @Autowired
+    public CartService(MenuItemRepository repository, DishPhotoService uploadedPhotos, DishPhotos dishPhotos) {
         this.repository = repository;
+        this.uploadedPhotos = uploadedPhotos;
+        this.dishPhotos = dishPhotos == null ? new DishPhotos() : dishPhotos;
     }
 
     /** The menu's Add button: adds exactly 1 of the dish. */
@@ -137,7 +150,9 @@ public class CartService {
                     counted,
                     dish.getCategory().displayName(),
                     dish.getPortion().unit(),
-                    maxQuantityOf(dish)));
+                    maxQuantityOf(dish),
+                    dishPhotos.resolve(uploadedPhotos == null ? null : uploadedPhotos.url(dish.getId()),
+                            dish.getName())));
         }
         return new CartView(views, itemCount, total, AedFormat.format(total), views.isEmpty());
     }

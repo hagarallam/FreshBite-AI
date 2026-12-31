@@ -8,7 +8,10 @@
 <main id="main" class="page page--staff">
     <div class="page-head staff-head">
         <h1>Dishes</h1>
+        <a class="btn btn--primary" th:href="@{/admin/dishes/new}">Add a dish</a>
     </div>
+    <!-- Feature 008: the one-time message after a dish is added, shown on page load (no movement). -->
+    <p th:if="${staffNotice != null}" class="staff-flash" role="status" th:text="${staffNotice}">Koshari added.</p>
 
     <section th:each="section : ${dishCategories}" class="staff-category"
              th:attr="aria-labelledby=|category-${sectionStat.index}|">
@@ -19,6 +22,7 @@
             </th:block>
         </ul>
     </section>
+    <dialog th:replace="~{admin/fragments :: photoDialog}"></dialog>
 </main>
 </body>
 </html>

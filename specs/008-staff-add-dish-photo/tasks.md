@@ -60,8 +60,8 @@ constitution agreeing before any code. No feature code yet.
 
 **⚠️ CRITICAL**: no user story work can begin until this phase is complete.
 
-- [ ] T004 Create `src/test/java/com/freshbite/common/UserMessagesTest.java`. It reads `docs/REQUIREMENTS.md` and checks that each new constant from T005 occurs in it word for word. For "[name] added." and "Remove the photo of [item]?", it checks the fixed part, with the placeholder in the REQUIREMENTS wording. Run it and see it fail
-- [ ] T005 Add the new constants to `src/main/java/com/freshbite/common/UserMessages.java`, word for word from spec FR-020:
+- [X] T004 Create `src/test/java/com/freshbite/common/UserMessagesTest.java`. It reads `docs/REQUIREMENTS.md` and checks that each new constant from T005 occurs in it word for word. For "[name] added." and "Remove the photo of [item]?", it checks the fixed part, with the placeholder in the REQUIREMENTS wording. Run it and see it fail
+- [X] T005 Add the new constants to `src/main/java/com/freshbite/common/UserMessages.java`, word for word from spec FR-020:
   - the dish name, duplicate name, description, category and portion messages;
   - the photo type and photo size messages;
   - `dishAdded(name)`, "Photo saved.", "Photo removed.";
@@ -84,7 +84,7 @@ photo).
 
 ### Tests for User Story 1 (write first, see them fail)
 
-- [ ] T006 [P] [US1] Create `src/test/java/com/freshbite/admin/NewDishValidationTest.java`. It covers `AdminMenuService.add` at service level, against `data-model.md` `MenuItem` Name, `MenuItem` Description, `MenuItem` Category, `MenuItem` Portion, `MenuItem` Price, `MenuItem` Stock and `MenuItem` Show on the menu (the form-field rules table). Cases:
+- [X] T006 [P] [US1] Create `src/test/java/com/freshbite/admin/NewDishValidationTest.java`. It covers `AdminMenuService.add` at service level, against `data-model.md` `MenuItem` Name, `MenuItem` Description, `MenuItem` Category, `MenuItem` Portion, `MenuItem` Price, `MenuItem` Stock and `MenuItem` Show on the menu (the form-field rules table). Cases:
   - **Name**:
     - 1, 2, 80 and 81 characters;
     - only spaces;
@@ -98,7 +98,7 @@ photo).
   - **Several wrong fields**: every message is returned, the first error follows the form's field order, and the typed values are kept;
   - **Valid**: saved once with the stripped values, and the new id is returned;
   - **Invalid**: no row is added
-- [ ] T007 [P] [US1] Create `src/test/java/com/freshbite/admin/AdminDishAddPageTest.java` (MockMvc, staff session from `StaffFixtures`), following [contracts/admin-dish-routes.md "Add a dish"](contracts/admin-dish-routes.md#add-a-dish-admindishesnew):
+- [X] T007 [P] [US1] Create `src/test/java/com/freshbite/admin/AdminDishAddPageTest.java` (MockMvc, staff session from `StaffFixtures`), following [contracts/admin-dish-routes.md "Add a dish"](contracts/admin-dish-routes.md#add-a-dish-admindishesnew):
   - **GET `/admin/dishes/new`**:
     - the exact labels, the field ids and `maxlength` values from the contract;
     - "Choose…" first in both selects;
@@ -124,35 +124,35 @@ photo).
     - no CSRF token → 403;
     - visitor → staff login;
     - logged-in customer → 403
-- [ ] T008 [P] [US1] Create `src/test/java/com/freshbite/admin/NewDishConcurrencyTest.java`, following the pattern of `account/SignUpConcurrencyTest.java`. Two threads start at once with "Molokhia Special" and "molokhia special". Exactly one dish is added; the other gets "A dish with this name already exists." Repeat 20 times
-- [ ] T009 [P] [US1] Add tests to `src/test/java/com/freshbite/menu/MenuItemRepositoryTest.java` for the new same-name query: different capitals, spaces stored around a name added earlier with SQL, a hidden dish, and no match
+- [X] T008 [P] [US1] Create `src/test/java/com/freshbite/admin/NewDishConcurrencyTest.java`, following the pattern of `account/SignUpConcurrencyTest.java`. Two threads start at once with "Molokhia Special" and "molokhia special". Exactly one dish is added; the other gets "A dish with this name already exists." Repeat 20 times
+- [X] T009 [P] [US1] Add tests to `src/test/java/com/freshbite/menu/MenuItemRepositoryTest.java` for the new same-name query: different capitals, spaces stored around a name added earlier with SQL, a hidden dish, and no match
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] Add `existsSameName(String key)` to `src/main/java/com/freshbite/menu/MenuItemRepository.java`, a JPQL query on `lower(trim(m.name)) = :key` over every dish, hidden ones included. This uses `data-model.md` `MenuItem` Name (duplicate rule); the key is `strip().toLowerCase(Locale.ROOT)`. Add no column (plan.md). If `MenuItem` has no constructor for a new dish, add one in `src/main/java/com/freshbite/menu/MenuItem.java` with no column change
-- [ ] T011 [P] [US1] Create `src/main/java/com/freshbite/admin/NewDishForm.java` (`data-model.md` `NewDishForm`). It holds the typed text of each field, a field → message map in form order, and `firstError()`. It has no rules
-- [ ] T012 [US1] Add `add(NewDishForm)` to `src/main/java/com/freshbite/admin/AdminMenuService.java`, returning a small result type (added id and name, or the form with its errors). The method:
+- [X] T010 [US1] Add `existsSameName(String key)` to `src/main/java/com/freshbite/menu/MenuItemRepository.java`, a JPQL query on `lower(trim(m.name)) = :key` over every dish, hidden ones included. This uses `data-model.md` `MenuItem` Name (duplicate rule); the key is `strip().toLowerCase(Locale.ROOT)`. Add no column (plan.md). If `MenuItem` has no constructor for a new dish, add one in `src/main/java/com/freshbite/menu/MenuItem.java` with no column change
+- [X] T011 [P] [US1] Create `src/main/java/com/freshbite/admin/NewDishForm.java` (`data-model.md` `NewDishForm`). It holds the typed text of each field, a field → message map in form order, and `firstError()`. It has no rules
+- [X] T012 [US1] Add `add(NewDishForm)` to `src/main/java/com/freshbite/admin/AdminMenuService.java`, returning a small result type (added id and name, or the form with its errors). The method:
   - checks every rule of `data-model.md` `MenuItem` Name, `MenuItem` Description, `MenuItem` Category, `MenuItem` Portion, `MenuItem` Price, `MenuItem` Stock and `MenuItem` Show on the menu, reusing `parsePrice` and `parseStock`;
   - holds one `ReentrantLock` around the name check, the insert **and the commit**, for example with a `TransactionTemplate` run inside `lock()`/`unlock()` ([research R3](research.md#r3-one-dish-name-only-once-ignoring-capital-letters-even-for-two-forms-at-the-same-moment)). A lock released before the commit would let the second form miss the first dish;
   - logs `Dish {id} added by staff`, with no dish name ([research R10](research.md#r10-adding-a-dish-is-all-or-nothing-with-a-file-involved))
-- [ ] T013 [US1] Create `src/main/java/com/freshbite/admin/NewDishController.java`:
+- [X] T013 [US1] Create `src/main/java/com/freshbite/admin/NewDishController.java`:
   - `GET /admin/dishes/new` shows the empty form, with "Show on the menu" ticked;
   - `POST /admin/dishes/new` (multipart) on success → `RedirectView` 303 to `/admin/dishes`, with the flash `UserMessages.dishAdded(name)`. On errors it draws the form again with the result;
   - it reads only the contract's parameters and puts no rules in the controller;
   - check that `staffChain` already covers both routes (ADMIN, CSRF)
-- [ ] T014 [US1] Create `src/main/resources/templates/admin/dish-new.html` from the contract:
+- [X] T014 [US1] Create `src/main/resources/templates/admin/dish-new.html` from the contract:
   - every field except Photo, which comes in US2;
   - the staff layout, a single column, labels above the fields;
   - each error in `field__error` with `role="alert"`, plus `aria-invalid="true"` and `aria-describedby` on its field, and `autofocus` on the first wrong field;
   - the typed values kept;
   - "Add dish" with the busy text "Adding…", and the quiet "Cancel" link;
   - no inline styles; dish text printed with `th:text` only
-- [ ] T015 [US1] In `src/main/resources/templates/admin/dishes.html`, add the "Add a dish" button (a link to `/admin/dishes/new`) at the top, and a status box (`role="status"`) that shows the flash message. Follow the flash pattern the order pages already use
-- [ ] T016 [US1] In `src/main/resources/static/css/site.css` (tokens only, file kept LF):
+- [X] T015 [US1] In `src/main/resources/templates/admin/dishes.html`, add the "Add a dish" button (a link to `/admin/dishes/new`) at the top, and a status box (`role="status"`) that shows the flash message. Follow the flash pattern the order pages already use
+- [X] T016 [US1] In `src/main/resources/static/css/site.css` (tokens only, file kept LF):
   - the add form: one column, at most 640 px wide at 1280 px, 48 px inputs and selects, 44 px buttons;
   - the "Add a dish" button and the status box on Dishes;
   - no sideways scrolling at 375 px
-- [ ] T017 [US1] Run `./mvnw test -Dtest=NewDishValidationTest,AdminDishAddPageTest,NewDishConcurrencyTest,MenuItemRepositoryTest,AdminDishPageTest,AdminAccessTest,StaffPagesMarkupTest,LookAndFeelMarkupTest,DesignTokensTest,MenuPageTest` until green. Check [quickstart §3](quickstart.md#3-add-a-dish-user-story-1) steps 3.1-3.5 in the running site
+- [X] T017 [US1] Run `./mvnw test -Dtest=NewDishValidationTest,AdminDishAddPageTest,NewDishConcurrencyTest,MenuItemRepositoryTest,AdminDishPageTest,AdminAccessTest,StaffPagesMarkupTest,LookAndFeelMarkupTest,DesignTokensTest,MenuPageTest` until green. Check [quickstart §3](quickstart.md#3-add-a-dish-user-story-1) steps 3.1-3.5 in the running site
 
 **Checkpoint**: staff can add dishes without SQL. The site deploys without a photo folder at this
 point.
@@ -174,7 +174,7 @@ point.
 
 ### Tests for User Story 2 (write first, see them fail)
 
-- [ ] T018 [P] [US2] Create the test helpers:
+- [X] T018 [P] [US2] Create the test helpers:
   - `src/test/java/com/freshbite/support/TestPhotos.java` makes:
     - JPEGs and PNGs of any size, including noisy ones that compress badly;
     - a JPEG with a hand-built EXIF APP1 segment (orientation 1/3/6/8, GPS tags, camera model);
@@ -182,7 +182,7 @@ point.
     - a fake (text bytes), a GIF, a WebP header, an empty file;
     - a PNG header claiming 20000×20000 px.
   - `src/test/java/com/freshbite/support/PhotoFolderTestSupport.java` gives a `@TempDir` per test class through `@DynamicPropertySource` (`freshbite.photos.dir`).
-- [ ] T019 [P] [US2] Create `src/test/java/com/freshbite/photo/PhotoFolderTest.java`, covering `data-model.md` `Dish photo` Folder and the start-up rule. Cases:
+- [X] T019 [P] [US2] Create `src/test/java/com/freshbite/photo/PhotoFolderTest.java`, covering `data-model.md` `Dish photo` Folder and the start-up rule. Cases:
   - **`staging` or `prod` with the setting empty**: start-up fails with a message that names `FRESHBITE_PHOTO_DIR`;
   - **local with it empty**: a new temporary folder that exists and can be written;
   - **a set folder that is missing**: it is created;
@@ -190,7 +190,7 @@ point.
   - **`application.properties`**: holds `freshbite.photos.dir=${FRESHBITE_PHOTO_DIR:}` and no folder path.
 
   Start small contexts with `ApplicationContextRunner`, or test the class directly with `new AbstractEnvironment(){}` (as `config/DeploymentSettingsTest.java` does)
-- [ ] T020 [P] [US2] Create `src/test/java/com/freshbite/photo/DishPhotoProcessorTest.java` against `data-model.md` `Dish photo` Content, `Dish photo` Size check, `Dish photo` Kind check and `Dish photo` Real picture check ([research R4](research.md#r4-reading-the-upload-safely-types-size-real-picture-memory), [R5](research.md#r5-the-photo-customers-get-right-way-up-centre-square--150-kb-no-hidden-details)). Cases:
+- [X] T020 [P] [US2] Create `src/test/java/com/freshbite/photo/DishPhotoProcessorTest.java` against `data-model.md` `Dish photo` Content, `Dish photo` Size check, `Dish photo` Kind check and `Dish photo` Real picture check ([research R4](research.md#r4-reading-the-upload-safely-types-size-real-picture-memory), [R5](research.md#r5-the-photo-customers-get-right-way-up-centre-square--150-kb-no-hidden-details)). Cases:
   - **Accepted**: JPG and PNG.
   - **Refused with "Choose a JPG or PNG photo."**:
     - a fake, GIF, WebP, an empty file, no file;
@@ -205,7 +205,7 @@ point.
   - **Transparency**: PNG transparency comes out white.
   - **Hidden details**: the output has no `Exif` APP1 segment, no GPS bytes and no camera model.
   - **Speed**: an 8000×6000 photo is processed in under 3 s (a guard, not a benchmark)
-- [ ] T021 [P] [US2] Create `src/test/java/com/freshbite/photo/DishPhotoServiceTest.java` (with `PhotoFolderTestSupport`), against `data-model.md` `Dish photo` File name, `Dish photo` Version and the photo index. Cases:
+- [X] T021 [P] [US2] Create `src/test/java/com/freshbite/photo/DishPhotoServiceTest.java` (with `PhotoFolderTestSupport`), against `data-model.md` `Dish photo` File name, `Dish photo` Version and the photo index. Cases:
   - **Save and remove**:
     - a save writes `{id}.jpg` and leaves no `.tmp`;
     - a second save replaces the file with a new version;
@@ -218,14 +218,14 @@ point.
     - a rolled-back add (a forced failure after the file is written) leaves no file ([research R10](research.md#r10-adding-a-dish-is-all-or-nothing-with-a-file-involved)).
   - **Same dish at once**: two uploads to one dish leave one complete JPEG that decodes;
   - **Two saves in the same millisecond** (a fixed `MutableClock`): the second gets a higher version than the first, and the index and the rebuilt index agree on it
-- [ ] T022 [P] [US2] Create `src/test/java/com/freshbite/photo/DishPhotoServeTest.java`, following [contracts "Serving a photo"](contracts/admin-dish-routes.md#serving-a-photo-get-dish-photosdishid):
+- [X] T022 [P] [US2] Create `src/test/java/com/freshbite/photo/DishPhotoServeTest.java`, following [contracts "Serving a photo"](contracts/admin-dish-routes.md#serving-a-photo-get-dish-photosdishid):
   - **The right version**: `image/jpeg`, `Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, and no login needed;
   - **A missing or different `v`**: `no-cache`;
   - **A hidden dish**: its photo is served too;
   - **Not found**: no file, an unknown id, `abc` or `..%2F1` → the friendly 404 with no stack trace;
   - **Other methods**: POST is refused
-- [ ] T023 [P] [US2] Create `src/test/java/com/freshbite/menu/DishPhotoDisplayTest.java`. The menu card, a search result, the cart line and the staff card each show, in this order: the uploaded photo (`/dish-photos/{id}?v=`), then the sample photo, then the category placeholder. Removing the photo brings the sample or the placeholder back. The menu card `alt` is the dish name; the cart and staff card `alt=""`
-- [ ] T024 [P] [US2] Create `src/test/java/com/freshbite/admin/AdminDishPhotoFetchTest.java` (with the `X-Requested-With: fetch` header), following [contracts "Upload or replace a photo" and "Remove a photo"](contracts/admin-dish-routes.md#upload-or-replace-a-photo-post-admindishesdishidphoto):
+- [X] T023 [P] [US2] Create `src/test/java/com/freshbite/menu/DishPhotoDisplayTest.java`. The menu card, a search result, the cart line and the staff card each show, in this order: the uploaded photo (`/dish-photos/{id}?v=`), then the sample photo, then the category placeholder. Removing the photo brings the sample or the placeholder back. The menu card `alt` is the dish name; the cart and staff card `alt=""`
+- [X] T024 [P] [US2] Create `src/test/java/com/freshbite/admin/AdminDishPhotoFetchTest.java` (with the `X-Requested-With: fetch` header), following [contracts "Upload or replace a photo" and "Remove a photo"](contracts/admin-dish-routes.md#upload-or-replace-a-photo-post-admindishesdishidphoto):
   - **Upload**: 200 JSON with `photoUrl`, `hasUploadedPhoto:true` and "Photo saved.";
   - **A wrong file or no file**: 422 with `fieldErrors.photo`, and nothing changed;
   - **Remove**: 200 with "Photo removed.", and `photoUrl` is the Koshari sample, or `""` for a dish with no sample;
@@ -233,36 +233,36 @@ point.
   - **An unknown dish**: 404 `{"ok":false}`;
   - **The photo folder can't be written** (made read-only, or a failing `DishPhotoService` stub): a server error answer with no stack trace or file path in the body; the old photo and the index are unchanged; `admin.js` then shows the existing "Something went wrong" message (checked in T027);
   - **Not allowed**: visitor or customer → refused, with nothing written; no CSRF → 403
-- [ ] T025 [P] [US2] Create `src/test/java/com/freshbite/admin/AdminDishPhotoPageTest.java` for the plain forms (no fetch header):
+- [X] T025 [P] [US2] Create `src/test/java/com/freshbite/admin/AdminDishPhotoPageTest.java` for the plain forms (no fetch header):
   - **Upload**: 303 to `/admin/dishes` with the flash "Photo saved.";
   - **A wrong file**: 200, Dishes drawn again with the message under that card's Photo field and `autofocus` on it;
   - **The question page**: `GET …/photo/remove` shows "Remove the photo of Koshari?" with "Yes" (a form with `_csrf`) and "No" (a link to `/admin/dishes`);
   - **No uploaded photo**: `GET …/photo/remove` → 303;
   - **Remove**: POST → 303 with the flash "Photo removed.";
   - **Dishes markup**: each card has the photo, the "Photo" label and "Upload photo"; "Remove photo" appears only with an uploaded photo; no `style="`
-- [ ] T026 [P] [US2] Add to `src/test/java/com/freshbite/admin/AdminDishAddPageTest.java`:
+- [X] T026 [P] [US2] Add to `src/test/java/com/freshbite/admin/AdminDishAddPageTest.java`:
   - **The Photo field**: "Photo (optional)", `accept="image/jpeg,image/png"`, no `capture`, the hint "JPG or PNG, up to 10 MB", and the preview box;
   - **Adding with a JPG**: the dish is saved, `{id}.jpg` is in the folder, and the menu card uses `/dish-photos/{id}?v=`;
   - **Adding with a PNG**: the stored file is a JPEG
-- [ ] T027 [P] [US2] Create `src/test/java/com/freshbite/web/AdminPhotoScriptTest.java` (reads `static/js/admin.js` as text). Checks:
+- [X] T027 [P] [US2] Create `src/test/java/com/freshbite/web/AdminPhotoScriptTest.java` (reads `static/js/admin.js` as text). Checks:
   - **Preview**: uses `URL.createObjectURL`, and `revokeObjectURL` when the file changes;
   - **Upload**: sent with `postForm`, so `FormData` includes `_csrf` and the fetch header;
   - **The card after an answer**: the image, "Remove photo" and the message box are updated with `textContent`;
   - **Remove dialog**: the title is built from the dish name ("Remove the photo of " + name + "?"); "No" and Escape put focus back on the link;
   - **Server error or a non-JSON answer** on upload or remove: the existing "Something went wrong" message is shown, and the card keeps its old photo;
   - **Safe code**: no `innerHTML`, `scrollIntoView` or `location.hash`
-- [ ] T028 [P] [US2] Add to `src/test/java/com/freshbite/admin/AdminLoggingTest.java`: adding a dish, saving a photo and removing a photo log `Dish {id} added by staff`, `Photo of dish {id} saved by staff ({bytes} bytes)` and `Photo of dish {id} removed by staff`. No log holds the upload's file name, the dish name or image bytes (FR-017, PRI-3)
+- [X] T028 [P] [US2] Add to `src/test/java/com/freshbite/admin/AdminLoggingTest.java`: adding a dish, saving a photo and removing a photo log `Dish {id} added by staff`, `Photo of dish {id} saved by staff ({bytes} bytes)` and `Photo of dish {id} removed by staff`. No log holds the upload's file name, the dish name or image bytes (FR-017, PRI-3)
 
 ### Implementation for User Story 2
 
-- [ ] T029 [US2] Create `src/main/java/com/freshbite/photo/PhotoFolder.java`, and add `freshbite.photos.dir=${FRESHBITE_PHOTO_DIR:}` to `src/main/resources/application.properties` (`data-model.md` `Dish photo` Folder, [research R2](research.md#r2-the-photo-folder-where-it-is-and-how-files-are-written-safely)). The class:
+- [X] T029 [US2] Create `src/main/java/com/freshbite/photo/PhotoFolder.java`, and add `freshbite.photos.dir=${FRESHBITE_PHOTO_DIR:}` to `src/main/resources/application.properties` (`data-model.md` `Dish photo` Folder, [research R2](research.md#r2-the-photo-folder-where-it-is-and-how-files-are-written-safely)). The class:
   - refuses to start in `staging` and `prod` when the setting is empty, naming `FRESHBITE_PHOTO_DIR`;
   - locally, when empty, uses a new temporary folder deleted at shutdown;
   - creates the folder if missing and checks it can be written;
   - logs the folder path once at start-up
-- [ ] T030 [P] [US2] Create `src/main/java/com/freshbite/photo/ExifOrientation.java`: it reads tag `0x0112` from the JPEG APP1 segment (both byte orders) and returns 1 for anything missing or broken
-- [ ] T031 [P] [US2] Create `src/main/java/com/freshbite/photo/PhotoCheck.java`: `Accepted(byte[] jpeg)` or `Refused(String message)`
-- [ ] T032 [US2] Create `src/main/java/com/freshbite/photo/DishPhotoProcessor.java`, following [research R4 and R5](research.md#r5-the-photo-customers-get-right-way-up-centre-square--150-kb-no-hidden-details) for `data-model.md` `Dish photo` Content, `Dish photo` Size check, `Dish photo` Kind check and `Dish photo` Real picture check. The steps, in order:
+- [X] T030 [P] [US2] Create `src/main/java/com/freshbite/photo/ExifOrientation.java`: it reads tag `0x0112` from the JPEG APP1 segment (both byte orders) and returns 1 for anything missing or broken
+- [X] T031 [P] [US2] Create `src/main/java/com/freshbite/photo/PhotoCheck.java`: `Accepted(byte[] jpeg)` or `Refused(String message)`
+- [X] T032 [US2] Create `src/main/java/com/freshbite/photo/DishPhotoProcessor.java`, following [research R4 and R5](research.md#r5-the-photo-customers-get-right-way-up-centre-square--150-kb-no-hidden-details) for `data-model.md` `Dish photo` Content, `Dish photo` Size check, `Dish photo` Kind check and `Dish photo` Real picture check. The steps, in order:
   1. Check the size, then the signature bytes, then the header dimensions **before** decoding.
   2. Decode with subsampling.
   3. Apply the EXIF orientation.
@@ -272,7 +272,7 @@ point.
   7. Write a new JPEG at quality 0.85, stepping down to 0.50, then to 90% size, until ≤ 153,600 bytes, with no metadata.
 
   Only the JDK is used (no new library, SEC-8)
-- [ ] T033 [US2] Create `src/main/java/com/freshbite/photo/DishPhotoService.java`, for `data-model.md` `Dish photo` File name, `Dish photo` Version, `Dish photo` Ignored and the photo index:
+- [X] T033 [US2] Create `src/main/java/com/freshbite/photo/DishPhotoService.java`, for `data-model.md` `Dish photo` File name, `Dish photo` Version, `Dish photo` Ignored and the photo index:
   - **Index**: a `dishId → version` map built at start-up from `{digits}.jpg` only; every other file is skipped (`data-model.md` `Dish photo` Ignored);
   - **`save(id, jpeg)`**: writes `{id}.jpg.tmp`, then `Files.move` with `ATOMIC_MOVE` and `REPLACE_EXISTING`. It then sets the file's last-modified time **explicitly** to the later of now (the app `Clock`) and the previous version + 1 ms, so the version always changes (`data-model.md` `Dish photo` Version);
   - **`remove(id)`**;
@@ -281,52 +281,52 @@ point.
   - **`read(id)`**.
 
   The file name comes from the `long` id only. The index changes only after the file step succeeds. A per-dish lock covers two uploads to one dish at once
-- [ ] T034 [US2] Add `resolve(id, name, …)` to `src/main/java/com/freshbite/menu/DishPhotos.java`: uploaded → `DishPhotos.url(name)` → `""`. Fill `photoUrl` in the views, using `data-model.md` `MenuDishView.photoUrl`, `CartLineView.photoUrl`, `StaffDishView.photoUrl` and `StaffDishView.hasUploadedPhoto`:
+- [X] T034 [US2] Add `resolve(id, name, …)` to `src/main/java/com/freshbite/menu/DishPhotos.java`: uploaded → `DishPhotos.url(name)` → `""`. Fill `photoUrl` in the views, using `data-model.md` `MenuDishView.photoUrl`, `CartLineView.photoUrl`, `StaffDishView.photoUrl` and `StaffDishView.hasUploadedPhoto`:
   - `src/main/java/com/freshbite/menu/MenuDishView.java` and `MenuService.java`;
   - `src/main/java/com/freshbite/cart/CartLineView.java` and `CartService.java`;
   - `src/main/java/com/freshbite/admin/StaffDishView.java` and `AdminMenuService.dishesByCategory`.
 
   Change `src/main/resources/templates/menu.html` and `cart.html` to use `dish.photoUrl` and `line.photoUrl`, keeping the placeholder fallback and today's `alt` rules
-- [ ] T035 [US2] Create `src/main/java/com/freshbite/photo/DishPhotoController.java` for `GET /dish-photos/{dishId}?v=`, with the headers from the contract and a friendly 404. In `src/main/java/com/freshbite/config/SecurityConfig.java` (`siteChain`), add `.requestMatchers(HttpMethod.GET, "/dish-photos/*").permitAll()`. Everything else stays denied by default
-- [ ] T036 [US2] Extend `AdminMenuService.add` in `src/main/java/com/freshbite/admin/AdminMenuService.java` with the optional photo (`data-model.md` `MenuItem` Photo: no file chosen means no photo, with no message), following [research R10](research.md#r10-adding-a-dish-is-all-or-nothing-with-a-file-involved):
+- [X] T035 [US2] Create `src/main/java/com/freshbite/photo/DishPhotoController.java` for `GET /dish-photos/{dishId}?v=`, with the headers from the contract and a friendly 404. In `src/main/java/com/freshbite/config/SecurityConfig.java` (`siteChain`), add `.requestMatchers(HttpMethod.GET, "/dish-photos/*").permitAll()`. Everything else stays denied by default
+- [X] T036 [US2] Extend `AdminMenuService.add` in `src/main/java/com/freshbite/admin/AdminMenuService.java` with the optional photo (`data-model.md` `MenuItem` Photo: no file chosen means no photo, with no message), following [research R10](research.md#r10-adding-a-dish-is-all-or-nothing-with-a-file-involved):
   1. Process the photo **before** the transaction; a refusal adds the photo message to the form.
   2. Inside the lock and the transaction, insert the dish.
   3. Then `clearLeftover(id)`, and save the photo if there is one.
   4. Register an `afterCompletion` hook that deletes `{id}.jpg` on rollback.
 
   The index is updated only after the commit. `NewDishController` passes the `photo` part
-- [ ] T037 [US2] Create `src/main/java/com/freshbite/admin/AdminDishPhotoController.java` with:
+- [X] T037 [US2] Create `src/main/java/com/freshbite/admin/AdminDishPhotoController.java` with:
   - `POST /admin/dishes/{dishId}/photo` (fetch JSON and plain form);
   - `GET` and `POST /admin/dishes/{dishId}/photo/remove`.
 
   It follows the contract's answers, uses the `FETCH` header pattern of `AdminDishController` (422 JSON, `RedirectView` 303) and validates the id (1-18 digits). Add `uploadPhoto` and `removePhoto` methods to the service, with the R10 log lines. On a plain refusal, redraw Dishes with `StaffDishView.photoError` set (`data-model.md` `StaffDishView.photoError`)
-- [ ] T038 [US2] Create `src/main/resources/templates/admin/photo-remove.html`, the question page, following `admin/cancel.html`: "Remove the photo of [item]?", a "Yes" form with `_csrf`, and a "No" link
-- [ ] T039 [US2] In `src/main/resources/templates/admin/fragments.html` (`dishCard`), add the photo block from the contract, above the price form:
+- [X] T038 [US2] Create `src/main/resources/templates/admin/photo-remove.html`, the question page, following `admin/cancel.html`: "Remove the photo of [item]?", a "Yes" form with `_csrf`, and a "No" link
+- [X] T039 [US2] In `src/main/resources/templates/admin/fragments.html` (`dishCard`), add the photo block from the contract, above the price form:
   - the 96 px square image `img.dish-admin__photo`, with `alt=""`;
   - the multipart form with the `data-photo-form` attribute: the "Photo" file input (`id="photo-{id}"`), "Upload photo" and the `data-photo-message` box;
   - the "Remove photo" link, only when the dish has an uploaded photo;
   - `photoError` shown under the field with `autofocus`.
 
   In `src/main/resources/templates/admin/dishes.html`, add the remove `<dialog>`, following the cancel-order dialog
-- [ ] T040 [US2] In `src/main/resources/templates/admin/dish-new.html`, add the Photo field from the contract:
+- [X] T040 [US2] In `src/main/resources/templates/admin/dish-new.html`, add the Photo field from the contract:
   - the label "Photo (optional)";
   - `accept="image/jpeg,image/png"`, with no `capture`;
   - the hint "JPG or PNG, up to 10 MB";
   - the square preview box, hidden until a file is chosen
-- [ ] T041 [US2] In `src/main/resources/static/js/admin.js`, add:
+- [X] T041 [US2] In `src/main/resources/static/js/admin.js`, add:
   - **the add-form preview**: `URL.createObjectURL`, revoked when the file changes; `object-fit: cover` shows the centre square; the page does not move;
   - **the card photo upload**: through `postForm`, with the busy text "Uploading…"; on success, swap the image `src`, show "Remove photo" and the message; on 422, `showFieldErrors`; focus stays on the button;
   - **the remove dialog**: through `setUpCancelDialog` or a shared helper; "Yes" sends a fetch POST and then shows the sample photo or the placeholder; "No" and Escape put focus back on the link.
 
   Write all text with `textContent`
-- [ ] T042 [US2] In `src/main/resources/static/css/site.css` (tokens only):
+- [X] T042 [US2] In `src/main/resources/static/css/site.css` (tokens only):
   - the staff card photo block and the 96 px square;
   - the add-form preview box (at most 160 px at 375 px);
   - the file input and its focus-visible state;
   - the dialog, reusing the cancel dialog styles.
 
   Any transition respects reduced motion
-- [ ] T043 [US2] Update `src/test/java/com/freshbite/menu/MenuLoadTest.java` so that a few dishes have uploaded photos; 50 parallel `GET /` must still finish in under 2 s (PERF-1). Run `./mvnw test -Dtest=PhotoFolderTest,DishPhotoProcessorTest,DishPhotoServiceTest,DishPhotoServeTest,DishPhotoDisplayTest,AdminDishPhotoFetchTest,AdminDishPhotoPageTest,AdminDishAddPageTest,AdminPhotoScriptTest,AdminLoggingTest,MenuLoadTest,MenuPageTest,CartPageTest,HealthEndpointTest,DeploymentSettingsTest` until green. Check [quickstart §5](quickstart.md#5-photos-user-story-2) and [§7](quickstart.md#7-photo-folder-restart-start-up-rule-backup) steps 1-3 by hand
+- [X] T043 [US2] Update `src/test/java/com/freshbite/menu/MenuLoadTest.java` so that a few dishes have uploaded photos; 50 parallel `GET /` must still finish in under 2 s (PERF-1). Run `./mvnw test -Dtest=PhotoFolderTest,DishPhotoProcessorTest,DishPhotoServiceTest,DishPhotoServeTest,DishPhotoDisplayTest,AdminDishPhotoFetchTest,AdminDishPhotoPageTest,AdminDishAddPageTest,AdminPhotoScriptTest,AdminLoggingTest,MenuLoadTest,MenuPageTest,CartPageTest,HealthEndpointTest,DeploymentSettingsTest` until green. Check [quickstart §5](quickstart.md#5-photos-user-story-2) and [§7](quickstart.md#7-photo-folder-restart-start-up-rule-backup) steps 1-3 by hand
 
 **Checkpoint**: photos work end to end, with JavaScript on and off. Deploying this needs the
 Railway volume and `FRESHBITE_PHOTO_DIR` first (T052).
@@ -343,7 +343,7 @@ error or a 403.
 
 ### Tests for User Story 3 (write first, see them fail)
 
-- [ ] T044 [P] [US3] Add to `src/test/java/com/freshbite/admin/AdminDishAddPageTest.java` (page level; the service rules are in T006):
+- [X] T044 [P] [US3] Add to `src/test/java/com/freshbite/admin/AdminDishAddPageTest.java` (page level; the service rules are in T006):
   - **Each wrong value** in the [quickstart §4](quickstart.md#4-mistakes-user-story-3) table gives:
     - its exact message under its field, in `field__error` with `role="alert"`;
     - `aria-invalid="true"` and `aria-describedby` on the field;
@@ -356,20 +356,20 @@ error or a 403.
   - **An expired staff session** (31 minutes, as `StaffSessionTimeoutTest` does, but with a multipart **POST**): the spec expects the staff login and no dish added. Existing tests check this only for a GET. First record what the site really answers. If it is the 403 page instead of the login, **stop and ask the user**: either change the spec edge case to the 403 page, or make the code send staff to the login page. Either way, no dish is added.
 
   Note under "Baseline" which cases pass on their first run because US1 and US2 already drew them
-- [ ] T045 [P] [US3] Create `src/test/java/com/freshbite/web/UploadLimitTest.java` (`RANDOM_PORT`, JDK `HttpClient`, real staff login and `_csrf` in the body), following [research R6](research.md#r6-upload-size-limits-before-the-controller-friendly-in-every-case):
+- [X] T045 [P] [US3] Create `src/test/java/com/freshbite/web/UploadLimitTest.java` (`RANDOM_PORT`, JDK `HttpClient`, real staff login and `_csrf` in the body), following [research R6](research.md#r6-upload-size-limits-before-the-controller-friendly-in-every-case):
   - **A 15 MB file** on the add form and on a card upload: the normal 10 MB message;
   - **A file just over 20 MB** (inside the 21 MB request limit): a friendly answer, never a 500 or a stack trace;
   - **A 22 MB request**: 413, the page "Photo too large" with "The photo must be 10 MB or smaller." and "Back to Dishes", not 403, with no stack trace;
   - **A 22 MB request from a visitor**: also 413, and nothing is stored
-- [ ] T046 [P] [US3] Add to `src/test/java/com/freshbite/config/ApplicationPropertiesTest.java`: `spring.servlet.multipart.max-file-size`, `max-request-size` and `server.tomcat.max-swallow-size` hold the values from research R6 (or as changed by T048)
-- [ ] T047 [P] [US3] Add to `src/test/java/com/freshbite/web/AdminPhotoScriptTest.java`: on both the add form and the card form, the script compares `file.size` with `10485760` before sending. Over the limit, it shows "The photo must be 10 MB or smaller." under the field, sends nothing and focuses the field
+- [X] T046 [P] [US3] Add to `src/test/java/com/freshbite/config/ApplicationPropertiesTest.java`: `spring.servlet.multipart.max-file-size`, `max-request-size` and `server.tomcat.max-swallow-size` hold the values from research R6 (or as changed by T048)
+- [X] T047 [P] [US3] Add to `src/test/java/com/freshbite/web/AdminPhotoScriptTest.java`: on both the add form and the card form, the script compares `file.size` with `10485760` before sending. Over the limit, it shows "The photo must be 10 MB or smaller." under the field, sends nothing and focuses the field
 
 ### Implementation for User Story 3
 
-- [ ] T048 [US3] Add the upload limits to `src/main/resources/application.properties`: `spring.servlet.multipart.max-file-size=20MB`, `spring.servlet.multipart.max-request-size=21MB` and `server.tomcat.max-swallow-size=25MB`. If T045 shows that a file between 20 and 21 MB fails the multipart parse, set `max-file-size` equal to `max-request-size` and note it in research R6
-- [ ] T049 [US3] Create `src/main/java/com/freshbite/config/UploadSizeFilter.java`. It is registered with an order **before** Spring Security's filter chain. It answers a multipart request with `Content-Length` over 21 MB through `response.sendError(413)`, so the existing error handling draws the page. Make sure the `/error` dispatch for 413 is allowed. Create `src/main/resources/templates/error/413.html`: the heading "Photo too large", the F5 message and the link "Back to Dishes", styled like `error/404.html` with tokens only
-- [ ] T050 [US3] In `src/main/resources/static/js/admin.js`, add the size check before sending, on the add form and on each card form, with the exact message, `showFieldErrors` and focus on the field. Keep the "Adding…" and "Uploading…" busy states correct after a refusal
-- [ ] T051 [US3] Run `./mvnw test -Dtest=AdminDishAddPageTest,UploadLimitTest,ApplicationPropertiesTest,AdminPhotoScriptTest,ErrorPageTest,AdminAccessTest` until green. Check [quickstart §4](quickstart.md#4-mistakes-user-story-3) by hand, with JavaScript on and off, including the two-tab duplicate name
+- [X] T048 [US3] Add the upload limits to `src/main/resources/application.properties`: `spring.servlet.multipart.max-file-size=20MB`, `spring.servlet.multipart.max-request-size=21MB` and `server.tomcat.max-swallow-size=25MB`. If T045 shows that a file between 20 and 21 MB fails the multipart parse, set `max-file-size` equal to `max-request-size` and note it in research R6
+- [X] T049 [US3] Create `src/main/java/com/freshbite/config/UploadSizeFilter.java`. It is registered with an order **before** Spring Security's filter chain. It answers a multipart request with `Content-Length` over 21 MB through `response.sendError(413)`, so the existing error handling draws the page. Make sure the `/error` dispatch for 413 is allowed. Create `src/main/resources/templates/error/413.html`: the heading "Photo too large", the F5 message and the link "Back to Dishes", styled like `error/404.html` with tokens only
+- [X] T050 [US3] In `src/main/resources/static/js/admin.js`, add the size check before sending, on the add form and on each card form, with the exact message, `showFieldErrors` and focus on the field. Keep the "Adding…" and "Uploading…" busy states correct after a refusal
+- [X] T051 [US3] Run `./mvnw test -Dtest=AdminDishAddPageTest,UploadLimitTest,ApplicationPropertiesTest,AdminPhotoScriptTest,ErrorPageTest,AdminAccessTest` until green. Check [quickstart §4](quickstart.md#4-mistakes-user-story-3) by hand, with JavaScript on and off, including the two-tab duplicate name
 
 **Checkpoint**: every refusal is friendly. The feature is complete.
 
@@ -377,7 +377,7 @@ error or a 403.
 
 ## Phase 6: Polish and cross-cutting checks
 
-- [ ] T052 [P] Update `docs/DEPLOY-RAILWAY.md` ([research R11](research.md#r11-railway-a-volume-instead-of-a-database-upgrade-and-the-runbook)), marking each Railway step **[CHECK IN RAILWAY DOCS]**:
+- [X] T052 [P] Update `docs/DEPLOY-RAILWAY.md` ([research R11](research.md#r11-railway-a-volume-instead-of-a-database-upgrade-and-the-runbook)), marking each Railway step **[CHECK IN RAILWAY DOCS]**:
   - **A new step before deploying 008**: attach a volume to FreshBite-AI at `/data`, and add `FRESHBITE_PHOTO_DIR=/data/photos`;
   - **Backups**: back up the volume and MySQL at the same time; restore both from the same time, then restart FreshBite-AI;
   - **Notes**: one running copy, and the short pause on deploys;
@@ -386,10 +386,10 @@ error or a 403.
   - **Rollback of 008** (REL-3): redeploy the previous deployment; the database needs nothing; the photo folder can stay, because the old version ignores it ([data-model.md "Backup and restore"](data-model.md#backup-and-restore-operations-not-schema)).
 
   Plain steps for a non-expert, one environment, as the rest of the runbook
-- [ ] T053 [P] Add a "Changed by 008" note under the status of:
+- [X] T053 [P] Add a "Changed by 008" note under the status of:
   - `specs/003-staff-admin/spec.md`: staff can now add dishes and upload photos;
   - `specs/001-menu-and-cart/spec.md` and `specs/006-menu-search-and-login-checkout/spec.md`: uploaded photos come before sample photos
-- [ ] T054 Search for leftovers in `src/main`, and record the results under "Baseline":
+- [X] T054 Search for leftovers in `src/main`, and record the results under "Baseline":
   - no `style="` in the new or changed templates;
   - no `innerHTML`, `scrollIntoView` or `location.hash` in `admin.js`;
   - no `getOriginalFilename` anywhere;
@@ -406,7 +406,7 @@ error or a 403.
   Check there is no sideways scrolling at 375 px, 44 px buttons and 48 px inputs. Use the browser tool if one is available; never claim a check that was not done
 - [ ] T056 Run the Chrome Lighthouse Accessibility check on `/admin/dishes/new` (empty and with errors) and on `/admin/dishes` with photos: each must score at least 90 (UI-12). Record the measured scores in quickstart §6, or leave the task open with a note if it can't be run here; never claim a score that was not measured
 - [ ] T057 Restore test on Railway staging (REL-2, SC-005), after 008 is deployed there: [quickstart §7](quickstart.md#7-photo-folder-restart-start-up-rule-backup) steps 4-6 (photo survives a redeploy; MySQL and volume backed up together, photo removed, both restored, FreshBite-AI restarted, photo back on the same dish; runbook Step 10). These steps are in Railway, so the **user** does them; I never run `railway` commands. Record the outcome and the date the user reports under "Baseline", or leave the task open
-- [ ] T058 Run `./mvnw verify` and report the real summary line (tests run, failures, errors), compared with the T001 baseline, with the new tests counted by class
+- [X] T058 Run `./mvnw verify` and report the real summary line (tests run, failures, errors), compared with the T001 baseline, with the new tests counted by class
 
 ---
 
@@ -493,3 +493,155 @@ text describes adding a dish **with** its photo and all the messages.
   chose to create the branch `008-staff-add-dish-photo` and commit the docs before any code.
 - **T003** (2026-12-29): the user approved the line; `CLAUDE.md` "Environment variables" now lists
   `FRESHBITE_PHOTO_DIR`. The constitution is unchanged.
+- **T004** (2026-12-29): `UserMessagesTest` was run before T005 and failed to compile
+  (`cannot find symbol`: `CHOOSE_PORTION`, `CHOOSE_CATEGORY`), as expected. After T005: 4 tests,
+  0 failures.
+- **T006-T009** (2026-12-29): run before the code, they failed to compile (`NewDishForm`,
+  `AddDishResult`, `existsSameName` missing), as expected.
+- **T006, a test changed while writing the code**: the first version said "79 letters and one
+  emoji (80 characters) are accepted". On H2 that name is refused by the `VARCHAR(80)` column,
+  because H2 counts an emoji as 2 characters (MySQL with utf8mb4 counts it as 1). The rule still
+  counts what the reader sees, the same way the F3 checkout name does (`ContactDetailsRules`). The
+  test now checks the short end instead: one emoji alone is 1 character and is refused, and "Fu" with
+  an emoji is accepted. **Known local-only limit**: an 80-character name that contains an emoji
+  passes the check but is too long for H2's column. This was already true for checkout names on H2;
+  MySQL stores it.
+- **T012**: `AdminMenuService` now takes the `PlatformTransactionManager` as well. `add` is not
+  `@Transactional`: it runs a `TransactionTemplate` inside the lock, so the lock is released only
+  after the commit.
+- **T014-T016**: the "[name] added." message uses a new `.staff-flash` box in the page flow. The
+  existing `.staff-notice` floats fixed over the page and is kept for the new-orders alert. One new
+  token, `--fb-form-w: 40rem` (640 px). `admin.js` sets "Adding…" on the add form while the browser
+  waits, like the staff login button.
+- **T017** (2026-12-29): `NewDishValidationTest` 54, `AdminDishAddPageTest` 14,
+  `NewDishConcurrencyTest` 20, `MenuItemRepositoryTest` 10, `AdminDishPageTest` 7,
+  `AdminAccessTest` 7, `StaffPagesMarkupTest` 11, `LookAndFeelMarkupTest` 25, `DesignTokensTest` 11,
+  `MenuPageTest` 15, `AdminMenuServiceTest` 49, `AccessibilityMarkupTest` 13, `AdminDishFetchTest` 4,
+  `AdminLoggingTest` 2, `UserMessagesTest` 4: 0 failures, 0 errors. Quickstart §3 steps 3.1-3.5 are
+  covered by `AdminDishAddPageTest`. The by-hand check in a browser is done with the screenshots
+  (T055), once the whole feature is in.
+- **T018-T028** (2026-12-29): written before the code. They were not run before the code was
+  written (they used classes that did not exist yet, so they could not compile). First run after
+  the code: 2 failures, both from line breaks in the drawn HTML. The cart image is now on one line;
+  the "Remove photo" check in `AdminDishPhotoPageTest` allows a line break between attributes.
+- **US2, choices made while writing the code**:
+  - **Test folder**: no `@DynamicPropertySource`. Each test context gets its own temporary folder
+    from the empty setting, and the tests empty it in `@BeforeEach`.
+  - **Empty file part**: on the add form an empty file part means "no photo", with no message.
+    On a card upload an empty or missing file gets "Choose a JPG or PNG photo.". The upload's file
+    name and claimed type are never read.
+  - **CMYK JPEG**: not made in the tests (the JDK can't write one). The JDK can't read one either,
+    so it gets "Choose a JPG or PNG photo." through the same catch as any broken file.
+  - **HEAD**: `HEAD /dish-photos/*` is allowed as well as GET (analysis F2).
+  - **"Remove photo"**: drawn on every card, with `hidden` when the dish has no uploaded photo, so
+    the script can show it after an upload. Hidden, it is not seen or reached with the keyboard.
+    `AdminDishPhotoPageTest` was changed to this before its first run.
+  - **Dialog title**: the server writes "Remove the photo of [item]?" into `data-remove-question`
+    (`UserMessages.removePhotoQuestion`); the script copies it with `textContent`, like the cancel
+    dialog. It is not put together in the script. `AdminPhotoScriptTest` checks this.
+  - **Constructors**: `MenuService` and `CartService` keep their one-argument constructors for unit
+    tests. When the photo helpers are missing (`MenuServiceTest` uses `@InjectMocks`), only sample
+    photos and placeholders are used.
+  - **Thymeleaf**: a bean call (`@dishPhotos`) is not allowed inside `th:src`, so the placeholder
+    stays in `th:with`.
+  - **Folder can't be written**: the card upload answers 500 `{"ok":false}` (fetch) or the
+    friendly 500 page (plain form). The old photo and its address stay. On the add form the dish is
+    not saved and the friendly 500 page is shown.
+  - **Extra tests**: T026 also covers a wrong file and an empty file part on the add form. T043
+    adds one `MenuLoadTest` case.
+- **T043** (2026-12-29): `PhotoFolderTest` 10, `DishPhotoProcessorTest` 23, `DishPhotoServiceTest` 10,
+  `DishPhotoServeTest` 7, `DishPhotoDisplayTest` 5, `AdminDishPhotoFetchTest` 7,
+  `AdminDishPhotoPageTest` 8, `AdminDishAddPageTest` 19, `AdminPhotoScriptTest` 6, `AdminLoggingTest` 3,
+  `MenuLoadTest` 3, `MenuPageTest` 15, `CartPageTest` 48, `HealthEndpointTest` 5,
+  `DeploymentSettingsTest` 7: 0 failures, 0 errors. The first run of this list had 16 errors (a
+  bean call inside `th:src` in `cart.html`); fixed and run again. Then `./mvnw -o verify`: first
+  25 errors in `MenuServiceTest` (`@InjectMocks` passed null for `DishPhotos`), fixed. Final run:
+  `Tests run: 1508, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS. **Not done yet**: the
+  by-hand check of quickstart §5 and §7 steps 1-3 in a browser; it is done with the screenshots
+  (T055).
+- **T044, expired session** (2026-12-31): a probe test (deleted afterwards) recorded what the
+  site answered to the add form sent after 31 idle minutes: **302 to the staff login** while the
+  server still had the session (the idle rule), but **403** when the server had already thrown the
+  session away, which is what happens on the real site (both timeouts are 30 minutes): the form's
+  CSRF token ends with the session. No dish was added in either case. As the task says, I stopped
+  and asked; the user chose "send to login". `SecurityConfig.staffChain` now has an access-denied
+  handler. A CSRF refusal on a staff address, where the browser still sends the id of a session the
+  server no longer has, goes to the staff login (fetch: 401). Every other refusal keeps the 403 page
+  (SEC-3). The spec edge case already said "goes to the staff login", so the spec is unchanged. That
+  handler was written before its tests. The tests are in `StaffSessionTimeoutTest`, not
+  `AdminDishAddPageTest`, because that class already has the movable clock and a real login:
+  - after 31 minutes, session still on the server → login;
+  - session already ended → login, and a card upload by fetch → 401;
+  - a wrong token in a live session → still 403.
+- **T044, other cases**: added to `AdminDishAddPageTest`:
+  - every row of quickstart §4 (8 cases);
+  - several wrong fields;
+  - a WebP photo;
+  - a 15 MB photo;
+  - the folder can't be written.
+
+  All passed on their first run, because US1 and US2 already drew them. The exception was one
+  counting mistake in the test itself: `autofocus="autofocus"` holds the word twice. The "folder
+  can't be written" case first needed an `@ExceptionHandler` in `NewDishController` (friendly 500,
+  as on the card upload). The "empty" photo in the task text is not a refusal: an empty file part
+  means "no photo" (see US2), and `addWithEmptyFilePart` covers it. `AdminDishAddPageTest` now uses
+  `@MockitoSpyBean` for `DishPhotoService`.
+- **T045-T047** (2026-12-31): run before the code. `UploadLimitTest` got 5 errors (the connection
+  broke at Boot's default upload limit), `ApplicationPropertiesTest.uploadLimits` failed and the two
+  size-check script tests failed, as expected.
+- **T048**: as the task allowed, `max-file-size` is now **21MB** (not 20MB). With 20MB, a 20.1 MB
+  file got a bare 413 when the form was first read, instead of the 10 MB message. This is noted
+  in research R6, and `ApplicationPropertiesTest` checks 21MB.
+- **T049**: `UploadSizeFilter` (order -110, before Spring Security at -100) answers a multipart
+  request over 21 MB with 413. The first version gave the 413 with an empty body: the error page's
+  own dispatch tried to read the 22 MB upload again (`MaxUploadSizeExceededException` in the log).
+  The filter now marks the request as an upload-size error, so Spring skips that second read and
+  draws `error/413.html`. `UploadLimitTest` sends `Accept: text/html`, as a browser does; without
+  it the error answer is JSON.
+- **T050**: `admin.js` refuses a file over 10,485,760 bytes on the add form and on each card, with
+  the exact message under the field and focus on it, and sends nothing. "Adding…" is now set only if
+  no listener stopped the form.
+- **T051** (2026-12-31): `AdminDishAddPageTest` 31, `UploadLimitTest` 5, `ApplicationPropertiesTest` 6,
+  `AdminPhotoScriptTest` 9, `ErrorPageTest` 6, `AdminAccessTest` 7, `StaffSessionTimeoutTest` 8: 0
+  failures, 0 errors. `./mvnw -o verify`: `Tests run: 1532, Failures: 0, Errors: 0, Skipped: 0`, BUILD
+  SUCCESS. **Not done yet**: the by-hand check of quickstart §4 in a browser (JavaScript on and off,
+  two tabs with the same name). It is done with the screenshots (T055).
+- **T052** (2026-12-31): `docs/DEPLOY-RAILWAY.md` changes:
+  - a note at the top: do Step 6b before 008 reaches `main`;
+  - **new Step 6b**: attach a volume at `/data`, add `FRESHBITE_PHOTO_DIR=/data/photos`, the
+    expected log lines, one copy only, and the short pause on deploys;
+  - Step 5 now points to "Add a dish";
+  - Step 8 shows the photo folder log line;
+  - Step 10 has rows 14-18 (add a dish, upload, replace, remove, photo kept after a restart);
+  - Step 11 covers the 008 rollback and the new section "Backups: database and photos together";
+  - Step 12 backs up the photos too;
+  - 3 troubleshooting rows (`RAILWAY_RUN_UID=0`, marked [CHECK IN RAILWAY DOCS]);
+  - a team note.
+
+  Every Railway button is marked [CHECK IN RAILWAY DOCS]. Not checked against a live Railway
+  project (I don't use Railway).
+- **T053** (2026-12-31): "Changed by 008" notes added under the status of specs 001, 003 and 006.
+- **T054** (2026-12-31), searches in `src/main`, all with **no matches**:
+  - `style="` in `admin/dish-new.html`, `admin/dishes.html`, `admin/fragments.html`,
+    `admin/photo-remove.html`, `error/413.html`, `menu.html` and `cart.html`;
+  - `innerHTML`, `scrollIntoView` or `location.hash` in `admin.js`;
+  - `getOriginalFilename` anywhere;
+  - `@dishPhotos.url(` in `menu.html` and `cart.html`.
+
+  `git diff --stat` shows no change to `db/`, `data.sql`, `MenuItem.java` or `MySqlSchemaFileTest`.
+  The properties files hold only `${...}` references for secrets and the photo folder (no value,
+  no path).
+- **T058** (2026-12-31): `./mvnw verify` (JDK 23, `--release 21`): `Tests run: 1532, Failures: 0,
+  Errors: 0, Skipped: 0`, BUILD SUCCESS. Compared with T001 (1329): **+203**.
+  - **New classes (193)**: `NewDishValidationTest` 54, `AdminDishAddPageTest` 31,
+    `DishPhotoProcessorTest` 23, `NewDishConcurrencyTest` 20, `PhotoFolderTest` 10,
+    `DishPhotoServiceTest` 10, `AdminPhotoScriptTest` 9, `AdminDishPhotoPageTest` 8,
+    `DishPhotoServeTest` 7, `AdminDishPhotoFetchTest` 7, `DishPhotoDisplayTest` 5,
+    `UploadLimitTest` 5, `UserMessagesTest` 4.
+  - **Added to existing classes (10)**: `MenuItemRepositoryTest` +4, `StaffSessionTimeoutTest` +3,
+    `AdminLoggingTest` +1, `MenuLoadTest` +1, `ApplicationPropertiesTest` +1.
+- **Still open**:
+  - **T055**: screenshots at 375 and 1280 px. No browser tool here; the user takes them.
+  - **T056**: Lighthouse. Not run, no score claimed.
+  - **T057**: the Railway restore test, for the user.
+  - Also the by-hand browser checks noted at T043 and T051.

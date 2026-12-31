@@ -12,6 +12,8 @@ package com.freshbite.cart;
  * @param maxQuantity   how many this line may hold now: min(20, stock), 0 when hidden or sold out
  *                      (007 data-model.md {@code CartLineView.maxQuantity}); the menu card greys
  *                      out + at this number
+ * @param photoUrl      the uploaded photo, else the sample photo, else "" for the category
+ *                      placeholder (008 data-model.md {@code CartLineView.photoUrl})
  */
 public record CartLineView(
         long dishId,
@@ -24,5 +26,6 @@ public record CartLineView(
         boolean counted,
         String category,
         String portionUnit,
-        int maxQuantity) {
+        int maxQuantity,
+        String photoUrl) {
 }

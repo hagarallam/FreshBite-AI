@@ -101,7 +101,7 @@ Version 1 is a website where:
 
 **Example:** Koshari, Mains, `65.00 AED`, stock 30 → shown with an Add button. Hawawshi, stock 0 → "Sold out". Typing "kosh" → only Koshari, "1 dish". Typing "pizza" → `No dishes match "pizza".` Searching "fatta" (hidden) → no match.
 
-**Not included:** photos uploaded by staff (sample images are fine), search suggestions, spelling variants ("taamiya" for "taameya"), sorting, search in other languages.
+**Not included:** search suggestions, spelling variants ("taamiya" for "taameya"), sorting, search in other languages.
 
 ---
 
@@ -190,7 +190,7 @@ Version 1 is a website where:
 ---
 
 ### F5 Staff admin: orders and menu items
-**What the user can do:** staff log in at `/admin/login`. They see all orders newest first, move each order along the status path, cancel undelivered orders, and edit each item's price, stock and visible/hidden.
+**What the user can do:** staff log in at `/admin/login`. They see all orders newest first, move each order along the status path, cancel undelivered orders, edit each item's price, stock and visible/hidden, add new dishes, and upload, replace or remove the photo of any dish.
 
 **Rules**
 - Every `/admin` page needs the ADMIN role. Visitors and customers are sent to the staff login (visitors) or refused with 403 (logged-in customers).
@@ -201,6 +201,8 @@ Version 1 is a website where:
 - The staff username is `admin`. After **5 wrong logins in a row** (wrong username or wrong password), the staff login is locked for **15 minutes**, even for the right password.
 - Cancelling an order first asks "Cancel order FB-0007?" (with that order's number) with "Yes" and "No". Only "Yes" cancels.
 - While the order list is open, the page checks **every 30 seconds** for new orders (new cash orders, or card orders that have just been paid). If there are any, it shows "New orders: reload to see them" without moving the page. This check does not count as activity: the staff session still ends after **30 minutes** without activity.
+- **Add a dish** (Dishes page, "Add a dish"): Name 2–80 characters, not already used by another dish (ignoring capital letters and spaces before and after; hidden dishes count); Description 2–300 characters; Category Mains, Sandwiches, Desserts or Drinks; Portion plate, sandwich, piece, glass or bowl; Price and Stock as above; Photo optional; "Show on the menu" ticked by default. Spaces before and after are removed; everything is checked on the server. If anything is wrong, nothing is saved, each message appears under its field, and the other values stay in the form. A new visible dish is on the menu at once and works like every other dish. Dishes are never deleted: staff hide them.
+- **Dish photo**: any dish can get one uploaded photo (in the add form, or on its row in the Dishes list). JPG or PNG only, at most **10 MB**, checked to be a real picture. Customers get a square version of about 800×800 px (never enlarged), at most 150 KB, the right way up, cut automatically to the centre square (the edges of the longer side are cut off; with JavaScript on, the form shows a preview of exactly that square before saving), with no hidden details from the original (location, date taken, camera or phone model). A new upload replaces the old photo, which is not kept. "Remove photo" first asks "Remove the photo of [item]?" with "Yes" and "No"; only "Yes" removes it. Uploaded photos are files in a photo folder on permanent storage (on Railway: a volume), one per dish, named after the dish id; they survive restarts and new deployments and are backed up with that folder, together with the database backup. In staging and production the site refuses to start without a photo folder. A dish shows its uploaded photo, else its sample photo, else the category placeholder (UI-11). The uploaded file's name is never used or shown.
 
 **When it goes wrong**
 | Situation | Message |
@@ -211,10 +213,20 @@ Version 1 is a website where:
 | Price `-5`, `0` or `5.555` | "Enter a price from 0.01 to 10,000.00 with up to 2 decimals." Price unchanged. |
 | Stock `-1` or `20000` | "Stock must be 0 to 10,000." Stock unchanged. |
 | No orders yet | "No orders yet." |
+| Dish name empty, 1 character, or longer than 80 | "Enter a dish name (2 to 80 characters)." |
+| Dish name already used by another dish | "A dish with this name already exists." |
+| Description empty, 1 character, or longer than 300 | "Enter a description (2 to 300 characters)." |
+| No category chosen, or an unknown one | "Choose a category." |
+| No portion chosen, or an unknown one | "Choose a portion." |
+| Photo not a JPG or PNG picture | "Choose a JPG or PNG photo." |
+| Photo larger than 10 MB | "The photo must be 10 MB or smaller." |
+| Dish added | "[name] added." |
+| Photo uploaded or replaced (on the Dishes list) | "Photo saved." |
+| Photo removed | "Photo removed." |
 
 **Example:** order FB-0007 NEW → PREPARING → OUT_FOR_DELIVERY → DELIVERED, then "Cancel" is no longer offered.
 
-**Not included:** several staff roles (kitchen vs manager), adding new dishes with photos (staff edit the existing list; adding is a later item), sound or push alerts for new orders.
+**Not included:** several staff roles (kitchen vs manager), deleting dishes (staff hide them), changing an existing dish's name, description, category or portion, photo types other than JPG and PNG, sound or push alerts for new orders.
 
 ---
 
@@ -347,7 +359,7 @@ The page where a customer chooses a new password is titled "Choose a new passwor
 - **UI-8 Cart page.** The heading "Your cart". From 1024 px: two columns, cart lines on the left and an "Order summary" card on the right that stays in view while scrolling (number of items, total, and a large primary "Checkout" button; no delivery fee line). Below 1024 px the summary sits under the lines. Each line is its own rounded card with a small photo, name, unit price ("65.00 AED / plate"), a quantity stepper `− [n] +` (round buttons, each at least 44 px), the line total and a bin-icon Remove button with the accessible name "Remove [item]". Changing the quantity or removing a line updates the line, total and header without reloading or moving the page; a removed line fades out in 200 ms. The empty cart shows a friendly icon, "Your cart is empty." and a "Browse the menu" button.
 - **UI-9 Motion.** Transitions last 150–300 ms (ease-out). Nothing moves by itself except the toast and the header pulse. **The page never scrolls by itself**, not even when the visitor taps a category chip or types in the search box. With the system setting "reduce motion" on (`prefers-reduced-motion: reduce`), all animations are turned off.
 - **UI-10 States and forms.** Every button and link has hover, pressed, keyboard-focus (3 px visible outline) and disabled styles. Form labels sit above inputs; inputs are at least 48 px tall; an error message appears under its field in the danger colour, the field gets a red border, and the first wrong field receives focus. Staff pages use the same tokens with a denser table layout and coloured status pills (NEW, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED, AWAITING_PAYMENT).
-- **UI-11 Photos.** Every sample dish has a photo in `static/images/dishes/` (`.webp` or `.jpg`, at most 150 KB, about 800×800), with the dish name as `alt` text. Photos below the first row load lazily. All photos share one style: the dish centred on a plain light background, soft natural light, shot from above or at a slight angle. Photos are supplied or generated for the owner (or come from a free-licence source), are used only with the owner's written OK, are saved in the project (never hot-linked), and each one's source, maker or licence, and the date of the owner's OK are listed in `static/images/dishes/CREDITS.md`. A dish without a photo shows a branded placeholder (warm gradient with the dish's first letter or a simple food icon), never a broken-image icon.
+- **UI-11 Photos.** Every sample dish has a photo in `static/images/dishes/` (`.webp` or `.jpg`, at most 150 KB, about 800×800), with the dish name as `alt` text. Photos below the first row load lazily. All photos share one style: the dish centred on a plain light background, soft natural light, shot from above or at a slight angle. Photos are supplied or generated for the owner (or come from a free-licence source), are used only with the owner's written OK, are saved in the project (never hot-linked), and each one's source, maker or licence, and the date of the owner's OK are listed in `static/images/dishes/CREDITS.md`. A dish without a photo shows a branded placeholder (warm gradient with the dish's first letter or a simple food icon), never a broken-image icon. **Photos uploaded by staff** (F5) are stored by the site, not in the project, and are not listed in `CREDITS.md`: staff act for the kitchen, so uploading a photo counts as the owner's OK. They get the same square look (about 800×800, at most 150 KB).
 - **UI-12 Visual check.** Before a page is called done, it is looked at in a real browser at **375 px and 1280 px** wide and checked against UI-1 to UI-11, and Chrome Lighthouse gives it an Accessibility score of at least 90. Each page has screenshots at both widths saved in `docs/screenshots/` so the product owner can compare versions.
 
 ### Performance
@@ -361,7 +373,8 @@ The page where a customer chooses a new password is titled "Choose a new passwor
 
 | Table | Main fields | Notes |
 |---|---|---|
-| `menu_item` | name, description, category, price (AED), portion (plate, sandwich, piece, glass, bowl), stock, active | price 0.01–10,000; stock 0–10,000 |
+| `menu_item` | name, description, category, price (AED), portion (plate, sandwich, piece, glass, bowl), stock, active | price 0.01–10,000; stock 0–10,000; name unique, ignoring capital letters (F5) |
+| dish photo (a file, not a table) | one JPEG per dish in the photo folder, named after the dish id | F5; no personal data; not in the database; backed up with the photo folder (on Railway: the volume) |
 | `customer` | name, email (unique, lower case), mobile, default address, password hash, failed attempts, locked until, must choose new password, temporary password expires at, created at | F6 |
 | `customer_order` | public id (UUID), order number, customer (link to `customer`), name, mobile, address, status, payment method, paid, Stripe session id, total (AED), created at | every new order has a customer link (F3); only guest orders placed before login was required have none |
 | `order_line` | order, item id, item name, unit price, quantity | prices copied (R-5) |

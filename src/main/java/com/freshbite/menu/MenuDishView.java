@@ -13,8 +13,10 @@ package com.freshbite.menu;
  *                     "− [n] +" (007 data-model.md {@code MenuDishView.cartQuantity})
  * @param maxQuantity  how far + may go, copied from the cart; 0 when not in the cart
  *                     (007 data-model.md {@code MenuDishView.maxQuantity})
+ * @param photoUrl     the uploaded photo, else the sample photo, else "" for the category
+ *                     placeholder (008 data-model.md {@code MenuDishView.photoUrl})
  */
 public record MenuDishView(long id, String name, String description, String priceText, boolean soldOut,
         String portionText, String categoryKey, String searchText, boolean shown, int cartQuantity,
-        int maxQuantity) {
+        int maxQuantity, String photoUrl) {
 }

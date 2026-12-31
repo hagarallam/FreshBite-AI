@@ -26,6 +26,14 @@ public class DishPhotos {
         return cache.computeIfAbsent(slug(dishName), DishPhotos::find);
     }
 
+    /**
+     * The photo a page shows (specs/008 data-model.md "Which photo a page shows"): the uploaded photo
+     * when there is one, else the sample photo, else "" (the page then shows the category placeholder).
+     */
+    public String resolve(String uploadedUrl, String dishName) {
+        return uploadedUrl != null ? uploadedUrl : url(dishName);
+    }
+
     /** URL of the branded placeholder for a category name such as "Mains". */
     public String placeholder(String categoryName) {
         String category = categoryName == null ? "" : categoryName.toLowerCase(Locale.ROOT);

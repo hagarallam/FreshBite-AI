@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Photo too large - FreshBite</title>
+</head>
+<body>
+<!-- Feature 008 (research.md R6): an upload over 21 MB, answered before it is read. -->
+<main id="main" class="error-page">
+    <img class="error-page__art" th:src="@{/images/placeholders/error-plate.svg}" alt="" width="160" height="160">
+    <h1>Photo too large</h1>
+    <p>The photo must be 10 MB or smaller.</p>
+    <p><a class="btn btn--primary" th:href="@{/admin/dishes}">Back to Dishes</a></p>
+</main>
+</body>
+</html>

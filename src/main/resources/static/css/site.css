@@ -114,6 +114,7 @@
     --fb-table-row-h: 56px;                 /* one order row in the staff list and My orders */
     --fb-backdrop: rgba(28, 25, 23, 0.45);  /* behind the cancel question */
     --fb-staff-card: 26rem;                 /* the login card */
+    --fb-form-w: 40rem;                     /* the add-dish form: 640 px at most (feature 008) */
 
     /* Customer accounts (F6, F7) */
     --fb-menu-w: 14rem;                     /* the "Account" menu on phones */
@@ -3002,6 +3003,141 @@ select {
 .notice {
     border: 1px solid var(--fb-hairline);
     box-shadow: var(--fb-shadow-sm);
+}
+
+/* ---------- Staff: add a dish (feature 008, F5) ---------- */
+/* The one-time message after a dish is added: in the page flow, drawn on page load (no movement). */
+.staff-flash {
+    margin: 0 0 var(--fb-space-4);
+    padding: var(--fb-space-3) var(--fb-space-4);
+    border-radius: var(--fb-radius);
+    background: var(--fb-accent-soft);
+    color: var(--fb-ink);
+    font-weight: 600;
+}
+
+/* One column, labels above the fields, at most 640 px wide (research.md R12). */
+.dish-new {
+    max-width: var(--fb-form-w);
+}
+
+.dish-new__title {
+    margin: 0 0 var(--fb-space-4);
+}
+
+.dish-new__form {
+    display: grid;
+    gap: var(--fb-space-4);
+}
+
+.dish-new__form .field select {
+    width: 100%;
+    min-height: var(--fb-input-h);
+}
+
+/* Category and portion, price and stock: side by side from 640 px, stacked on phones. */
+.dish-new__pair {
+    display: grid;
+    gap: var(--fb-space-4);
+}
+
+@media (min-width: 640px) {
+    .dish-new__pair {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.dish-new__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fb-space-3);
+}
+
+.dish-new__buttons .btn {
+    min-height: var(--fb-tap);
+}
+
+/* ---------- Staff: dish photos (feature 008, F5 User Story 2) ---------- */
+/* The photo block on each dish card: a 96 px square photo beside the upload form. */
+.dish-photo-block {
+    display: grid;
+    grid-template-columns: var(--fb-thumb) minmax(0, 1fr);
+    gap: var(--fb-space-3);
+    align-items: start;
+}
+
+.dish-admin__photo {
+    width: var(--fb-thumb);
+    height: var(--fb-thumb);
+    border-radius: var(--fb-radius-sm);
+    object-fit: cover;
+    background: var(--fb-sand);
+}
+
+.dish-photo {
+    display: grid;
+    gap: var(--fb-space-2);
+    min-width: 0;
+}
+
+.dish-photo__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--fb-space-2);
+}
+
+.dish-photo__actions .btn {
+    min-height: var(--fb-tap);
+}
+
+.dish-photo__message {
+    margin: 0;
+    font-size: var(--fb-text-sm);
+    font-weight: 600;
+}
+
+.dish-photo__message:empty {
+    display: none;
+}
+
+/* The file input: full width, never wider than the card, with the same focus ring as other inputs. */
+.field input[type="file"] {
+    max-width: 100%;
+    padding: var(--fb-space-2);
+    border: 1px dashed var(--fb-border-strong);
+    border-radius: var(--fb-radius-sm);
+    background: var(--fb-surface);
+    font-size: var(--fb-text-sm);
+    cursor: pointer;
+}
+
+.field input[type="file"]:focus-visible {
+    outline: 3px solid var(--fb-primary);
+    outline-offset: 2px;
+}
+
+/* The add-form preview: a square, at most 160 px, showing the centre the way it will be kept. */
+.photo-preview {
+    width: var(--fb-empty-art);
+    max-width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--fb-radius);
+    background: var(--fb-sand);
+    box-shadow: var(--fb-shadow-sm);
+}
+
+.photo-preview[hidden] {
+    display: none;
+}
+
+.photo-preview__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 /* ---------- 13. Motion (UI-9) ---------- */

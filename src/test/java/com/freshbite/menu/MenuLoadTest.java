@@ -16,12 +16,21 @@ import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
+import com.freshbite.photo.DishPhotoProcessor;
+import com.freshbite.photo.DishPhotoService;
+import com.freshbite.photo.PhotoCheck;
+import com.freshbite.photo.PhotoFolder;
+import com.freshbite.support.PhotoFolderTestSupport;
+import com.freshbite.support.TestPhotos;
+
 /**
  * PERF-1 / SC-001. Uses the default profile, so the menu holds the sample dishes from data.sql.
- * Plain JDK HttpClient: no extra library.
+ * Plain JDK HttpClient: no extra library. Feature 008: the speed check also runs with a few
+ * dishes that have uploaded photos (specs/008 T043).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DisplayName("Menu speed (PERF-1)")
@@ -33,11 +42,41 @@ class MenuLoadTest {
     @LocalServerPort
     private int port;
 
+    @Autowired
+    private MenuItemRepository dishes;
+
+    @Autowired
+    private DishPhotoService photos;
+
+    @Autowired
+    private PhotoFolder folder;
+
     @Test
     @DisplayName("With 50 shoppers at once, every menu request answers in under 2 seconds")
     void fiftyShoppersAtOnce() throws Exception {
         try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
             check(client);
+        }
+    }
+
+    @Test
+    @DisplayName("With uploaded photos on a few dishes, 50 shoppers at once still get the menu in under 2 seconds")
+    void fiftyShoppersWithUploadedPhotos() throws Exception {
+        byte[] jpeg = ((PhotoCheck.Accepted) new DishPhotoProcessor().process(TestPhotos.smallJpeg())).jpeg();
+        List<MenuItem> some = dishes.findByActiveTrueOrderByNameAsc().subList(0, 5);
+        try {
+            for (MenuItem dish : some) {
+                photos.save(dish.getId(), jpeg);
+            }
+            try (HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
+                check(client);
+                String menu = client.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/"))
+                        .GET().build(), HttpResponse.BodyHandlers.ofString()).body();
+                assertThat(menu).contains("/dish-photos/" + some.get(0).getId() + "?v=");
+            }
+        } finally {
+            PhotoFolderTestSupport.clear(folder.path());
+            photos.loadIndex();
         }
     }
 

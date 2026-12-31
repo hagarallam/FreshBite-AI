@@ -21,9 +21,7 @@
             <li th:each="line : ${cartView.lines}" th:id="|line-${line.dishId}|"
                 th:class="${line.counted} ? 'cart-line' : 'cart-line is-marked'" data-cart-line
                 th:attr="data-dish-id=${line.dishId}">
-                <img class="cart-line__thumb"
-                     th:with="photo=${@dishPhotos.url(line.name)},fallback=${@dishPhotos.placeholder(line.category)}"
-                     th:src="${photo != '' ? photo : fallback}" alt="" width="96" height="96">
+                <img class="cart-line__thumb" th:with="fallback=${@dishPhotos.placeholder(line.category)}" th:src="${line.photoUrl != '' ? line.photoUrl : fallback}" alt="" width="96" height="96">
                 <div class="cart-line__info">
                     <h2 class="cart-line__name" th:text="${line.name}">Koshari</h2>
                     <p class="cart-line__unit"><span th:text="${line.unitPriceText}">65.00 AED</span> / <th:block th:text="${line.portionUnit}">plate</th:block></p>

@@ -7,12 +7,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.freshbite.cart.CartQuantity;
 import com.freshbite.common.AedFormat;
 import com.freshbite.common.UserMessages;
+import com.freshbite.photo.DishPhotoService;
 
 /**
  * F1 menu rules: only visible dishes, grouped by category in a fixed order, A to Z by name,
@@ -29,9 +31,19 @@ public class MenuService {
             Comparator.comparing(MenuItem::getName, String.CASE_INSENSITIVE_ORDER);
 
     private final MenuItemRepository repository;
+    private final DishPhotoService uploadedPhotos;
+    private final DishPhotos dishPhotos;
 
+    /** Without uploaded photos: sample photos and placeholders only (used by unit tests). */
     public MenuService(MenuItemRepository repository) {
+        this(repository, null, new DishPhotos());
+    }
+
+    @Autowired
+    public MenuService(MenuItemRepository repository, DishPhotoService uploadedPhotos, DishPhotos dishPhotos) {
         this.repository = repository;
+        this.uploadedPhotos = uploadedPhotos;
+        this.dishPhotos = dishPhotos == null ? new DishPhotos() : dishPhotos;
     }
 
     /**
@@ -119,7 +131,7 @@ public class MenuService {
         return null;
     }
 
-    private static MenuDishView toView(MenuItem item, boolean shown, CartQuantity inCart) {
+    private MenuDishView toView(MenuItem item, boolean shown, CartQuantity inCart) {
         return new MenuDishView(
                 item.getId(),
                 item.getName(),
@@ -131,6 +143,7 @@ public class MenuService {
                 searchText(item),
                 shown,
                 inCart == null ? 0 : inCart.quantity(),
-                inCart == null ? 0 : inCart.maxQuantity());
+                inCart == null ? 0 : inCart.maxQuantity(),
+                dishPhotos.resolve(uploadedPhotos == null ? null : uploadedPhotos.url(item.getId()), item.getName()));
     }
 }

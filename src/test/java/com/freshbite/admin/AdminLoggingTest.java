@@ -2,7 +2,12 @@ package com.freshbite.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.file.Files;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +19,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,6 +28,10 @@ import com.freshbite.menu.MenuItemRepository;
 import com.freshbite.order.CustomerOrder;
 import com.freshbite.order.CustomerOrderRepository;
 import com.freshbite.order.OrderStatus;
+import com.freshbite.photo.DishPhotoService;
+import com.freshbite.photo.PhotoFolder;
+import com.freshbite.support.PhotoFolderTestSupport;
+import com.freshbite.support.TestPhotos;
 
 /** Staff logs name the order or dish, never a password, username or customer data (F5 FR-031, PRI-3; research.md R14). */
 @SpringBootTest
@@ -51,6 +61,12 @@ class AdminLoggingTest {
 
     @Autowired
     private MenuItemRepository dishes;
+
+    @Autowired
+    private DishPhotoService photos;
+
+    @Autowired
+    private PhotoFolder folder;
 
     private StaffFixtures fx;
 
@@ -95,5 +111,35 @@ class AdminLoggingTest {
                 .contains("Order " + n + " PREPARING -> CANCELLED by staff")
                 .contains("Dish " + koshari.getId() + " updated by staff")
                 .doesNotContain(StaffFixtures.NAME).doesNotContain("501234567").doesNotContain(StaffFixtures.ADDRESS);
+    }
+
+    @Test
+    @DisplayName("Adding a dish, saving and removing a photo are logged by dish id and size, never with the file name, the dish name or image bytes")
+    void photoLogs(CapturedOutput output) throws Exception {
+        PhotoFolderTestSupport.clear(folder.path());
+        photos.loadIndex();
+        String fileName = "fake-private-phone-name.jpg";
+
+        mockMvc.perform(multipart("/admin/dishes/new")
+                        .file(new MockMultipartFile("photo", fileName, "image/jpeg", TestPhotos.smallJpeg()))
+                        .param("name", "Mahshi Secret Name").param("description", "Fake stuffed vegetables")
+                        .param("category", "MAINS").param("portion", "PLATE").param("price", "45")
+                        .param("stock", "6").param("visible", "on")
+                        .with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isSeeOther());
+        long id = dishes.findAll().get(0).getId();
+        long bytes = Files.size(folder.path().resolve(id + ".jpg"));
+
+        mockMvc.perform(multipart("/admin/dishes/" + id + "/photo")
+                        .file(new MockMultipartFile("photo", fileName, "image/jpeg", TestPhotos.smallJpeg()))
+                        .with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isSeeOther());
+        mockMvc.perform(post("/admin/dishes/" + id + "/photo/remove").with(user("admin").roles("ADMIN")).with(csrf()))
+                .andExpect(status().isSeeOther());
+
+        assertThat(output.getAll()).contains("Dish " + id + " added by staff")
+                .contains("Photo of dish " + id + " saved by staff (" + bytes + " bytes)")
+                .contains("Photo of dish " + id + " removed by staff")
+                .doesNotContain(fileName).doesNotContain("Mahshi Secret Name").doesNotContain("JFIF");
     }
 }

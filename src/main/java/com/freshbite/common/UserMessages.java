@@ -47,6 +47,19 @@ public final class UserMessages {
     public static final String NEW_ORDERS_NOTICE = "New orders: reload to see them";
     public static final String NO_ORDERS_YET = "No orders yet.";
 
+    // Staff add dishes and dish photos (F5, feature 008)
+    public static final String DISH_NAME_INVALID = "Enter a dish name (2 to 80 characters).";
+    public static final String DISH_NAME_TAKEN = "A dish with this name already exists.";
+    public static final String DISH_DESCRIPTION_INVALID = "Enter a description (2 to 300 characters).";
+    public static final String CHOOSE_CATEGORY = "Choose a category.";
+    public static final String CHOOSE_PORTION = "Choose a portion.";
+    public static final String PHOTO_TYPE_INVALID = "Choose a JPG or PNG photo.";
+    public static final String PHOTO_TOO_LARGE = "The photo must be 10 MB or smaller.";
+    public static final String DISH_ADDED = "%s added.";
+    public static final String PHOTO_SAVED = "Photo saved.";
+    public static final String PHOTO_REMOVED = "Photo removed.";
+    public static final String REMOVE_PHOTO_QUESTION = "Remove the photo of %s?";
+
     // Customer accounts (F6) and order history (F7)
     public static final String EMAIL_INVALID = "Enter a valid email address.";
     public static final String EMAIL_TAKEN = "An account with this email already exists. Log in instead.";
@@ -95,6 +108,16 @@ public final class UserMessages {
     /** "Cancel order FB-0007?" (F5: asked before staff cancel an order) */
     public static String cancelQuestion(String orderNumber) {
         return String.format(Locale.ROOT, CANCEL_QUESTION, orderNumber);
+    }
+
+    /** "Hawawshi with Cheese added." (F5: a new dish was saved) */
+    public static String dishAdded(String dishName) {
+        return String.format(Locale.ROOT, DISH_ADDED, dishName);
+    }
+
+    /** "Remove the photo of Koshari?" (F5: asked before staff remove an uploaded photo) */
+    public static String removePhotoQuestion(String dishName) {
+        return String.format(Locale.ROOT, REMOVE_PHOTO_QUESTION, dishName);
     }
 
     /** "Reset the password for sara@example.com?" (F6: asked before staff reset a password) */

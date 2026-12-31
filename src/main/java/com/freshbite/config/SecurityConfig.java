@@ -14,10 +14,13 @@ import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
@@ -105,7 +108,8 @@ public class SecurityConfig {
         http.requestCache(cache -> cache.requestCache(requestCache));
         // A new session id at login, so a session id known before login is worthless (session fixation).
         http.sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()));
-        http.exceptionHandling(errors -> errors.authenticationEntryPoint(staffEntryPoint()));
+        http.exceptionHandling(errors -> errors.authenticationEntryPoint(staffEntryPoint())
+                .accessDeniedHandler(staffAccessDenied()));
         // A private order link never leaves this site in the Referer header (R-8).
         http.headers(headers -> headers.referrerPolicy(policy -> policy.policy(ReferrerPolicy.SAME_ORIGIN)));
         return http.build();
@@ -123,6 +127,30 @@ public class SecurityConfig {
             } else {
                 staffLogin.commence(request, response, exception);
             }
+        };
+    }
+
+    /**
+     * A staff form sent after the session ended (specs/008 spec.md Edge Cases): its CSRF token ended
+     * with the session, so the form is refused before the login rule runs. When the browser still
+     * sends the id of a session the server no longer has, staff go to the staff login (a background
+     * request gets 401, and admin.js reloads to the login). Nothing is saved. Every other refusal,
+     * including a form without its token in a live session or with no session at all, keeps the
+     * friendly 403 page (SEC-3).
+     */
+    private static AccessDeniedHandler staffAccessDenied() {
+        AccessDeniedHandler forbidden = new AccessDeniedHandlerImpl();
+        return (request, response, denied) -> {
+            boolean sessionEnded = request.getRequestedSessionId() != null && !request.isRequestedSessionIdValid();
+            if (denied instanceof CsrfException && sessionEnded) {
+                if (FETCH.matches(request)) {
+                    response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                } else {
+                    response.sendRedirect(request.getContextPath() + STAFF_LOGIN_PAGE);
+                }
+                return;
+            }
+            forbidden.handle(request, response, denied);
         };
     }
 
@@ -180,6 +208,9 @@ public class SecurityConfig {
                 .requestMatchers("/css/**", "/js/**", "/fonts/**", "/images/**", "/favicon.ico", "/error").permitAll()
                 // The host's health check (docs/DEPLOY-RAILWAY.md). Other /actuator paths fall to denyAll.
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                // Uploaded dish photos are public, like the menu (feature 008); only reading them.
+                .requestMatchers(HttpMethod.GET, "/dish-photos/*").permitAll()
+                .requestMatchers(HttpMethod.HEAD, "/dish-photos/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/signup", CUSTOMER_LOGIN_PAGE).access(notStaff)
                 .requestMatchers(HttpMethod.POST, "/signup").access(notStaff)
                 .requestMatchers(HttpMethod.POST, CUSTOMER_LOGIN_PAGE, "/logout").permitAll()

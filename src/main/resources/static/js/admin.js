@@ -86,6 +86,22 @@
         }
     });
 
+    // ---------- add a dish (feature 008) ----------
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (form.matches && form.matches('[data-add-dish-form]') && !event.defaultPrevented) {
+            // A normal post: the button only says "Adding…" while the browser waits (contract).
+            // Checked after every listener ran: a refused photo (too large) sends nothing.
+            var button = form.querySelector('button[type="submit"]');
+            setTimeout(function () {
+                if (!event.defaultPrevented) {
+                    setBusy(button);
+                }
+            }, 0);
+        }
+    });
+
     // ---------- new-orders check (US2, research.md R12) ----------
 
     function startNewOrdersCheck() {
@@ -247,8 +263,8 @@
 
     // ---------- dish edits (US4) ----------
 
-    function showFieldErrors(form, errors) {
-        ['price', 'stock', 'visible'].forEach(function (name) {
+    function showFieldErrors(form, errors, names) {
+        (names || ['price', 'stock', 'visible']).forEach(function (name) {
             var input = form.querySelector('[name="' + name + '"]');
             var box = form.querySelector('[data-field-error="' + name + '"]');
             var text = errors && errors[name];
@@ -311,6 +327,161 @@
             showMessage(message, FALLBACK_ERROR);
         });
     });
+
+    // ---------- dish photos (feature 008, User Stories 2 and 3) ----------
+
+    var MAX_PHOTO_BYTES = 10485760;
+    var PHOTO_TOO_LARGE = 'The photo must be 10 MB or smaller.';
+
+    /**
+     * True when the chosen file is over 10 MB: the message goes under the Photo field and focus goes
+     * to the field, so nothing big is ever sent (research.md R6). The server checks again.
+     */
+    function photoTooLarge(form) {
+        var input = form.querySelector('input[type="file"][name="photo"]');
+        var file = input && input.files && input.files[0];
+        if (file && file.size > MAX_PHOTO_BYTES) {
+            showFieldErrors(form, { photo: PHOTO_TOO_LARGE }, ['photo']);
+            input.focus({ preventScroll: true });
+            return true;
+        }
+        return false;
+    }
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (form.matches && form.matches('[data-add-dish-form]') && photoTooLarge(form)) {
+            event.preventDefault();               // nothing is sent; "Adding…" is not shown
+        }
+    });
+
+    /** The add form: a square preview of the chosen file, made in the browser (nothing is sent). */
+    function setUpPhotoPreview() {
+        var input = document.querySelector('[data-photo-input]');
+        var box = document.querySelector('[data-photo-preview]');
+        var image = box && box.querySelector('[data-photo-preview-image]');
+        if (!input || !image || !window.URL || typeof URL.createObjectURL !== 'function') {
+            return;
+        }
+        var shown = null;
+        input.addEventListener('change', function () {
+            if (shown) {
+                URL.revokeObjectURL(shown);       // the previous preview is freed when the file changes
+                shown = null;
+            }
+            var file = input.files && input.files[0];
+            if (!file) {
+                image.removeAttribute('src');
+                box.hidden = true;
+                return;
+            }
+            shown = URL.createObjectURL(file);
+            image.src = shown;                    // object-fit: cover shows the centre square
+            box.hidden = false;
+        });
+    }
+
+    /** Redraws a card's photo and "Remove photo" from the server's answer. */
+    function showPhoto(card, json) {
+        var image = card.querySelector('[data-photo-image]');
+        if (image) {
+            image.src = json.photoUrl || image.getAttribute('data-placeholder');
+        }
+        var remove = card.querySelector('[data-photo-remove]');
+        if (remove) {
+            remove.hidden = !json.hasUploadedPhoto;
+        }
+    }
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form.matches || !form.matches('[data-photo-form]') || !window.fetch) {
+            return;
+        }
+        event.preventDefault();
+        var button = form.querySelector('button[type="submit"]');
+        var card = form.closest('[data-dish-card]');
+        var message = form.querySelector('[data-photo-message]');
+        message.textContent = '';
+        if (photoTooLarge(form)) {
+            return;                               // nothing is sent
+        }
+        setBusy(button);
+        postForm(form).then(function (answer) {
+            clearBusy(button);
+            var json = answer.json;
+            if (!json.ok) {
+                showFieldErrors(form, json.fieldErrors, ['photo']);
+                message.textContent = json.fieldErrors ? '' : FALLBACK_ERROR;
+                return;                           // the card keeps its old photo
+            }
+            showFieldErrors(form, null, ['photo']);
+            form.reset();
+            showPhoto(card, json);
+            message.textContent = json.message;   // role="status": read out, the page does not move
+        }).catch(function () {
+            clearBusy(button);
+            message.textContent = FALLBACK_ERROR;
+        });
+    });
+
+    /** "Remove photo" asks in a dialog, like Cancel on orders; without <dialog> the link opens a page. */
+    function setUpPhotoDialog() {
+        var dialog = document.querySelector('[data-photo-dialog]');
+        if (!dialog || typeof dialog.showModal !== 'function' || !window.fetch) {
+            return;
+        }
+        var title = dialog.querySelector('[data-photo-dialog-title]');
+        var form = dialog.querySelector('[data-photo-dialog-form]');
+        var no = dialog.querySelector('[data-photo-dialog-no]');
+        var opener = null;
+
+        document.addEventListener('click', function (event) {
+            var link = event.target.closest && event.target.closest('[data-photo-remove]');
+            if (!link) {
+                return;
+            }
+            event.preventDefault();
+            opener = link;
+            title.textContent = link.getAttribute('data-remove-question');   // "Remove the photo of [item]?"
+            form.setAttribute('data-action', link.getAttribute('href'));
+            dialog.showModal();
+            no.focus();                           // "No" first: the safe answer
+        });
+
+        no.addEventListener('click', function () {
+            dialog.close();
+        });
+
+        dialog.addEventListener('close', function () {
+            if (opener && !opener.hidden) {
+                opener.focus();                   // "No" and Escape: back to the link
+            }
+        });
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var card = opener.closest('[data-dish-card]');
+            var message = card.querySelector('[data-photo-message]');
+            var upload = card.querySelector('[data-photo-form] button[type="submit"]');
+            var action = form.getAttribute('data-action');
+            dialog.close();
+            message.textContent = '';
+            postForm(form, action).then(function (answer) {
+                if (!answer.json.ok) {
+                    message.textContent = FALLBACK_ERROR;
+                    return;
+                }
+                showPhoto(card, answer.json);    // the sample photo or the category placeholder
+                message.textContent = answer.json.message || '';
+                if (opener.hidden && upload) {
+                    upload.focus({ preventScroll: true });
+                }
+            }).catch(function () {
+                message.textContent = FALLBACK_ERROR;   // the card keeps its photo
+            });
+        });
+    }
 
     // ---------- customer password reset (F6 US7, research.md R13) ----------
 
@@ -394,5 +565,7 @@
 
     startNewOrdersCheck();
     setUpCancelDialog();
+    setUpPhotoPreview();
+    setUpPhotoDialog();
     setUpCustomerReset();
 }());

@@ -50,6 +50,9 @@ The requirements are in `docs/REQUIREMENTS.md`: read them first. They win over a
 - `FRESHBITE_STRIPE_SECRET_KEY`: Stripe secret key, `sk_test_...` outside production. If empty,
   use the clearly labelled simulated payment page.
 - `FRESHBITE_STRIPE_WEBHOOK_SECRET`: verifies the `checkout.session.completed` webhook.
+- `FRESHBITE_PHOTO_DIR`: folder for uploaded dish photos (on Railway a volume, e.g. `/data/photos`).
+  Locally, if empty, a temporary folder per run. In staging/prod profiles, refuse to start if it
+  is empty.
 
 ## Locale
 - Money in AED, `BigDecimal`, 2 decimals, shown as `65.00 AED` (R-1).

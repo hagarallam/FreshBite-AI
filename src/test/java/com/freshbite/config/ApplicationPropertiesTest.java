@@ -45,6 +45,15 @@ class ApplicationPropertiesTest {
     }
 
     @Test
+    @DisplayName("Upload limits (specs/008 research.md R6, as changed by T048): 21 MB per file and per request, and Tomcat reads up to 25 MB to answer politely")
+    void uploadLimits() throws IOException {
+        assertThat(read(Path.of("src/main/resources/application.properties")))
+                .contains("spring.servlet.multipart.max-file-size=21MB")
+                .contains("spring.servlet.multipart.max-request-size=21MB")
+                .contains("server.tomcat.max-swallow-size=25MB");
+    }
+
+    @Test
     @DisplayName("The H2 lock wait is set for local runs and replaced in the mysql profile")
     void lockTimeoutOnlyForH2() throws IOException {
         assertThat(read(Path.of("src/main/resources/application.properties")))

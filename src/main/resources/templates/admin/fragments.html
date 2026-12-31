@@ -50,6 +50,14 @@
         <button class="btn" type="submit">Yes</button>
     </form>
 </dialog>
+<!-- The remove-photo question with JavaScript on (feature 008): "No" is focused first. -->
+<dialog th:fragment="photoDialog" class="staff-dialog" aria-labelledby="photo-dialog-title" data-photo-dialog>
+    <h2 id="photo-dialog-title" class="staff-dialog__title" data-photo-dialog-title></h2>
+    <form class="staff-question__buttons" th:action="@{/admin/dishes}" method="post" data-photo-dialog-form>
+        <button class="btn btn--quiet" type="button" data-photo-dialog-no>No</button>
+        <button class="btn" type="submit">Yes</button>
+    </form>
+</dialog>
 <!-- One dish card with its save form (F5 US4). The fields are text, so the server sees exactly
      what was typed; errors go under their field (UI-10). -->
 <li th:fragment="dishCard(dish, edited)" class="dish-admin" data-dish-card th:attr="data-dish-id=${dish.id}">
@@ -57,6 +65,29 @@
         <h3 class="dish-admin__name" th:text="${dish.name}">Koshari</h3>
         <span class="staff-badge" data-badge-hidden th:hidden="${dish.visible}">Hidden</span>
         <span class="staff-badge staff-badge--sold-out" data-badge-sold-out th:hidden="${!dish.soldOut}">Sold out</span>
+    </div>
+    <!-- Feature 008: the dish photo, its upload form and "Remove photo" (contracts/admin-dish-routes.md).
+         "Remove photo" is in the page for every dish, hidden until the dish has an uploaded photo,
+         so the script can show it after an upload. -->
+    <div class="dish-photo-block">
+        <img class="dish-admin__photo" th:src="${dish.shownPhotoUrl()}" alt="" width="96" height="96"
+             loading="lazy" data-photo-image th:attr="data-placeholder=${dish.placeholderUrl}">
+        <form class="dish-photo" th:action="@{/admin/dishes/{id}/photo(id=${dish.id})}" method="post" enctype="multipart/form-data" novalidate data-photo-form>
+            <div class="field" th:classappend="${dish.photoError != null} ? 'field--invalid'">
+                <label class="field__label" th:for="|photo-${dish.id}|">Photo</label>
+                <input th:id="|photo-${dish.id}|" name="photo" type="file" accept="image/jpeg,image/png"
+                       th:attr="aria-invalid=${dish.photoError != null ? 'true' : null},aria-describedby=${dish.photoError != null ? 'photo-error-' + dish.id : null}"
+                       th:autofocus="${dish.photoError != null}">
+                <p th:id="|photo-error-${dish.id}|" class="field__error" role="alert" data-field-error="photo"
+                   th:hidden="${dish.photoError == null}" th:text="${dish.photoError}"></p>
+            </div>
+            <div class="dish-photo__actions">
+                <button class="btn" type="submit" data-busy-text="Uploading…">Upload photo</button>
+                <a class="btn btn--link" th:href="@{/admin/dishes/{id}/photo/remove(id=${dish.id})}" data-photo-remove
+                   th:attr="data-remove-question=${dish.removeQuestion()}" th:hidden="${!dish.hasUploadedPhoto}">Remove photo</a>
+            </div>
+            <p class="dish-photo__message" role="status" data-photo-message></p>
+        </form>
     </div>
     <form class="dish-form" th:action="@{/admin/dishes/{id}(id=${dish.id})}" method="post" novalidate data-dish-form>
         <div class="field" th:classappend="${dish.priceError != null} ? 'field--invalid'">

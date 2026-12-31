@@ -6,11 +6,17 @@ One Railway project, one environment, two boxes:
 Railway project
 └── environment "production"
     ├── MySQL         (the database, with its storage "mysql-volume")
-    └── FreshBite-AI  (the website, built from the GitHub branch main)
+    └── FreshBite-AI  (the website, built from the GitHub branch main,
+                       with its own storage at /data for the dish photos)
 ```
 
 You already have both boxes. Do the steps below **in order**. Each step says where to click, what
 to do, and what you should see.
+
+> **Already running FreshBite, and now deploying the "add dishes and photos" version (feature
+> 008)?** Do **Step 6b** first, *before* that version reaches `main`. Without it, the new version
+> refuses to start; Railway then keeps the old version online, so nothing breaks, but the update
+> doesn't arrive. The database needs no change for 008.
 
 > **[CHECK IN RAILWAY DOCS]** next to a step means Railway may have renamed a button since this was
 > written. If what you see doesn't match, open the link next to the mark and follow it.
@@ -180,8 +186,11 @@ twice does no harm.
 
 ## Step 5. Add the dishes
 
-Staff can change a dish's price and stock and hide or show it, but they **can't add new dishes**
-on the website. So the menu goes in with SQL, here.
+**From the "add dishes and photos" version (008) on**, staff add dishes on the website: **Dishes →
+Add a dish**, with an optional photo. Then you can skip this step and add the menu there.
+
+With an older version, staff can change a dish's price and stock and hide or show it, but they
+**can't add new dishes** on the website. Then the menu goes in with SQL, here.
 
 Still in **MySQL → Database**, run this to add three **test** dishes for trying the site:
 
@@ -232,6 +241,42 @@ What these mean:
 **[CHECK IN RAILWAY DOCS]** that the MySQL box provides `MYSQLHOST`, `MYSQLPORT`,
 `MYSQLDATABASE`, `MYSQLUSER` and `MYSQLPASSWORD` (MySQL box → **Variables** tab):
 <https://docs.railway.com/guides/mysql>
+
+---
+
+## Step 6b. Storage for dish photos (a volume)
+
+Staff can upload a photo for each dish. The photos are files, so they need storage that survives a
+new deploy: a Railway **volume** on the FreshBite-AI box. (Without one, every deploy would throw
+the photos away.)
+
+1. Click the **FreshBite-AI** box. Open its **⋮** menu (or right-click the box) and choose
+   **Attach volume**.
+   **[CHECK IN RAILWAY DOCS]** <https://docs.railway.com/guides/volumes>
+2. **Mount path**: type exactly
+
+   ```
+   /data
+   ```
+
+3. In **FreshBite-AI → Variables**, click **New Variable**:
+   - Name: `FRESHBITE_PHOTO_DIR`
+   - Value: `/data/photos`
+4. Apply the changes (the banner, see Step 8 sub-step 3).
+
+The site creates the `photos` folder itself. In the log you should see:
+
+```
+Photo folder: /data/photos
+Photo index loaded: 0 photos
+```
+
+Good to know:
+- **Only one copy** of FreshBite-AI may run (a volume belongs to one copy). Leave **Replicas** at 1.
+  **[CHECK IN RAILWAY DOCS]** <https://docs.railway.com/guides/volumes> (section on replicas)
+- **A short pause on each deploy**: with a volume, Railway stops the old version before it starts
+  the new one, so the site is unavailable for about a minute during a deploy. Deploy when the
+  kitchen is quiet.
 
 ---
 
@@ -289,6 +334,7 @@ again in 15 minutes."). Wait, or restart FreshBite-AI to clear the lock.
 
    ```
    The following 2 profiles are active: "mysql", "staging"
+   Photo folder: /data/photos
    Card payments: practice payment page (no Stripe key set; no real money is taken)
    Tomcat started on port NNNN (http) …
    Started FreshBiteApplication in … seconds
@@ -385,8 +431,13 @@ Use **fake** names, mobiles and addresses. `YOUR-ADDRESS` is the address from St
 | 11 | Order again by card, and on Stripe's page click the **back** arrow instead of paying | You come back to FreshBite; the order is **not** paid |
 | 12 | **FreshBite-AI → ⋮ → Restart**, then reload the site | The orders and the customer account are still there |
 | 13 | Open the menu on a phone | Everything fits, with no sideways scrolling |
+| 14 | Staff → **Dishes → Add a dish**: a fake dish, category, portion, price, stock, "Show on the menu" ticked, and a JPG photo | "[name] added." at the top of Dishes; the dish with its photo on the menu |
+| 15 | Staff → **Dishes**: on another dish, choose a photo and press **Upload photo** | "Photo saved." and the new photo on the card and on the menu |
+| 16 | Upload a different photo to the same dish | The new photo on the menu after a reload (not the old one) |
+| 17 | Press **Remove photo**, then **Yes** | "Photo removed."; the sample photo or the plain category picture is back |
+| 18 | **FreshBite-AI → ⋮ → Restart** (or redeploy), then reload the menu | The photos from rows 14 and 15 are still there |
 
-All 13 rows pass: the site works. If any row fails, don't share the address yet. Undo (Step 11) or
+All 18 rows pass: the site works. If any row fails, don't share the address yet. Undo (Step 11) or
 fix the problem first.
 
 ---
@@ -405,14 +456,33 @@ Then fix the code on GitHub, so the next push doesn't bring the problem back.
 backup: **MySQL → Backups** tab → create a backup.
 **[CHECK IN RAILWAY DOCS]** <https://docs.railway.com/reference/backups>
 
+**Rolling back the "add dishes and photos" version (008)**: just roll back as above. The database
+needs nothing (008 didn't change any table), and dishes added with it stay on the menu. Leave the
+volume and `FRESHBITE_PHOTO_DIR` in place: the older version ignores them, and the photos come back
+when you deploy the newer version again.
+
+### Backups: database and photos together
+
+Dish photos are stored on the FreshBite-AI volume; everything else is in MySQL. Each photo file is
+named after its dish's number, so the two must come from **the same moment**.
+
+1. **Back up**: **MySQL → Backups** → create a backup, and straight after, **FreshBite-AI → Backups**
+   (the volume) → create a backup. Or set both to the same automatic schedule.
+   **[CHECK IN RAILWAY DOCS]** <https://docs.railway.com/reference/backups>
+2. **Restore**: restore **both** from backups made at the same time, then **FreshBite-AI → ⋮ →
+   Restart**. The site reads the photo folder again when it starts.
+
+Restoring only one of the two can show a photo on the wrong dish or no photo at all. If that
+happens, restore the other one from the same time, or upload the photo again.
+
 ---
 
 ## Step 12. Delete everything (only when you're sure)
 
 Deleting also deletes the database: **every order and customer account is gone for good.**
 
-1. If any data must be kept: **MySQL → Backups** first. A backup holds customers' personal data,
-   so keep it somewhere safe and private.
+1. If any data must be kept: **MySQL → Backups** and **FreshBite-AI → Backups** (the photos) first.
+   A database backup holds customers' personal data, so keep it somewhere safe and private.
 2. Railway: **project settings** (the gear icon on the left) → **Danger** → **Delete project**, and
    type the project name to confirm.
    **[CHECK IN RAILWAY DOCS]** <https://docs.railway.com/guides/projects>
@@ -436,6 +506,9 @@ Find the words from the log (**FreshBite-AI → Deployments → View logs**) in 
 | The log says | What it means | What to do |
 |---|---|---|
 | `FRESHBITE_ADMIN_PASSWORD must be set` | No staff password | Step 7, then redeploy |
+| `FRESHBITE_PHOTO_DIR must be set in the staging and prod profiles` | No photo storage setting | Step 6b, then redeploy |
+| `Photo folder not writable` | The volume isn't attached at `/data`, or the site isn't allowed to write to it | Check the mount path `/data` (Step 6b). If it is right, add the variable `RAILWAY_RUN_UID=0` and redeploy **[CHECK IN RAILWAY DOCS]** <https://docs.railway.com/guides/volumes> |
+| Staff see "Something went wrong" when uploading a photo | The volume is full or was detached | **FreshBite-AI → volume**: check its size and that it is attached; then try again |
 | `Could not resolve placeholder 'FRESHBITE_DB_PASSWORD'` | The database variables are missing | Step 6 |
 | `Schema-validation: missing table` | The tables weren't created | Step 4 |
 | `Communications link failure` or `UnknownHostException` | The site can't reach the database | Check that the database box is called exactly `MySQL` (otherwise change `MySQL` in the 3 variables to its name) |
@@ -465,4 +538,8 @@ Find the words from the log (**FreshBite-AI → Deployments → View logs**) in 
 - **HTTPS**: `server.forward-headers-strategy=native`, so the Stripe return links use https behind
   Railway's proxy.
 - `mvnw` is executable in git (`100755`).
-- `docs/ENVIRONMENT.md` doesn't exist; Steps 6 and 7 and the Stripe section list every variable.
+- **Dish photos (feature 008)**: files `{dishId}.jpg` in `FRESHBITE_PHOTO_DIR`; the `staging` and
+  `prod` profiles refuse to start without it. Uploads are capped at 21 MB per request; a bigger
+  one gets the "Photo too large" page. Photos are served at `/dish-photos/{id}?v=…`, cached for a
+  year by version. No table changed.
+- `docs/ENVIRONMENT.md` doesn't exist; Steps 6, 6b and 7 and the Stripe section list every variable.
